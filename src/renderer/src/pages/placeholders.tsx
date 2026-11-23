@@ -42,14 +42,6 @@ function Placeholder({ title, description }: { title: MessageKey; description: M
     );
 }
 
-export function PlayPage() {
-    return <Placeholder title="pages.play.title" description="pages.play.description" />;
-}
-
 export function ModsPage() {
     return <Placeholder title="pages.mods.title" description="pages.mods.description" />;
-}
-
-export function ServersPage() {
-    return <Placeholder title="pages.servers.title" description="pages.servers.description" />;
 }

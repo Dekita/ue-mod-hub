@@ -5,6 +5,7 @@
  * URL switches:  ?mock=fresh   start with no managed games (onboarding)
  *                ?mock=nxm     receive an nxm:// link a few seconds after start
  *                ?mock=slow    add 1.5 s latency to every command
+ *                ?mock=many    hundreds of installed Palworld mods and a 150+ mod Nexus feed
  * Console helpers: window.umhMock.nxm(), .job(), .fail(), .reset(), .update()
  */
 import type { AppEvents, CommandArgs, CommandName, CommandResult, EventName, PreloadApi } from '@shared/contract';
@@ -20,6 +21,8 @@ import {
     initialGames,
     initialMods,
     initialUe4ssLog,
+    manyInstalledMods,
+    manyNexusMods,
     nexusFiles,
     nexusMods,
     servers,
@@ -67,6 +70,30 @@ const state = {
     maximized: false,
     pendingNxm: [] as NxmRequest[],
     ue4ss: new Map<string, Record<string, Record<string, string>>>(),
+};
+
+/** Catalog of Nexus mods for a game (bigger with ?mock=many). */
+const catalogFor = (slug: string) => (modes.has('many') ? manyNexusMods(slug) : nexusMods(slug));
+
+if (modes.has('many')) {
+    const palworld = state.mods['palworld.steam.game'] ?? [];
+    state.mods['palworld.steam.game'] = [...palworld, ...manyInstalledMods()];
+    state.games = state.games.map((g) =>
+        g.id === 'palworld.steam.game'
+            ? { ...g, installedModCount: state.mods[g.id]?.length ?? 0, enabledModCount: state.mods[g.id]?.filter((m) => m.enabled).length ?? 0 }
+            : g,
+    );
+}
+
+/** Download cache (stateful so delete / clear unused are visible). */
+const cacheState = {
+    archives: [
+        { id: 'a1', fileName: 'mod-1313-main-2.0.0.zip', sizeBytes: 4_700_000, gameKey: 'palworld', modId: 1313, fileId: 13133, inUseBy: ['nexus:1313'], modifiedAt: new Date(Date.now() - 4 * 86_400_000).toISOString() },
+        { id: 'a2', fileName: 'mod-1520-main-3.0.zip', sizeBytes: 23_400_000, gameKey: 'palworld', modId: 1520, fileId: 15203, inUseBy: ['nexus:1520'], modifiedAt: new Date(Date.now() - 3600_000).toISOString() },
+        { id: 'a3', fileName: 'old-unused-mod.zip', sizeBytes: 140_000_000, gameKey: 'palworld', modId: 999, fileId: 9991, inUseBy: [], modifiedAt: new Date(Date.now() - 40 * 86_400_000).toISOString() },
+        { id: 'a4', fileName: 'mod-1313-main-1.9.0.zip', sizeBytes: 4_100_000, gameKey: 'palworld', modId: 1313, fileId: 13131, inUseBy: [], modifiedAt: new Date(Date.now() - 30 * 86_400_000).toISOString() },
+        { id: 'a5', fileName: 'mod-301-main-1.2.zip', sizeBytes: 88_000_000, gameKey: 'stellar-blade', modId: 301, fileId: 3013, inUseBy: ['nexus:301'], modifiedAt: new Date(Date.now() - 2 * 86_400_000).toISOString() },
+    ],
 };
 
 if (modes.has('fresh')) {
@@ -205,6 +232,9 @@ function startWatching(source: LogSource, gameId?: string) {
 }
 
 // ───────────────────────────── handlers ─────────────────────────────
+
+/** Server ids with a remembered password (seeded from the fixture data). */
+const savedServerPasswords = new Set(servers().filter((s) => s.hasSavedPassword).map((s) => s.id));
 
 function nexusRequired() {
     if (!state.nexus.hasKey) throw new MockError('NEXUS_NO_KEY', 'Add your Nexus Mods API key in Settings to browse mods.');
@@ -360,7 +390,8 @@ const handlers: Handlers = {
     'nexus.feed': ({ gameId, feed }) => {
         nexusRequired();
         const game = findGame(gameId);
-        const mods = nexusMods(game.nexusSlug ?? game.gameKey);
+        const mods = catalogFor(game.nexusSlug ?? game.gameKey);
+        if (modes.has('many') && feed === 'tracked') return mods.slice(0, 120);
         if (feed === 'trending') return [...mods].sort((a, b) => b.endorsements - a.endorsements);
         if (feed === 'latestAdded') return [...mods].reverse();
         if (feed === 'tracked') return mods.slice(0, 2);
@@ -369,7 +400,7 @@ const handlers: Handlers = {
     'nexus.mod': ({ gameId, modId }) => {
         nexusRequired();
         const game = findGame(gameId);
-        const mod = nexusMods(game.nexusSlug ?? game.gameKey).find((m) => m.modId === modId);
+        const mod = catalogFor(game.nexusSlug ?? game.gameKey).find((m) => m.modId === modId);
         if (!mod) throw new MockError('MOD_NOT_FOUND', `Mod ${modId} was not found on Nexus Mods.`);
         return mod;
     },
@@ -377,12 +408,13 @@ const handlers: Handlers = {
         nexusRequired();
         return nexusFiles(modId);
     },
-    'nexus.search': ({ gameId, query }) => {
+    'nexus.search': ({ gameId, query, offset = 0 }) => {
         nexusRequired();
         const game = findGame(gameId);
         const q = query.toLowerCase();
-        const mods = nexusMods(game.nexusSlug ?? game.gameKey).filter((m) => m.name.toLowerCase().includes(q) || m.summary.toLowerCase().includes(q));
-        return { mods, total: mods.length };
+        const mods = catalogFor(game.nexusSlug ?? game.gameKey).filter((m) => m.name.toLowerCase().includes(q) || m.summary.toLowerCase().includes(q));
+        // Pages of 20, like the real GraphQL search.
+        return { mods: mods.slice(offset, offset + 20), total: mods.length };
     },
 
     'mods.list': ({ gameId }) => {
@@ -392,7 +424,7 @@ const handlers: Handlers = {
     'mods.installNexus': ({ gameId, modId, fileId, nxmToken }) => {
         const game = findGame(gameId);
         if (nxmToken) state.pendingNxm = state.pendingNxm.filter((r) => r.token !== nxmToken);
-        const source = nexusMods(game.nexusSlug ?? game.gameKey).find((m) => m.modId === modId);
+        const source = catalogFor(game.nexusSlug ?? game.gameKey).find((m) => m.modId === modId);
         const name = source?.name ?? `Mod ${modId}`;
         return startJob({
             kind: 'install',
@@ -513,13 +545,15 @@ const handlers: Handlers = {
         };
     },
     'mods.applyPlan': () => startJob({ kind: 'modlist', title: 'Apply mod list', gameId: state.settings.activeGameId, duration: 9000 }),
-    'mods.cacheList': () => [
-        { id: 'a1', fileName: 'mod-1313-main-2.0.0.zip', sizeBytes: 4_700_000, gameKey: 'palworld', modId: 1313, fileId: 13131, inUseBy: ['nexus:1313'], modifiedAt: new Date(Date.now() - 4 * 86_400_000).toISOString() },
-        { id: 'a2', fileName: 'mod-1520-main-3.0.zip', sizeBytes: 23_400_000, gameKey: 'palworld', modId: 1520, fileId: 15203, inUseBy: ['nexus:1520'], modifiedAt: new Date(Date.now() - 3600_000).toISOString() },
-        { id: 'a3', fileName: 'old-unused-mod.zip', sizeBytes: 140_000_000, gameKey: 'palworld', modId: 999, fileId: 9991, inUseBy: [], modifiedAt: new Date(Date.now() - 40 * 86_400_000).toISOString() },
-    ],
-    'mods.cacheDelete': () => undefined,
-    'mods.cacheClearUnused': () => ({ freedBytes: 140_000_000 }),
+    'mods.cacheList': () => cacheState.archives,
+    'mods.cacheDelete': ({ archiveId }) => {
+        cacheState.archives = cacheState.archives.filter((a) => a.id !== archiveId);
+    },
+    'mods.cacheClearUnused': () => {
+        const unused = cacheState.archives.filter((a) => a.inUseBy.length === 0);
+        cacheState.archives = cacheState.archives.filter((a) => a.inUseBy.length > 0);
+        return { freedBytes: unused.reduce((sum, a) => sum + a.sizeBytes, 0) };
+    },
 
     'jobs.list': () => state.jobs,
     'jobs.cancel': ({ jobId }) => {
@@ -538,19 +572,26 @@ const handlers: Handlers = {
         state.pendingNxm = state.pendingNxm.filter((r) => r.token !== token);
     },
 
+    // Mirrors main's servers service: saved passwords, remember/forget, full-game-only joins.
     'servers.list': ({ gameId }) => {
         const game = findGame(gameId);
         if (game.gameKey !== 'palworld') return [];
-        return servers();
+        return servers().map((s) => ({ ...s, hasSavedPassword: savedServerPasswords.has(s.id) }));
     },
-    'servers.join': async ({ serverId, password }) => {
+    'servers.join': async ({ gameId, serverId, password, remember }) => {
         await sleep(600);
+        const game = findGame(gameId);
+        if (game.gameKey !== 'palworld' || game.variant !== 'game') throw new MockError('UNSUPPORTED', 'Servers can only be joined from Palworld (the full game, not the demo or server).');
         const server = servers().find((s) => s.id === serverId);
         if (!server) throw new MockError('NOT_FOUND', 'That server is no longer listed.');
-        if (server.hasPassword && !server.hasSavedPassword && !password) throw new MockError('INVALID_ARGS', 'This server needs a password.');
+        if (server.hasPassword && !savedServerPasswords.has(serverId) && !password) throw new MockError('INVALID_ARGS', 'This server needs a password.');
+        if (remember === true && password) savedServerPasswords.add(serverId);
+        if (remember === false) savedServerPasswords.delete(serverId);
         console.info('[mock] joining server', server.name);
     },
-    'servers.forgetPassword': () => undefined,
+    'servers.forgetPassword': ({ serverId }) => {
+        savedServerPasswords.delete(serverId);
+    },
 
     'logs.read': ({ source, gameId }) => {
         if (source === 'ue4ss') {

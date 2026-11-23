@@ -13,7 +13,9 @@ import { AboutPage } from '@/pages/about/AboutPage';
 import { LogsPage } from '@/pages/logs/LogsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { OnboardingPage } from '@/pages/onboarding/OnboardingPage';
-import { ModsPage, PlayPage, ServersPage } from '@/pages/placeholders';
+import { ModsPage } from '@/pages/mods/ModsPage';
+import { PlayPage } from '@/pages/play/PlayPage';
+import { ServersPage } from '@/pages/servers/ServersPage';
 import { SettingsPage } from '@/pages/settings/SettingsPage';
 
 function LocalizedApp() {

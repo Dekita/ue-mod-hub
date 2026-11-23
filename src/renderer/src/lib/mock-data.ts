@@ -209,7 +209,60 @@ const MOD_SEEDS: ModSeed[] = [
     { modId: 1777, name: 'No Stamina Drain While Gliding', summary: 'Glide forever. That is the mod.', author: 'SkyPal', version: '1.0.1', downloads: 120400, endorsements: 5021, description: '[size=5]Glide forever.[/size]', minutesAgo: 60 * 24 * 10 },
     { modId: 1890, name: 'Quality of Life Pack', summary: 'Dozens of small UI fixes, each one toggleable in the config file.', author: 'QoLGuy', version: '5.2.0', downloads: 76000, endorsements: 2500, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 48 },
     { modId: 1999, name: 'Very Long Mod Name That Keeps Going To Test Truncation In Cards And Lists Everywhere', summary: 'Tests overflow handling with a deliberately long summary that wraps onto several lines in narrow layouts and should be clamped nicely.', author: 'EdgeCase', version: '0.0.1-alpha+build.20251123', downloads: 7, endorsements: 1, description: '', minutesAgo: 3 },
+    { modId: 2100, name: 'Swimsuit Outfit Pack', summary: 'Adds beachwear outfits for every Pal tamer. Marked as adult content.', author: 'Tailor', version: '1.1', downloads: 51200, endorsements: 1404, description: '[b]Adult-flagged sample.[/b] The picture is blurred until you choose to see it.', minutesAgo: 60 * 7, adult: true },
 ];
+
+const FILLER_NAMES = ['Better', 'Faster', 'Quieter', 'Brighter', 'Smarter', 'Bigger', 'Cozier', 'Wilder'];
+const FILLER_THINGS = ['Crafting', 'Pal Boxes', 'Farming', 'Base Lights', 'Gliders', 'Mining', 'Cooking', 'Inventory', 'Weather', 'Map Icons'];
+
+/** `?mock=many`: a large Nexus feed (stress test for the browse grid). */
+export function manyNexusMods(gameSlug: string, count = 150): NexusMod[] {
+    const base = nexusMods(gameSlug);
+    const extra = Array.from({ length: count }, (_, i): NexusMod => {
+        const modId = 5000 + i;
+        const name = `${FILLER_NAMES[i % FILLER_NAMES.length]} ${FILLER_THINGS[i % FILLER_THINGS.length]} ${Math.floor(i / 80) + 1}.${i % 10}`;
+        return {
+            ...(base[i % base.length] as NexusMod),
+            modId,
+            name,
+            summary: `Generated mod #${i + 1} for list performance testing.`,
+            description: `Generated description for [b]${name}[/b].`,
+            pictureUrl: i % 4 === 3 ? null : (PICTURES[i % 2] ?? null),
+            downloads: 1000 + ((i * 7919) % 90000),
+            endorsements: 10 + ((i * 104729) % 4000),
+            adult: i % 37 === 5,
+            updatedAt: iso(i * 47),
+            url: `https://www.nexusmods.com/${gameSlug}/mods/${modId}`,
+        };
+    });
+    return [...base, ...extra];
+}
+
+/** `?mock=many`: hundreds of installed mods (stress test for the installed list). */
+export function manyInstalledMods(count = 320): InstalledMod[] {
+    const targets: InstalledMod['target'][] = ['pakMods', 'ue4ssMods', 'logicMods', 'pakMods', 'binaries'];
+    return Array.from({ length: count }, (_, i): InstalledMod => {
+        const modId = 5000 + i;
+        const nexus = i % 9 !== 4;
+        const name = `${FILLER_NAMES[i % FILLER_NAMES.length]} ${FILLER_THINGS[i % FILLER_THINGS.length]} ${Math.floor(i / 80) + 1}.${i % 10}`;
+        return {
+            key: nexus ? `nexus:${modId}` : `local:generated-${i}`,
+            source: nexus ? 'nexus' : 'local',
+            name,
+            version: `${1 + (i % 4)}.${i % 10}.0`,
+            enabled: i % 6 !== 0,
+            target: targets[i % targets.length] ?? 'pakMods',
+            nexus: nexus ? { modId, fileId: modId * 10 + 3 } : null,
+            archiveName: `generated-${i}.zip`,
+            archiveAvailable: i % 23 !== 7,
+            installedAt: iso(i * 90),
+            fileCount: 1 + (i % 12),
+            files: [`Pal/Content/Paks/~mods/Generated${i}_P.pak`],
+            pictureUrl: nexus && i % 3 !== 2 ? (PICTURES[i % 2] ?? null) : null,
+            summary: null,
+        };
+    });
+}
 
 export function nexusMods(gameSlug: string): NexusMod[] {
     return MOD_SEEDS.map((seed, index) => ({
@@ -296,6 +349,8 @@ export function servers(): ServerEntry[] {
         { id: 'srv-1', gameKey: 'palworld', name: 'Pal Paradise [PvE] Modded', description: 'Friendly PvE community. Boosted rates, weekly events. Join our Discord!', longDescription: '## Rules\n- Be nice\n- No griefing\n\n[Website](https://example.com) · [Bad link](javascript:alert(1))\n\n<script>alert(1)</script>', splashUrl: PICTURES[0] ?? null, logoUrl: null, gameVersion: 'v0.6.1', platform: 'steam', players: 23, maxPlayers: 32, hasPassword: false, discordInvite: 'https://discord.gg/WyTdramBkm', requiredModCount: 4, optionalModCount: 2, hasSavedPassword: false },
         { id: 'srv-2', gameKey: 'palworld', name: 'Hardcore Survival 2x', description: 'Permadeath, no fast travel, hunger x2. Password on Discord.', longDescription: null, splashUrl: PICTURES[1] ?? null, logoUrl: null, gameVersion: 'v0.6.1', platform: 'steam', players: 7, maxPlayers: 16, hasPassword: true, discordInvite: null, requiredModCount: 2, optionalModCount: 0, hasSavedPassword: true },
         { id: 'srv-3', gameKey: 'palworld', name: `${String.fromCharCode(0x202e)}gnirts desrever${String.fromCharCode(0x202c)} Bidi trick server`, description: 'Tests that untrusted text is rendered as plain text <b>not bold</b>.', longDescription: null, splashUrl: null, logoUrl: null, gameVersion: null, platform: null, players: null, maxPlayers: null, hasPassword: false, discordInvite: null, requiredModCount: 0, optionalModCount: 0, hasSavedPassword: false },
+        { id: 'srv-4', gameKey: 'palworld', name: 'Vanilla+ Friends', description: 'Unmodded server with a couple of optional quality-of-life mods. Casual pace, no wipes.', longDescription: 'Optional mods make building nicer but you can join without them.', splashUrl: PICTURES[1] ?? null, logoUrl: PICTURES[0] ?? null, gameVersion: 'v0.6.1', platform: 'steam', players: 32, maxPlayers: 32, hasPassword: false, discordInvite: 'https://discord.gg/example', requiredModCount: 0, optionalModCount: 3, hasSavedPassword: false },
+        { id: 'srv-5', gameKey: 'palworld', name: 'Private Guild Hall', description: 'Guild members only. Ask an officer for the password.', longDescription: null, splashUrl: null, logoUrl: null, gameVersion: 'v0.6.0', platform: 'steam', players: 3, maxPlayers: 10, hasPassword: true, discordInvite: null, requiredModCount: 6, optionalModCount: 1, hasSavedPassword: false },
     ];
 }
 
