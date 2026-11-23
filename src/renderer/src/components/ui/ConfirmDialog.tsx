@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
 import { useT } from '@/i18n';
-import { Button } from './Button';
+import { BlockButton } from './Button';
 import { Dialog } from './Dialog';
 
 export interface ConfirmOptions {
@@ -12,7 +12,7 @@ export interface ConfirmOptions {
     body?: ReactNode;
     confirmLabel?: ReactNode;
     cancelLabel?: ReactNode;
-    /** 'danger' colours the confirm button red; use for destructive actions. */
+    /** 'danger' colours the confirm block red; use for destructive actions. Otherwise it is the accent block. */
     tone?: 'default' | 'danger';
 }
 
@@ -64,12 +64,15 @@ function ConfirmView({ item }: { item: PendingConfirm }) {
             size="sm"
             footer={
                 <>
-                    <Button variant="ghost" onClick={() => close(false)}>
-                        {item.cancelLabel ?? t('common.cancel')}
-                    </Button>
-                    <Button variant={item.tone === 'danger' ? 'danger' : 'primary'} onClick={() => close(true)} autoFocus>
-                        {item.confirmLabel ?? t('common.confirm')}
-                    </Button>
+                    <BlockButton size="sm" className="min-w-[132px]" title={item.cancelLabel ?? t('common.cancel')} onClick={() => close(false)} />
+                    <BlockButton
+                        size="sm"
+                        className="min-w-[132px]"
+                        variant={item.tone === 'danger' ? 'danger' : 'accent'}
+                        title={item.confirmLabel ?? t('common.confirm')}
+                        onClick={() => close(true)}
+                        autoFocus
+                    />
                 </>
             }
         >

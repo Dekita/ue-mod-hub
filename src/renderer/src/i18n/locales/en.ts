@@ -69,6 +69,17 @@ export const en = {
         logs: 'Logs',
         settings: 'Settings',
         help: 'About & help',
+        about: 'About',
+    },
+
+    footer: {
+        usersToday: { one: '{count} User Today!', other: '{count} Users Today!' },
+        usersUnknown: 'Counting users…',
+        discord: 'Join us on Discord',
+        notConnected: 'Not connected',
+        connect: 'Link your {nexus} account!',
+        requests: 'API requests left: {hourly} this hour, {daily} today',
+        premium: 'Premium',
     },
 
     gameSwitcher: {
@@ -82,6 +93,8 @@ export const en = {
         invalid: 'Folder not found',
         mods: { zero: 'No mods installed', one: '{count} mod · {enabled} on', other: '{count} mods · {enabled} on' },
         loaderMissing: 'UE4SS needed',
+        selectActive: 'Select Active Game',
+        noGamesField: 'No games yet. Add one to start modding!',
     },
 
     activity: {
@@ -108,6 +121,8 @@ export const en = {
         states: { queued: 'Queued', running: 'Running', done: 'Done', failed: 'Failed', cancelled: 'Cancelled' },
         kinds: { download: 'Download', install: 'Install', modloader: 'Mod loader', modlist: 'Mod list', repair: 'Repair' },
         finishedAt: 'Finished {time}',
+        failedCount: { one: '{count} task failed', other: '{count} tasks failed' },
+        dialogDescription: 'Downloads, installs and everything else the hub is busy with.',
     },
 
     updater: {
@@ -274,6 +289,7 @@ export const en = {
             theme: 'Colour theme',
             themeDescription: 'Click a theme to apply it.',
             moreThemes: 'More themes',
+            matchGame: 'Match my game',
             light: 'Light',
             current: 'Current theme',
             background: 'Background artwork',

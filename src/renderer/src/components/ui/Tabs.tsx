@@ -1,66 +1,83 @@
 import { Tabs as TabsPrimitive } from 'radix-ui';
-import { createContext, useContext } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { IconComponent } from './Button';
 
-type TabsVariant = 'underline' | 'pills';
-const VariantContext = createContext<TabsVariant>('underline');
-
 export interface TabsProps extends ComponentProps<typeof TabsPrimitive.Root> {
-    variant?: TabsVariant;
+    /** @deprecated Ignored: every tab strip is the segmented strip. */
+    variant?: 'underline' | 'pills';
 }
 
-/** Radix tabs. Arrow keys move between triggers; content is focusable. */
-export function Tabs({ variant = 'underline', className, ...rest }: TabsProps) {
-    return (
-        <VariantContext.Provider value={variant}>
-            <TabsPrimitive.Root className={cn('flex min-h-0 flex-col', className)} {...rest} />
-        </VariantContext.Provider>
-    );
+/** Radix tabs rendered as the segmented strip. Arrow keys move between cells; content is focusable. */
+export function Tabs({ variant: _variant, className, ...rest }: TabsProps) {
+    return <TabsPrimitive.Root className={cn('flex min-h-0 flex-col', className)} {...rest} />;
 }
 
-export function TabsList({ className, ...rest }: ComponentProps<typeof TabsPrimitive.List>) {
-    const variant = useContext(VariantContext);
-    return (
-        <TabsPrimitive.List
-            className={cn(
-                'flex shrink-0 items-center overflow-x-auto [scrollbar-width:none]',
-                variant === 'underline' ? 'gap-1 border-b border-line' : 'gap-1 rounded-lg bg-surface-0/50 p-1',
-                className,
-            )}
-            {...rest}
-        />
-    );
+export interface TabsListProps extends ComponentProps<typeof TabsPrimitive.List> {
+    size?: 'sm' | 'md';
+}
+
+/** One bordered strip; cells divided by 3px lines. */
+export function TabsList({ className, size = 'md', ...rest }: TabsListProps) {
+    return <TabsPrimitive.List className={cn('umh-seg shrink-0', size === 'sm' && 'umh-seg-sm', className)} {...rest} />;
 }
 
 export interface TabsTriggerProps extends ComponentProps<typeof TabsPrimitive.Trigger> {
+    /** @deprecated Ignored: cells are text only. */
     icon?: IconComponent;
-    /** Small count or badge after the label. */
+    /** Count after the label, e.g. "Installed · 17". */
     adornment?: ReactNode;
 }
 
-export function TabsTrigger({ className, icon: Icon, adornment, children, ...rest }: TabsTriggerProps) {
-    const variant = useContext(VariantContext);
+export function TabsTrigger({ className, icon: _icon, adornment, children, ...rest }: TabsTriggerProps) {
     return (
-        <TabsPrimitive.Trigger
-            className={cn(
-                'inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium text-fg-muted transition-colors',
-                'hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus disabled:opacity-50',
-                variant === 'underline'
-                    ? '-mb-px h-9 border-b-2 border-transparent px-3 data-[state=active]:border-primary-ink data-[state=active]:text-fg'
-                    : 'h-7 rounded-md px-3 data-[state=active]:bg-surface-3 data-[state=active]:text-fg data-[state=active]:shadow-sm',
-                className,
-            )}
-            {...rest}
-        >
-            {Icon ? <Icon className="size-4 max-[1180px]:hidden" aria-hidden /> : null}
+        <TabsPrimitive.Trigger className={cn('umh-seg-cell', className)} {...rest}>
             {children}
-            {adornment}
+            {adornment !== undefined && adornment !== null && adornment !== false ? (
+                <>
+                    {' · '}
+                    {adornment}
+                </>
+            ) : null}
         </TabsPrimitive.Trigger>
     );
 }
 
 export function TabsContent({ className, ...rest }: ComponentProps<typeof TabsPrimitive.Content>) {
     return <TabsPrimitive.Content className={cn('min-h-0 focus-visible:outline-none', className)} {...rest} />;
+}
+
+export interface SegTabsItem<V extends string = string> {
+    value: V;
+    label: ReactNode;
+    disabled?: boolean;
+}
+
+export interface SegTabsProps<V extends string = string> {
+    items: readonly SegTabsItem<V>[];
+    value: V;
+    onValueChange: (value: V) => void;
+    /** Accessible name of the strip. */
+    'aria-label': string;
+    size?: 'sm' | 'md';
+    className?: string;
+}
+
+/**
+ * A standalone segmented strip (filters, feeds) when there is no TabsContent to pair with.
+ *
+ *   <SegTabs aria-label="Feed" value={feed} onValueChange={setFeed} items={[{ value: 'trending', label: 'Trending' }]} />
+ */
+export function SegTabs<V extends string = string>({ items, value, onValueChange, size, className, ...aria }: SegTabsProps<V>) {
+    return (
+        <TabsPrimitive.Root value={value} onValueChange={(v) => onValueChange(v as V)}>
+            <TabsList aria-label={aria['aria-label']} size={size} className={className}>
+                {items.map((item) => (
+                    <TabsTrigger key={item.value} value={item.value} disabled={item.disabled}>
+                        {item.label}
+                    </TabsTrigger>
+                ))}
+            </TabsList>
+        </TabsPrimitive.Root>
+    );
 }

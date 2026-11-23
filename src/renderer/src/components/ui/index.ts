@@ -1,9 +1,10 @@
-/** UI primitives. Import from '@/components/ui'. */
+/** UI primitives (the "Remastered" kit). Import from '@/components/ui'. See src/renderer/DESIGN.md. */
 export { Badge } from './Badge';
 export type { BadgeProps, Tone } from './Badge';
-export { Button, buttonClasses } from './Button';
-export type { ButtonProps, ButtonSize, ButtonVariant, IconComponent } from './Button';
+export { BlockButton, Button, blockClasses, buttonClasses } from './Button';
+export type { BlockButtonProps, BlockSize, BlockVariant, ButtonProps, ButtonSize, ButtonVariant, IconComponent } from './Button';
 export { Card, CardBody, CardFooter, CardHeader } from './Card';
+export { Caret } from './Caret';
 export { Checkbox } from './Checkbox';
 export { ConfirmHost, confirm } from './ConfirmDialog';
 export type { ConfirmOptions } from './ConfirmDialog';
@@ -20,8 +21,8 @@ export {
     DropdownMenuTrigger,
 } from './DropdownMenu';
 export { Field, SettingRow } from './Field';
-export { IconButton } from './IconButton';
-export { Input, Textarea } from './Input';
+export { CloseButton, IconButton } from './IconButton';
+export { Input, Textarea, fieldClasses } from './Input';
 export { ProgressBar } from './ProgressBar';
 export { ScrollArea } from './ScrollArea';
 export { Select } from './Select';
@@ -29,8 +30,11 @@ export type { SelectOption } from './Select';
 export { Slider } from './Slider';
 export { Spinner } from './Spinner';
 export { EmptyState, ErrorState, Kbd, Skeleton } from './States';
+export { Bar, Facts, Frame, FrameBox, Heading, Inset, Panel, Rule } from './Surfaces';
+export type { FactPart, FactsProps, FrameProps } from './Surfaces';
 export { Switch } from './Switch';
-export { Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs';
+export { SegTabs, Tabs, TabsContent, TabsList, TabsTrigger } from './Tabs';
+export type { SegTabsItem, SegTabsProps } from './Tabs';
 export { Toaster, toast } from './Toast';
 export type { ToastOptions, ToastTone } from './Toast';
 export { Tooltip, TooltipProvider } from './Tooltip';

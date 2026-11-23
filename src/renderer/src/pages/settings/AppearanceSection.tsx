@@ -6,7 +6,7 @@ import { GameArt } from '@/components/game/GameArt';
 import { useActiveGame, useGameCatalog, useSettings, useUpdateSettings } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
-import { BACKGROUNDS, GALLERY_THEMES, backgroundUrl, getTheme, themeStyle } from '@/theme/registry';
+import { AUTO_THEME_ID, BACKGROUNDS, GALLERY_THEMES, backgroundUrl, getTheme, themeStyle } from '@/theme/registry';
 import type { ThemeDefinition } from '@/theme/registry';
 import { AVAILABLE_LOCALES, useI18n } from '@/i18n';
 
@@ -18,7 +18,7 @@ export function AppearanceSection() {
     const catalog = useGameCatalog().data ?? [];
     const [showMore, setShowMore] = useState(false);
     const appearance = settings?.appearance;
-    const current = getTheme(appearance?.theme).id;
+    const current = appearance?.theme === AUTO_THEME_ID ? AUTO_THEME_ID : getTheme(appearance?.theme).id;
     const featured = GALLERY_THEMES.filter((th) => th.featured);
     const more = GALLERY_THEMES.filter((th) => !th.featured);
 
@@ -32,7 +32,7 @@ export function AppearanceSection() {
             <Card>
                 <CardHeader title={t('settings.appearance.theme')} description={t('settings.appearance.themeDescription')} />
                 <CardBody>
-                    <ThemeGrid themes={featured} current={current} onPick={pickTheme} />
+                    <ThemeGrid themes={featured} current={current} onPick={pickTheme} autoTheme={getTheme(AUTO_THEME_ID, game?.gameKey)} />
                     <button
                         type="button"
                         onClick={() => setShowMore((v) => !v)}
@@ -109,10 +109,26 @@ export function AppearanceSection() {
     );
 }
 
-function ThemeGrid({ themes, current, onPick, className }: { themes: readonly ThemeDefinition[]; current: string; onPick: (id: string) => void; className?: string }) {
+function ThemeGrid({
+    themes,
+    current,
+    onPick,
+    className,
+    autoTheme,
+}: {
+    themes: readonly ThemeDefinition[];
+    current: string;
+    onPick: (id: string) => void;
+    className?: string;
+    /** When given, a first "Match my game" card previewing the theme it currently resolves to. */
+    autoTheme?: ThemeDefinition;
+}) {
     const { t } = useI18n();
     return (
         <div role="radiogroup" aria-label={t('settings.appearance.theme')} className={cn('grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3', className)}>
+            {autoTheme ? (
+                <ThemeCard theme={autoTheme} label={t('settings.appearance.matchGame')} selected={current === AUTO_THEME_ID} onPick={() => onPick(AUTO_THEME_ID)} />
+            ) : null}
             {themes.map((theme) => (
                 <ThemeCard key={theme.id} theme={theme} selected={theme.id === current} onPick={() => onPick(theme.id)} />
             ))}
@@ -121,7 +137,7 @@ function ThemeGrid({ themes, current, onPick, className }: { themes: readonly Th
 }
 
 /** A miniature of the app painted with the theme's own tokens (scoped CSS variables). */
-function ThemeCard({ theme, selected, onPick }: { theme: ThemeDefinition; selected: boolean; onPick: () => void }) {
+function ThemeCard({ theme, selected, onPick, label }: { theme: ThemeDefinition; selected: boolean; onPick: () => void; label?: string }) {
     const { t } = useI18n();
     return (
         <button
@@ -155,7 +171,7 @@ function ThemeCard({ theme, selected, onPick }: { theme: ThemeDefinition; select
                 </div>
             </div>
             <div className="flex items-center gap-1.5 bg-surface-2 px-2.5 py-1.5">
-                <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg">{theme.name}</span>
+                <span className="min-w-0 flex-1 truncate text-xs font-medium text-fg">{label ?? theme.name}</span>
                 {theme.scheme === 'light' ? <Sun className="size-3 text-fg-muted" aria-label={t('settings.appearance.light')} /> : null}
                 {selected ? <Check className="size-3.5 text-primary-ink" aria-label={t('settings.appearance.current')} /> : null}
             </div>

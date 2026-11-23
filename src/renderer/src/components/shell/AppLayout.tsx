@@ -2,9 +2,9 @@ import { useEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Backdrop } from '@/theme/ThemeController';
 import { useGames, useSettings, useUiStore } from '@/data';
-import { ActivityPanel } from './ActivityPanel';
 import { ErrorBoundary, RouteErrorFallback } from './ErrorBoundary';
-import { Sidebar } from './Sidebar';
+import { Footer } from './Footer';
+import { TopNav } from './TopNav';
 import { UpdateBanner } from './UpdateBanner';
 
 /** Sends first-time users (no managed games, setup never finished or skipped) to onboarding. */
@@ -21,7 +21,10 @@ function useFirstRunRedirect() {
     }, [games.isSuccess, games.data, settings.isSuccess, settings.data, dismissed, navigate]);
 }
 
-/** Sidebar + main content + activity panel. Each route renders inside its own error boundary. */
+/**
+ * The original layout: top nav, (update strip), the page scrolling over the dim game art, footer.
+ * Each route renders inside its own error boundary.
+ */
 export function AppLayout() {
     const location = useLocation();
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -32,18 +35,16 @@ export function AppLayout() {
     }, [location.pathname]);
 
     return (
-        <div className="relative flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1 flex-col">
             <Backdrop />
-            <Sidebar />
-            <main className="relative flex min-w-0 flex-1 flex-col">
-                <UpdateBanner />
-                <div ref={scrollRef} id="main-scroll" className="relative min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
-                    <ErrorBoundary resetKeys={[location.pathname]} fallback={(props) => <RouteErrorFallback {...props} />}>
-                        <Outlet />
-                    </ErrorBoundary>
-                </div>
+            <TopNav />
+            <UpdateBanner />
+            <main ref={scrollRef} id="main-scroll" className="relative min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
+                <ErrorBoundary resetKeys={[location.pathname]} fallback={(props) => <RouteErrorFallback {...props} />}>
+                    <Outlet />
+                </ErrorBoundary>
             </main>
-            <ActivityPanel />
+            <Footer />
         </div>
     );
 }

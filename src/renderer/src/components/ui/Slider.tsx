@@ -13,22 +13,23 @@ export interface SliderProps extends Omit<ComponentProps<typeof SliderPrimitive.
     valueText?: string;
 }
 
+/** Inset track with a pri-hi fill and the original's tall, narrow handle. */
 export function Slider({ value, onValueChange, onValueCommit, label, valueText, className, ...rest }: SliderProps) {
     return (
         <SliderPrimitive.Root
             value={[value]}
             onValueChange={(v) => onValueChange?.(v[0] ?? 0)}
             onValueCommit={(v) => onValueCommit?.(v[0] ?? 0)}
-            className={cn('relative flex h-5 w-full touch-none select-none items-center data-[disabled]:opacity-50', className)}
+            className={cn('relative flex h-8 w-full touch-none items-center select-none data-[disabled]:opacity-50', className)}
             {...rest}
         >
-            <SliderPrimitive.Track className="relative h-1.5 grow overflow-hidden rounded-full bg-surface-3">
-                <SliderPrimitive.Range className="absolute h-full bg-primary" />
+            <SliderPrimitive.Track className="relative h-3.5 grow overflow-hidden rounded-[5px] border-3 border-edge bg-inset">
+                <SliderPrimitive.Range className="absolute h-full bg-pri-hi" />
             </SliderPrimitive.Track>
             <SliderPrimitive.Thumb
                 aria-label={label}
                 aria-valuetext={valueText}
-                className="block size-4 rounded-full border-2 border-primary bg-fg shadow-md transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                className="block h-7 w-3 cursor-grab rounded-[4px] border-3 border-edge2 bg-heading shadow-[0_2px_0_var(--c-edge2)] transition-transform duration-150 hover:scale-y-110 active:cursor-grabbing"
             />
         </SliderPrimitive.Root>
     );

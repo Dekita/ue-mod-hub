@@ -7,7 +7,7 @@ export interface SpinnerProps {
     label?: string;
 }
 
-const SIZES = { xs: 'size-3', sm: 'size-4', md: 'size-5', lg: 'size-8' } as const;
+const SIZES = { xs: 'size-3', sm: 'size-4', md: 'size-5', lg: 'size-9' } as const;
 
 export function Spinner({ size = 'sm', className, label }: SpinnerProps) {
     return (
@@ -19,8 +19,8 @@ export function Spinner({ size = 'sm', className, label }: SpinnerProps) {
             aria-label={label}
             aria-hidden={label ? undefined : true}
         >
-            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="4" />
+            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
         </svg>
     );
 }

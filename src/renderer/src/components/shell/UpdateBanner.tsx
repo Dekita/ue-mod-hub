@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { AlertTriangle, ArrowDownCircle, RefreshCw, Sparkles, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button, IconButton, ProgressBar } from '@/components/ui';
+import { BlockButton, ProgressBar } from '@/components/ui';
 import { useCommandMutation, useUpdaterState } from '@/data';
 import { formatPercent } from '@/lib/format';
 import { useI18n } from '@/i18n';
 
-/** Slim banner at the top of the content area while an update is available/downloading/ready. */
+/** Slim strip under the nav, in the bar colour, while an update is available/downloading/ready. */
 export function UpdateBanner() {
     const { t, locale } = useI18n();
     const state = useUpdaterState().data;
@@ -29,34 +28,32 @@ export function UpdateBanner() {
               : phase === 'ready'
                 ? t('updater.ready', { version })
                 : t('updater.error', { error: state.error ?? t('common.unknown') });
-    const Icon = phase === 'error' ? AlertTriangle : phase === 'ready' ? Sparkles : ArrowDownCircle;
 
     return (
-        <div role="status" className="relative z-10 flex shrink-0 items-center gap-3 border-b border-line bg-surface-1/90 px-4 py-2 backdrop-blur-sm">
-            <Icon className={phase === 'error' ? 'size-4 shrink-0 text-danger-ink' : 'size-4 shrink-0 text-primary-ink'} aria-hidden />
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-fg">{message}</p>
-                {phase === 'downloading' ? <ProgressBar value={state.progress} size="xs" className="mt-1 max-w-sm" label={message} /> : null}
+        <div role="status" className="relative z-10 flex min-h-11 shrink-0 animate-fade-in items-center gap-4 border-b-3 border-edge bg-bar px-8 py-1.5 text-on-bar">
+            <div className="flex min-w-0 flex-1 items-center gap-4">
+                <p className="truncate font-bold">{message}</p>
+                {phase === 'downloading' ? <ProgressBar value={state.progress} size="sm" className="max-w-xs" label={message} /> : null}
             </div>
-            <Link to="/about/changelog" className="text-xs font-medium text-fg-muted underline-offset-2 hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-focus">
+            <Link to="/about/changelog" className="shrink-0 text-sm font-semibold underline-offset-2 opacity-85 hover:underline hover:opacity-100">
                 {t('updater.whatsNew')}
             </Link>
-            {phase === 'available' ? (
-                <Button size="sm" variant="primary" onClick={() => install.mutate()} loading={install.isPending}>
-                    {t('updater.download')}
-                </Button>
+            {phase === 'available' ? <BlockButton size="xs" variant="accent" title={t('updater.download')} onClick={() => install.mutate()} loading={install.isPending} /> : null}
+            {phase === 'ready' ? <BlockButton size="xs" variant="accent" title={t('updater.install')} onClick={() => install.mutate()} loading={install.isPending} /> : null}
+            {phase === 'error' ? <BlockButton size="xs" title={t('common.retry')} onClick={() => check.mutate()} loading={check.isPending} /> : null}
+            {phase !== 'downloading' ? (
+                <button
+                    type="button"
+                    onClick={() => setHiddenFor(hideKey)}
+                    aria-label={t('updater.later')}
+                    title={t('updater.later')}
+                    className="-mr-2 grid size-8 shrink-0 place-items-center rounded-md opacity-80 transition-[opacity,background-color] duration-150 hover:bg-black/20 hover:opacity-100"
+                >
+                    <svg viewBox="0 0 14 14" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden>
+                        <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" />
+                    </svg>
+                </button>
             ) : null}
-            {phase === 'ready' ? (
-                <Button size="sm" variant="primary" icon={RefreshCw} onClick={() => install.mutate()} loading={install.isPending}>
-                    {t('updater.install')}
-                </Button>
-            ) : null}
-            {phase === 'error' ? (
-                <Button size="sm" onClick={() => check.mutate()} loading={check.isPending}>
-                    {t('common.retry')}
-                </Button>
-            ) : null}
-            {phase !== 'downloading' ? <IconButton icon={X} size="sm" label={t('updater.later')} onClick={() => setHiddenFor(hideKey)} /> : null}
         </div>
     );
 }

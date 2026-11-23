@@ -1,0 +1,86 @@
+import { Slot } from 'radix-ui';
+import type { ComponentProps, ReactNode } from 'react';
+import { Fragment } from 'react';
+import { cn } from '@/lib/cn';
+
+interface SurfaceProps extends ComponentProps<'div'> {
+    /** Render the child element with the surface styles (e.g. a <section> or <li>). */
+    asChild?: boolean;
+}
+
+/** The chunky panel that floats on the art: 3px edge, 10px radius, inner highlight, soft shadow. */
+export function Panel({ asChild, className, ...rest }: SurfaceProps) {
+    const Comp = asChild ? Slot.Root : 'div';
+    return <Comp className={cn('umh-panel', className)} {...rest} />;
+}
+
+/** The theme-tinted bar (bar colour, white bold text), e.g. "Select Active Game". */
+export function Bar({ asChild, className, ...rest }: SurfaceProps) {
+    const Comp = asChild ? Slot.Root : 'div';
+    return <Comp className={cn('umh-bar flex items-center gap-[22px] py-2.5 pr-3 pl-[18px]', className)} {...rest} />;
+}
+
+/** A dark inset well: read-only values, field-like rows. */
+export function Inset({ asChild, className, ...rest }: SurfaceProps) {
+    const Comp = asChild ? Slot.Root : 'div';
+    return <Comp className={cn('umh-inset', className)} {...rest} />;
+}
+
+export interface FrameProps extends ComponentProps<'img'> {
+    /** Wrapper classes (size it here); the image always covers it. */
+    frameClassName?: string;
+}
+
+/** A double-framed image (dark inner line, edge-coloured outer ring). */
+export function Frame({ className, frameClassName, alt = '', ...rest }: FrameProps) {
+    return (
+        <span className={cn('umh-frame', frameClassName)}>
+            <img alt={alt} draggable={false} className={cn('block size-full object-cover', className)} {...rest} />
+        </span>
+    );
+}
+
+/** Wraps any content (GameArt, a video…) in the same double frame. */
+export function FrameBox({ className, ...rest }: ComponentProps<'div'>) {
+    return <div className={cn('umh-frame', className)} {...rest} />;
+}
+
+export type FactPart = ReactNode | { em: ReactNode };
+
+export interface FactsProps extends Omit<ComponentProps<'div'>, 'children'> {
+    /** Parts joined by " · ". Use `{ em: '17 mods' }` for the emphasised (accent) bits. */
+    parts: readonly (FactPart | null | false | undefined)[];
+}
+
+/**
+ * The inline facts line: "**17 mods** ready to go · UE4SS v3.1.0-6 · **7 updates** waiting".
+ * Each part can mix plain text and <em> (render your own <em> for emphasis inside a part).
+ */
+export function Facts({ parts, className, ...rest }: FactsProps) {
+    const shown = parts.filter((p): p is FactPart => p !== null && p !== false && p !== undefined && p !== '');
+    return (
+        <div className={cn('umh-facts', className)} {...rest}>
+            {shown.map((part, i) => (
+                <Fragment key={i}>
+                    {i > 0 ? <span aria-hidden>{'  ·  '}</span> : null}
+                    {isEm(part) ? <em>{part.em}</em> : part}
+                </Fragment>
+            ))}
+        </div>
+    );
+}
+
+function isEm(part: FactPart): part is { em: ReactNode } {
+    return typeof part === 'object' && part !== null && !Array.isArray(part) && 'em' in part;
+}
+
+/** Page and section headings in the heavy display weight. */
+export function Heading({ level = 1, className, ...rest }: ComponentProps<'h1'> & { level?: 1 | 2 }) {
+    const Tag = level === 1 ? 'h1' : 'h2';
+    return <Tag className={cn(level === 1 ? 'umh-h1' : 'umh-h2', className)} {...rest} />;
+}
+
+/** The 3px divider used between rows and above dialog footers. */
+export function Rule({ className, ...rest }: ComponentProps<'hr'>) {
+    return <hr className={cn('m-0 border-0 border-t-3 border-edge', className)} {...rest} />;
+}

@@ -1,57 +1,158 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
 
 /*
- * Design tokens.
+ * UE Mod Hub · "Remastered" design language. See src/renderer/DESIGN.md.
+ *
  * Colour tokens (--c-*) are runtime variables: the active theme writes them on :root
- * (see theme/registry.ts). The defaults below are the 'modhub' theme so the first paint is right.
- * Tailwind consumes them through @theme inline, e.g. bg-surface-1, text-fg-muted, border-line.
+ * (theme/registry.ts). The defaults below are the 'stellar' theme so the first paint is right.
+ * Tailwind consumes them through @theme inline: bg-panel, border-edge, text-muted, text-acc-text…
  */
-:root {
-    --c-surface-0: #16101e;
-    --c-surface-1: #1f1929;
-    --c-surface-2: #2a2434;
-    --c-surface-3: #352f40;
-    --c-line: #332e3c;
-    --c-line-strong: #494551;
-    --c-fg: #f3f4f3;
-    --c-fg-muted: #abacab;
-    --c-fg-subtle: #989998;
-    --c-primary: #3b72c2;
-    --c-primary-strong: #2c63b2;
-    --c-on-primary: #ffffff;
-    --c-primary-ink: #77a3f9;
-    --c-secondary: #965ca6;
-    --c-secondary-strong: #874d96;
-    --c-on-secondary: #ffffff;
-    --c-secondary-ink: #cc8ddc;
-    --c-info: #484384;
-    --c-info-strong: #3b3575;
-    --c-on-info: #ffffff;
-    --c-info-ink: #9791da;
-    --c-success: #418538;
-    --c-success-strong: #327629;
-    --c-on-success: #ffffff;
-    --c-success-ink: #79bf6c;
-    --c-warning: #a16c00;
-    --c-warning-strong: #8e5f00;
-    --c-on-warning: #ffffff;
-    --c-warning-ink: #ffc05f;
-    --c-danger: #852c38;
-    --c-danger-strong: #751c2b;
-    --c-on-danger: #ffffff;
-    --c-danger-ink: #df7c83;
-    --c-focus: #77a3f9;
 
-    --titlebar-h: 36px;
-    --sidebar-w: 244px;
+@font-face {
+    font-family: 'Source Sans 3';
+    font-style: normal;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url('/fonts/SourceSans3-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Source Sans 3';
+    font-style: normal;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url('/fonts/SourceSans3-latin-ext.woff2') format('woff2');
+    unicode-range:
+        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+    font-family: 'Source Sans 3';
+    font-style: italic;
+    font-weight: 200 900;
+    font-display: swap;
+    src: url('/fonts/SourceSans3-italic-latin.woff2') format('woff2');
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+    --c-body: #050a1e;
+    --c-text: #b3b6d1;
+    --c-heading: #ffffff;
+    --c-muted: #999cc2;
+    --c-panel: #0e1433;
+    --c-card: #131a40;
+    --c-edge: #1c2047;
+    --c-edge2: #070d23;
+    --c-inset: #070d23;
+    --c-nav: #040715;
+    --c-bar: #464f7c;
+    --c-on-bar: #ffffff;
+    --c-pri: #2d3572;
+    --c-pri-hi: #5a64a3;
+    --c-on-pri: #ffffff;
+    --c-acc: #552a3c;
+    --c-acc-hi: #703c52;
+    --c-acc-lo: #3d1c29;
+    --c-on-acc: #ffffff;
+    --c-acc-text: #b5717e;
+    --c-name: #7580c2;
+    --c-success: #3f9a52;
+    --c-on-success: #050a1e;
+    --c-success-ink: #3f9a52;
+    --c-warning: #d0952b;
+    --c-on-warning: #050a1e;
+    --c-warning-ink: #d0952b;
+    --c-danger: #601f2e;
+    --c-on-danger: #ffffff;
+    --c-danger-ink: #b86f81;
+    --c-info: #464f7c;
+    --c-on-info: #ffffff;
+    --c-info-ink: #7981b6;
+
+    /* Older names still used by pages; they resolve to the tokens above (keep in sync with LEGACY_TOKEN_ALIASES). */
+    --c-surface-0: var(--c-body);
+    --c-surface-1: var(--c-panel);
+    --c-surface-2: var(--c-card);
+    --c-surface-3: var(--c-edge);
+    --c-line: var(--c-edge);
+    --c-line-strong: var(--c-edge);
+    --c-fg: var(--c-text);
+    --c-fg-muted: var(--c-muted);
+    --c-fg-subtle: var(--c-muted);
+    --c-primary: var(--c-pri);
+    --c-primary-strong: var(--c-pri);
+    --c-on-primary: var(--c-on-pri);
+    --c-primary-ink: var(--c-acc-text);
+    --c-secondary: var(--c-acc);
+    --c-secondary-strong: var(--c-acc-lo);
+    --c-on-secondary: var(--c-on-acc);
+    --c-secondary-ink: var(--c-acc-text);
+    --c-success-strong: var(--c-success);
+    --c-warning-strong: var(--c-warning);
+    --c-danger-strong: var(--c-danger);
+    --c-info-strong: var(--c-info);
+    --c-focus: var(--c-acc-text);
+
+    /* Depth: drop shadows are softer on light themes. */
+    --shade: 0 0 0;
+    --shade-a: 0.4;
+    --hi-a: 0.06;
+
+    --titlebar-h: 34px;
+    --nav-h: 68px;
+    --footer-h: 62px;
     color-scheme: dark;
+}
+:root[data-scheme='light'] {
+    --shade-a: 0.16;
+    --hi-a: 0.5;
 }
 
 @theme inline {
-    --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-sans: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
 
+    --color-body: var(--c-body);
+    --color-text: var(--c-text);
+    --color-heading: var(--c-heading);
+    --color-muted: var(--c-muted);
+    --color-panel: var(--c-panel);
+    --color-card: var(--c-card);
+    --color-edge: var(--c-edge);
+    --color-edge2: var(--c-edge2);
+    --color-inset: var(--c-inset);
+    --color-nav: var(--c-nav);
+    --color-bar: var(--c-bar);
+    --color-on-bar: var(--c-on-bar);
+    --color-pri: var(--c-pri);
+    --color-pri-hi: var(--c-pri-hi);
+    --color-on-pri: var(--c-on-pri);
+    --color-acc: var(--c-acc);
+    --color-acc-hi: var(--c-acc-hi);
+    --color-acc-lo: var(--c-acc-lo);
+    --color-on-acc: var(--c-on-acc);
+    --color-acc-text: var(--c-acc-text);
+    --color-name: var(--c-name);
+
+    --color-success: var(--c-success);
+    --color-on-success: var(--c-on-success);
+    --color-success-ink: var(--c-success-ink);
+    --color-warning: var(--c-warning);
+    --color-on-warning: var(--c-on-warning);
+    --color-warning-ink: var(--c-warning-ink);
+    --color-danger: var(--c-danger);
+    --color-on-danger: var(--c-on-danger);
+    --color-danger-ink: var(--c-danger-ink);
+    --color-info: var(--c-info);
+    --color-on-info: var(--c-on-info);
+    --color-info-ink: var(--c-info-ink);
+
+    /* legacy names (pages being converted) */
     --color-surface-0: var(--c-surface-0);
     --color-surface-1: var(--c-surface-1);
     --color-surface-2: var(--c-surface-2);
@@ -62,7 +163,6 @@
     --color-fg-muted: var(--c-fg-muted);
     --color-fg-subtle: var(--c-fg-subtle);
     --color-focus: var(--c-focus);
-
     --color-primary: var(--c-primary);
     --color-primary-strong: var(--c-primary-strong);
     --color-on-primary: var(--c-on-primary);
@@ -71,56 +171,48 @@
     --color-secondary-strong: var(--c-secondary-strong);
     --color-on-secondary: var(--c-on-secondary);
     --color-secondary-ink: var(--c-secondary-ink);
-    --color-info: var(--c-info);
-    --color-info-strong: var(--c-info-strong);
-    --color-on-info: var(--c-on-info);
-    --color-info-ink: var(--c-info-ink);
-    --color-success: var(--c-success);
     --color-success-strong: var(--c-success-strong);
-    --color-on-success: var(--c-on-success);
-    --color-success-ink: var(--c-success-ink);
-    --color-warning: var(--c-warning);
     --color-warning-strong: var(--c-warning-strong);
-    --color-on-warning: var(--c-on-warning);
-    --color-warning-ink: var(--c-warning-ink);
-    --color-danger: var(--c-danger);
     --color-danger-strong: var(--c-danger-strong);
-    --color-on-danger: var(--c-on-danger);
-    --color-danger-ink: var(--c-danger-ink);
+    --color-info-strong: var(--c-info-strong);
 
-    /* Type scale: dense desktop tool, 14px body. */
-    --text-2xs: 0.6875rem;
-    --text-2xs--line-height: 1rem;
-    --text-xs: 0.75rem;
-    --text-xs--line-height: 1.125rem;
-    --text-sm: 0.8125rem;
-    --text-sm--line-height: 1.25rem;
-    --text-base: 0.875rem;
-    --text-base--line-height: 1.375rem;
-    --text-lg: 1rem;
+    /* Type scale (16px body, like the original). */
+    --text-2xs: 0.75rem;
+    --text-2xs--line-height: 1.05rem;
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.15rem;
+    --text-sm: 0.875rem;
+    --text-sm--line-height: 1.3rem;
+    --text-base: 1rem;
+    --text-base--line-height: 1.45rem;
+    --text-lg: 1.0625rem;
     --text-lg--line-height: 1.5rem;
-    --text-xl: 1.125rem;
-    --text-xl--line-height: 1.625rem;
-    --text-2xl: 1.375rem;
-    --text-2xl--line-height: 1.875rem;
-    --text-3xl: 1.75rem;
-    --text-3xl--line-height: 2.25rem;
+    --text-xl: 1.375rem;
+    --text-xl--line-height: 1.8rem;
+    --text-2xl: 1.5625rem;
+    --text-2xl--line-height: 2rem;
+    --text-3xl: 2rem;
+    --text-3xl--line-height: 2.4rem;
+    --text-4xl: 2.5rem;
+    --text-4xl--line-height: 2.75rem;
 
-    --radius-sm: 0.25rem;
-    --radius-md: 0.375rem;
-    --radius-lg: 0.5rem;
-    --radius-xl: 0.75rem;
-    --radius-2xl: 1rem;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 10px;
+    --radius-2xl: 12px;
 
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
-    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.35), 0 2px 4px -2px rgb(0 0 0 / 0.25);
-    --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.5), 0 4px 12px -4px rgb(0 0 0 / 0.3);
-    --shadow-popover: 0 10px 30px -6px rgb(0 0 0 / 0.55), 0 0 0 1px var(--c-line);
+    --shadow-sm: 0 2px 0 var(--c-edge2);
+    --shadow-md: 0 0 0 1px var(--c-edge2), 0 10px 20px rgb(var(--shade) / calc(var(--shade-a) * 0.9));
+    --shadow-lg: 0 0 0 1px var(--c-edge2), 0 14px 28px rgb(var(--shade) / var(--shade-a));
+    --shadow-popover: 0 0 0 1px var(--c-edge2), 0 14px 28px rgb(var(--shade) / var(--shade-a));
 
-    --animate-fade-in: fade-in 140ms ease-out;
-    --animate-scale-in: scale-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-    --animate-slide-in-right: slide-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    --animate-slide-up: slide-up 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-fade-in: fade-in 160ms ease-out;
+    --animate-scale-in: rise-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-rise-in: rise-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-slide-in-right: slide-in-right 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-slide-up: rise-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
     --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
     @keyframes fade-in {
@@ -128,21 +220,15 @@
             opacity: 0;
         }
     }
-    @keyframes scale-in {
+    @keyframes rise-in {
         from {
             opacity: 0;
-            transform: scale(0.96);
+            transform: translateY(10px);
         }
     }
     @keyframes slide-in-right {
         from {
             transform: translateX(16px);
-            opacity: 0;
-        }
-    }
-    @keyframes slide-up {
-        from {
-            transform: translateY(8px);
             opacity: 0;
         }
     }
@@ -170,12 +256,11 @@
     body {
         margin: 0;
         overflow: hidden;
-        background: var(--c-surface-0);
-        color: var(--c-fg);
+        background: var(--c-body);
+        color: var(--c-text);
         font-family: var(--font-sans);
         font-size: var(--text-base);
-        line-height: var(--text-base--line-height);
-        font-feature-settings: 'cv11', 'ss01';
+        line-height: 1.45;
         user-select: none;
     }
     /* Text people may want to copy stays selectable. */
@@ -186,13 +271,14 @@
         user-select: text;
     }
     ::selection {
-        background: color-mix(in oklab, var(--c-primary) 45%, transparent);
+        background: color-mix(in oklab, var(--c-acc-hi) 70%, transparent);
+        color: #fff;
     }
     :focus {
         outline: none;
     }
     :focus-visible {
-        outline: 2px solid var(--c-focus);
+        outline: 3px solid var(--c-acc-text);
         outline-offset: 2px;
     }
     a {
@@ -201,25 +287,31 @@
     img {
         -webkit-user-drag: none;
     }
+    b,
+    strong {
+        font-weight: 700;
+    }
 
+    /* The original's chunky scrollbar: a panel-coloured thumb with a thick edge-coloured rim. */
     ::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
+        width: 14px;
+        height: 14px;
     }
     ::-webkit-scrollbar-track {
-        background: transparent;
+        background-color: var(--c-edge);
+        border-radius: 0;
     }
     ::-webkit-scrollbar-thumb {
-        background: color-mix(in oklab, var(--c-fg) 18%, transparent);
-        border: 3px solid transparent;
-        background-clip: padding-box;
-        border-radius: 999px;
+        background-color: var(--c-panel);
+        border: 3px solid var(--c-edge);
+        border-radius: 6px;
+        min-height: 40px;
     }
     ::-webkit-scrollbar-thumb:hover {
-        background-color: color-mix(in oklab, var(--c-fg) 30%, transparent);
+        background-color: var(--c-card);
     }
     ::-webkit-scrollbar-corner {
-        background: transparent;
+        background: var(--c-edge);
     }
 }
 
@@ -230,11 +322,310 @@
     -webkit-app-region: no-drag;
 }
 @utility focus-ring {
-    outline: 2px solid var(--c-focus);
+    outline: 3px solid var(--c-acc-text);
     outline-offset: 2px;
 }
 @utility tabular {
     font-variant-numeric: tabular-nums;
+}
+/* A scroller that floats on the art: the track is invisible, the thumb stays chunky. */
+@utility scroll-float {
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+        border-color: transparent;
+        background-clip: padding-box;
+        background-color: color-mix(in oklab, var(--c-edge) 85%, var(--c-muted));
+    }
+    &::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+}
+
+/* ──────────────────────────── kit surfaces ──────────────────────────── */
+@layer components {
+    .umh-panel {
+        background: var(--c-panel);
+        border: 3px solid var(--c-edge);
+        border-radius: 10px;
+        box-shadow:
+            0 0 0 1px var(--c-edge2),
+            inset 0 1px 0 rgb(255 255 255 / var(--hi-a)),
+            0 14px 28px rgb(var(--shade) / var(--shade-a));
+    }
+    .umh-card {
+        background: var(--c-card);
+        border: 3px solid var(--c-edge);
+        border-radius: 10px;
+        box-shadow:
+            0 0 0 1px var(--c-edge2),
+            0 10px 20px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
+    }
+    .umh-bar {
+        background: var(--c-bar);
+        color: var(--c-on-bar);
+        border: 3px solid var(--c-edge);
+        border-radius: 10px;
+        box-shadow:
+            0 0 0 1px var(--c-edge2),
+            inset 0 1px 0 rgb(255 255 255 / 0.14),
+            0 10px 22px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
+        font-weight: 700;
+    }
+    /* Dark inset well: inputs, the game select field, read-only values. */
+    .umh-inset {
+        background: var(--c-inset);
+        border: 3px solid var(--c-edge);
+        border-radius: 8px;
+        color: var(--c-text);
+    }
+    .umh-frame {
+        display: block;
+        overflow: hidden;
+        border: 3px solid var(--c-edge2);
+        border-radius: 8px;
+        box-shadow: 0 0 0 3px var(--c-edge);
+    }
+    .umh-rule {
+        border-top: 3px solid var(--c-edge);
+    }
+    .umh-h1 {
+        margin: 0;
+        font-size: 2.5rem;
+        line-height: 1.1;
+        font-weight: 900;
+        letter-spacing: -0.3px;
+        color: var(--c-heading);
+    }
+    .umh-h2 {
+        margin: 0;
+        font-size: 1.375rem;
+        line-height: 1.3;
+        font-weight: 800;
+        color: var(--c-heading);
+    }
+    .umh-facts {
+        color: var(--c-muted);
+        font-size: 0.9375rem;
+    }
+    .umh-facts em {
+        font-style: normal;
+        font-weight: 700;
+        color: var(--c-acc-text);
+    }
+
+    /* ── block buttons: chunky, two-line, with a ledge that the press pushes down into ── */
+    .umh-blk {
+        position: relative;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        min-width: 0;
+        padding: 12px 16px;
+        border: 3px solid var(--c-edge);
+        border-radius: 8px;
+        background: var(--c-card);
+        color: var(--c-text);
+        text-align: center;
+        line-height: 1.25;
+        font-weight: 700;
+        cursor: pointer;
+        user-select: none;
+        --ledge: var(--c-edge2);
+        --ledge-h: 4px;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / var(--hi-a)),
+            0 var(--ledge-h) 0 var(--ledge);
+        transition:
+            transform 140ms var(--ease-out),
+            box-shadow 140ms var(--ease-out),
+            filter 140ms var(--ease-out),
+            background-color 140ms var(--ease-out);
+    }
+    .umh-blk > .umh-blk-title {
+        font-size: 1.0625rem;
+        font-weight: 800;
+        color: var(--c-heading);
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .umh-blk > .umh-blk-sub {
+        font-size: 0.90625rem;
+        font-weight: 400;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .umh-blk:hover:not(:disabled, [aria-disabled='true']) {
+        filter: brightness(1.12);
+    }
+    .umh-blk:active:not(:disabled, [aria-disabled='true']),
+    .umh-blk[data-pressed='true'] {
+        transform: translateY(calc(var(--ledge-h) - 1px));
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / var(--hi-a)),
+            0 1px 0 var(--ledge);
+    }
+    .umh-blk:disabled,
+    .umh-blk[aria-disabled='true'] {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+    .umh-blk[aria-busy='true'] {
+        cursor: progress;
+        opacity: 0.8;
+    }
+    .umh-blk:focus-visible {
+        outline: 3px solid var(--c-acc-text);
+        outline-offset: 3px;
+    }
+
+    .umh-blk-accent {
+        background: linear-gradient(var(--c-acc-hi), var(--c-acc) 55%);
+        border-color: var(--c-acc-lo);
+        color: var(--c-on-acc);
+        --ledge: var(--c-acc-lo);
+        --ledge-h: 5px;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 5px 0 var(--c-acc-lo),
+            0 16px 26px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
+    }
+    .umh-blk-accent:active:not(:disabled, [aria-disabled='true']) {
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 1px 0 var(--c-acc-lo),
+            0 8px 16px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
+    }
+    .umh-blk-accent > .umh-blk-title,
+    .umh-blk-primary > .umh-blk-title,
+    .umh-blk-danger > .umh-blk-title {
+        color: inherit;
+    }
+    .umh-blk-primary {
+        background: var(--c-pri);
+        color: var(--c-on-pri);
+    }
+    .umh-blk-danger {
+        background: var(--c-danger);
+        border-color: color-mix(in oklab, var(--c-danger) 60%, black);
+        color: var(--c-on-danger);
+        --ledge: color-mix(in oklab, var(--c-danger) 45%, black);
+    }
+    /* Flat text button for low-emphasis actions inside rows (no block, no ledge). */
+    .umh-blk-ghost {
+        background: transparent;
+        border-color: transparent;
+        color: var(--c-muted);
+        box-shadow: none;
+    }
+    .umh-blk-ghost > .umh-blk-title {
+        color: inherit;
+    }
+    .umh-blk-ghost:hover:not(:disabled, [aria-disabled='true']) {
+        filter: none;
+        color: var(--c-heading);
+        background: color-mix(in oklab, var(--c-edge) 70%, transparent);
+    }
+    .umh-blk-ghost:active:not(:disabled, [aria-disabled='true']) {
+        transform: translateY(1px);
+        box-shadow: none;
+    }
+
+    .umh-blk-lg {
+        padding: 16px 20px;
+    }
+    .umh-blk-lg > .umh-blk-title {
+        font-size: 1.25rem;
+    }
+    .umh-blk-sm {
+        padding: 9px 18px;
+    }
+    .umh-blk-sm > .umh-blk-title {
+        font-size: 1rem;
+    }
+    .umh-blk-xs {
+        padding: 5px 12px;
+        border-radius: 7px;
+        --ledge-h: 3px;
+    }
+    .umh-blk-xs > .umh-blk-title {
+        font-size: 0.875rem;
+        font-weight: 700;
+    }
+    .umh-blk-xs.umh-blk-accent {
+        --ledge-h: 3px;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 3px 0 var(--c-acc-lo);
+    }
+    /* Horizontal content (icon-only, label + spinner) */
+    .umh-blk-row {
+        flex-direction: row;
+        gap: 8px;
+    }
+    .umh-blk-square {
+        padding: 0;
+        aspect-ratio: 1;
+    }
+
+    /* ── segmented tab strip ── */
+    .umh-seg {
+        display: flex;
+        min-width: 0;
+        overflow: hidden;
+        border: 3px solid var(--c-edge);
+        border-radius: 8px;
+        background: var(--c-inset);
+    }
+    .umh-seg-cell {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 10px 8px;
+        text-align: center;
+        font-size: 1rem;
+        color: var(--c-muted);
+        border-right: 3px solid var(--c-edge);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        cursor: pointer;
+        transition:
+            background-color 140ms var(--ease-out),
+            color 140ms var(--ease-out);
+    }
+    .umh-seg-cell:last-child {
+        border-right: 0;
+    }
+    .umh-seg-cell:hover:not([data-state='active'], [aria-selected='true'], :disabled) {
+        color: var(--c-heading);
+        background: color-mix(in oklab, var(--c-edge) 55%, transparent);
+    }
+    .umh-seg-cell[data-state='active'],
+    .umh-seg-cell[aria-selected='true'] {
+        background: var(--c-pri);
+        color: var(--c-on-pri);
+        font-weight: 700;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
+    }
+    .umh-seg-cell:focus-visible {
+        outline: 3px solid var(--c-acc-text);
+        outline-offset: -3px;
+    }
+    .umh-seg-cell:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    .umh-seg-sm .umh-seg-cell {
+        padding: 6px 8px;
+        font-size: 0.875rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -246,13 +637,16 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
+    .umh-blk:active {
+        transform: none !important;
+    }
 }
 
 /* Long-form untrusted/markdown content. */
 .prose-umh {
     font-size: var(--text-base);
-    line-height: 1.65;
-    color: var(--c-fg);
+    line-height: 1.55;
+    color: var(--c-text);
     overflow-wrap: anywhere;
     user-select: text;
 }
@@ -260,10 +654,10 @@
     margin-top: 0;
 }
 .prose-umh :is(h1, h2, h3, h4, h5, h6) {
-    font-weight: 650;
+    font-weight: 800;
     line-height: 1.3;
     margin: 1.4em 0 0.5em;
-    color: var(--c-fg);
+    color: var(--c-heading);
 }
 .prose-umh h1 {
     font-size: var(--text-2xl);
@@ -294,40 +688,38 @@
     margin: 0.2em 0;
 }
 .prose-umh li::marker {
-    color: var(--c-fg-subtle);
+    color: var(--c-muted);
 }
 .prose-umh blockquote {
     margin: 0.8em 0;
     padding: 0.5em 1em;
-    border-left: 3px solid var(--c-line-strong);
-    background: color-mix(in oklab, var(--c-surface-2) 60%, transparent);
-    border-radius: 0 var(--radius-md) var(--radius-md) 0;
-    color: var(--c-fg-muted);
+    border-left: 3px solid var(--c-edge);
+    background: var(--c-inset);
+    border-radius: 0 6px 6px 0;
+    color: var(--c-muted);
 }
 .prose-umh code {
     font-family: var(--font-mono);
     font-size: 0.9em;
-    background: var(--c-surface-2);
-    border: 1px solid var(--c-line);
-    border-radius: var(--radius-sm);
+    background: var(--c-inset);
+    border-radius: 4px;
     padding: 0.05em 0.35em;
 }
 .prose-umh pre {
     margin: 0.8em 0;
     padding: 0.75em 1em;
     overflow-x: auto;
-    background: var(--c-surface-0);
-    border: 1px solid var(--c-line);
-    border-radius: var(--radius-lg);
+    background: var(--c-inset);
+    border: 3px solid var(--c-edge);
+    border-radius: 8px;
 }
 .prose-umh pre code {
     background: none;
-    border: 0;
     padding: 0;
 }
 .prose-umh hr {
     border: 0;
-    border-top: 1px solid var(--c-line);
+    border-top: 3px solid var(--c-edge);
     margin: 1.2em 0;
 }
 .prose-umh table {
@@ -335,18 +727,19 @@
     margin: 0.8em 0;
 }
 .prose-umh :is(th, td) {
-    border: 1px solid var(--c-line);
+    border: 2px solid var(--c-edge);
     padding: 0.3em 0.6em;
 }
 .prose-umh img {
     max-width: 100%;
     height: auto;
-    border-radius: var(--radius-md);
+    border-radius: 6px;
 }
 .prose-umh .umh-link {
-    color: var(--c-primary-ink);
+    color: var(--c-acc-text);
+    font-weight: 600;
     text-decoration: underline;
-    text-decoration-color: color-mix(in oklab, var(--c-primary-ink) 45%, transparent);
+    text-decoration-color: color-mix(in oklab, var(--c-acc-text) 45%, transparent);
     text-underline-offset: 2px;
     cursor: pointer;
 }

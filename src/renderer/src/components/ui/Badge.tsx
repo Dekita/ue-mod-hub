@@ -4,37 +4,49 @@ import type { IconComponent } from './Button';
 
 export type Tone = 'neutral' | 'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'danger';
 
-const TONES: Record<Tone, string> = {
-    neutral: 'bg-surface-3 text-fg-muted border-line',
-    primary: 'bg-primary/15 text-primary-ink border-primary/30',
-    secondary: 'bg-secondary/15 text-secondary-ink border-secondary/30',
-    info: 'bg-info/15 text-info-ink border-info/30',
-    success: 'bg-success/15 text-success-ink border-success/30',
-    warning: 'bg-warning/15 text-warning-ink border-warning/30',
-    danger: 'bg-danger/15 text-danger-ink border-danger/35',
+const TEXT: Record<Tone, string> = {
+    neutral: 'text-muted',
+    primary: 'text-acc-text',
+    secondary: 'text-acc-text',
+    info: 'text-info-ink',
+    success: 'text-success-ink',
+    warning: 'text-warning-ink',
+    danger: 'text-danger-ink',
+};
+
+const FLAG: Record<Tone, string> = {
+    neutral: 'bg-edge text-text',
+    primary: 'bg-pri text-on-pri',
+    secondary: 'bg-acc-lo text-acc-text',
+    info: 'bg-info text-on-info',
+    success: 'bg-success text-on-success',
+    warning: 'bg-warning text-on-warning',
+    danger: 'bg-danger text-on-danger',
 };
 
 export interface BadgeProps extends ComponentProps<'span'> {
     tone?: Tone;
+    /** text: plain bold coloured text (default) · flag: a square-ish strip, for labels on art or cards. */
+    variant?: 'text' | 'flag';
+    /** @deprecated Ignored: labels carry no decorative icons in this design. */
     icon?: IconComponent;
-    /** Small dot instead of an icon. */
+    /** @deprecated Ignored. */
     dot?: boolean;
     size?: 'sm' | 'md';
 }
 
-export function Badge({ tone = 'neutral', icon: Icon, dot, size = 'sm', className, children, ...rest }: BadgeProps) {
+/** A short status label: "Installed · v1.4", "Update available". Never a pill. */
+export function Badge({ tone = 'neutral', variant = 'text', icon: _icon, dot: _dot, size = 'sm', className, children, ...rest }: BadgeProps) {
     return (
         <span
             className={cn(
-                'inline-flex shrink-0 items-center gap-1 rounded-full border font-medium whitespace-nowrap',
-                size === 'sm' ? 'h-5 px-2 text-2xs' : 'h-6 px-2.5 text-xs',
-                TONES[tone],
+                'inline-flex shrink-0 items-center font-bold whitespace-nowrap',
+                size === 'sm' ? 'text-xs' : 'text-sm',
+                variant === 'flag' ? cn('rounded-[4px] px-2 py-0.5', FLAG[tone]) : TEXT[tone],
                 className,
             )}
             {...rest}
         >
-            {dot ? <span className="size-1.5 rounded-full bg-current" aria-hidden /> : null}
-            {Icon ? <Icon className="size-3" aria-hidden /> : null}
             {children}
         </span>
     );

@@ -1,8 +1,7 @@
 import { Component, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
-import { AlertOctagon, Home, RotateCw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui';
+import { BlockButton } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useT } from '@/i18n';
 
@@ -49,11 +48,11 @@ function Details({ error }: { error: unknown }) {
     const stack = error instanceof Error ? error.stack : undefined;
     return (
         <div className="w-full max-w-xl">
-            <button type="button" className="text-xs text-fg-subtle underline-offset-2 hover:underline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            <button type="button" className="text-sm font-bold text-acc-text underline-offset-2 hover:underline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
                 {t('errors.showDetails')}
             </button>
             {open ? (
-                <pre className="selectable mt-2 max-h-56 overflow-auto rounded-lg border border-line bg-surface-0 p-3 text-left font-mono text-2xs whitespace-pre-wrap text-fg-muted">
+                <pre className="umh-inset selectable mt-2 max-h-56 overflow-auto p-3 text-left font-mono text-xs whitespace-pre-wrap text-muted">
                     {errorMessage(error)}
                     {stack ? `\n\n${stack}` : ''}
                 </pre>
@@ -67,27 +66,22 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
     const t = useT();
     const navigate = useNavigate();
     return (
-        <div role="alert" className="flex h-full flex-col items-center justify-center gap-4 px-6 py-16 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl border border-danger/40 bg-danger/15 text-danger-ink">
-                <AlertOctagon className="size-6" aria-hidden />
-            </div>
+        <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 px-6 py-16 text-center">
             <div className="max-w-md">
-                <h2 className="text-xl font-semibold">{t('errors.boundaryTitle')}</h2>
-                <p className="mt-1 text-sm text-fg-muted">{t('errors.boundaryBody')}</p>
+                <h2 className="umh-h2 text-2xl">{t('errors.boundaryTitle')}</h2>
+                <p className="mt-1.5 text-muted">{t('errors.boundaryBody')}</p>
             </div>
-            <div className="flex gap-2">
-                <Button variant="primary" icon={RotateCw} onClick={reset}>
-                    {t('common.retry')}
-                </Button>
-                <Button
-                    icon={Home}
+            <div className="grid grid-cols-2 gap-4">
+                <BlockButton variant="accent" size="sm" className="min-w-[160px]" title={t('common.retry')} onClick={reset} />
+                <BlockButton
+                    size="sm"
+                    className="min-w-[160px]"
+                    title={t('errors.goHome')}
                     onClick={() => {
                         navigate('/play');
                         reset();
                     }}
-                >
-                    {t('errors.goHome')}
-                </Button>
+                />
             </div>
             <Details error={error} />
         </div>
@@ -98,15 +92,12 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
 export function AppErrorFallback({ error }: { error: unknown }) {
     const t = useT();
     return (
-        <div role="alert" className="flex h-full flex-col items-center justify-center gap-4 bg-surface-0 px-6 text-center text-fg">
-            <AlertOctagon className="size-10 text-danger-ink" aria-hidden />
+        <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 bg-body px-6 text-center text-text">
             <div className="max-w-md">
-                <h1 className="text-2xl font-semibold">{t('errors.appTitle')}</h1>
-                <p className="mt-1 text-sm text-fg-muted">{t('errors.appBody')}</p>
+                <h1 className="umh-h1 text-[2rem]">{t('errors.appTitle')}</h1>
+                <p className="mt-1.5 text-muted">{t('errors.appBody')}</p>
             </div>
-            <Button variant="primary" icon={RotateCw} onClick={() => window.location.reload()}>
-                {t('errors.reload')}
-            </Button>
+            <BlockButton variant="accent" size="sm" className="min-w-[200px]" title={t('errors.reload')} onClick={() => window.location.reload()} />
             <Details error={error} />
         </div>
     );

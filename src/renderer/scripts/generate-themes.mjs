@@ -2,12 +2,28 @@
  * Generates src/renderer/src/theme/themes.generated.ts from the original theme files in
  * src/renderer/scripts/theme-sources/*.css.
  *
- * The legacy files only define `--dek-*` colour variables and many combinations had poor contrast
- * (or "danger" colours that were green). This script keeps each theme's character (hue and tint of
- * the surfaces, accent colours) but derives a consistent surface ladder and guarantees WCAG contrast:
- *   - body text ≥ 7:1, secondary text ≥ 5.5:1, subtle text ≥ 4.5:1 on every surface level
- *   - text on accent fills ≥ 4.5:1, accent-coloured text ≥ 4.5:1 on raised surfaces
- *   - success/warning/danger keep the legacy colour only when its hue reads as that meaning.
+ * Each legacy `--dek-*` colour is mapped onto the token it played in the original app:
+ *
+ *   body      ← body-color            (window background behind the art)
+ *   text      ← text-color            (body copy)
+ *   muted     ← modal-text-color      (secondary copy; derived from text when it is not dimmer)
+ *   panel     ← modal-body-color      (modals and big panels)
+ *   card      ← card-body-color       (cards and default block buttons)
+ *   edge      ← modal-border-color    (the chunky 3px borders)
+ *   bar       ← info-normal           (the title bar strip / appbar)
+ *   pri       ← primary-normal        (btn-primary), pri-hi ← primary-light
+ *   acc       ← success-normal        (the original launch button was btn-success),
+ *   acc-lo    ← success-darker        (its border / the ledge)
+ *   acc-text  ← warning-normal        (the active nav link was text-warning)
+ *   name      ← primary-light         (mod and server names)
+ *
+ * Derived (no legacy equivalent): edge2 (dark outer line / ledge), inset (field background),
+ * nav (navigation/footer strip), heading, and on-* colours for text on filled surfaces.
+ *
+ * Contrast safety net, for TEXT only: `text` and `heading` ≥ 7:1, every other text colour ≥ 4.5:1
+ * against the surfaces it sits on. Colours are nudged in lightness (hue kept), never replaced.
+ * Surfaces are left alone, except where even pure white/black text could not reach 7:1 on them (a
+ * light card in a dark theme, a mid-tone panel); those move in lightness only and are logged.
  *
  * Usage: node src/renderer/scripts/generate-themes.mjs
  */
@@ -81,7 +97,7 @@ function parseThemeFile(text) {
         const ref = /^var\(--dek-([\w-]+)\)$/.exec(value);
         if (ref) return vars[ref[1]] ? resolveVar(vars[ref[1]], depth + 1) : null;
         if (NAMED[value.toLowerCase()]) return NAMED[value.toLowerCase()];
-        if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) return value.toLowerCase();
+        if (/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) return expand(value.toLowerCase());
         return null;
     };
     const out = {};
@@ -92,11 +108,12 @@ function parseThemeFile(text) {
     return out;
 }
 
+const expand = (hex) => (hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex);
+
 // ─────────────────────────── colour maths ──────────────────────────
 
 function hexToRgb(hex) {
-    let h = hex.slice(1);
-    if (h.length === 3) h = [...h].map((c) => c + c).join('');
+    const h = expand(hex).slice(1);
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 }
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -159,20 +176,31 @@ function contrast(a, b) {
     const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
     return (x + 0.05) / (y + 0.05);
 }
+const minContrast = (hex, bgs) => Math.min(...bgs.map((bg) => contrast(hex, bg)));
 
-/** Moves lightness towards `direction` (+1 lighter, -1 darker) until contrast against every bg ≥ target. */
-function ensureContrast(hex, backgrounds, target, direction) {
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const shift = (hex, dl, chromaScale = 1) => {
+    const c = hexToOklch(hex);
+    return oklchToHex({ ...c, l: clamp(c.l + dl, 0, 1), c: c.c * chromaScale });
+};
+/** Mix in OKLab-ish space via sRGB (good enough for surface blends). */
+function mix(a, b, t) {
+    const [x, y] = [hexToRgb(a), hexToRgb(b)];
+    return rgbToHex(x.map((v, i) => v + (y[i] - v) * t));
+}
+
+/** Searches lightness in one direction for the smallest change reaching `target`; null if impossible. */
+function searchLightness(hex, bgs, target, direction) {
     const base = hexToOklch(hex);
-    const ok = (h) => backgrounds.every((bg) => contrast(h, bg) >= target);
-    if (ok(hex)) return hex;
     const end = direction > 0 ? 1 : 0;
+    if (minContrast(oklchToHex({ ...base, l: end }), bgs) < target) return null;
     let lo = base.l;
     let hi = end;
     let best = oklchToHex({ ...base, l: end });
     for (let i = 0; i < 30; i++) {
         const mid = (lo + hi) / 2;
         const candidate = oklchToHex({ ...base, l: mid });
-        if (ok(candidate)) {
+        if (minContrast(candidate, bgs) >= target) {
             best = candidate;
             hi = mid;
         } else lo = mid;
@@ -180,12 +208,21 @@ function ensureContrast(hex, backgrounds, target, direction) {
     return best;
 }
 
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const lerp = (a, b, t) => a + (b - a) * t;
-const shift = (hex, dl) => {
-    const c = hexToOklch(hex);
-    return oklchToHex({ ...c, l: clamp(c.l + dl, 0, 1) });
-};
+const nudges = [];
+/**
+ * Nudges a text colour's lightness (hue kept) until it reaches `target` against every background.
+ * Tries the preferred direction first, then the other one; if neither can reach the target, takes
+ * whichever extreme gets closest.
+ */
+function ensureText(themeId, token, hex, bgs, target, direction) {
+    if (minContrast(hex, bgs) >= target) return hex;
+    const out =
+        searchLightness(hex, bgs, target, direction) ??
+        searchLightness(hex, bgs, target, -direction) ??
+        [shift(hex, 1), shift(hex, -1)].sort((a, b) => minContrast(b, bgs) - minContrast(a, bgs))[0];
+    nudges.push({ themeId, token, from: hex, to: out, reached: minContrast(out, bgs) >= target, ratio: minContrast(out, bgs) });
+    return out;
+}
 
 // ───────────────────────────── derivation ──────────────────────────
 
@@ -197,6 +234,7 @@ const SEMANTIC_HUES = {
 };
 const FALLBACK = { success: '#3f9a52', warning: '#d0952b', danger: '#d1434f', info: '#4a8fd6' };
 
+/** State colours keep the legacy colour only when its hue actually reads as that state. */
 function semanticOrFallback(role, hex) {
     if (!hex) return FALLBACK[role];
     const ranges = SEMANTIC_HUES[role];
@@ -206,85 +244,101 @@ function semanticOrFallback(role, hex) {
     return ranges.some(([a, b]) => h >= a && h <= b) ? hex : FALLBACK[role];
 }
 
-function deriveTokens(src) {
-    const body = src['body-color'] ?? '#1f1929';
-    const text = src['text-color'] ?? '#f3f4f3';
-    const scheme = luminance(text) > luminance(body) ? 'dark' : 'light';
-    const tint = hexToOklch(body);
-    const hue = tint.h;
-    const chroma = Math.min(tint.c, scheme === 'dark' ? 0.055 : 0.035);
-    const surf = (l, cScale = 1) => oklchToHex({ l, c: chroma * cScale, h: hue });
+const replaced = [];
 
-    let s;
-    if (scheme === 'dark') {
-        const base = clamp(tint.l, 0.19, 0.25);
-        s = {
-            'surface-0': surf(base - 0.04, 0.9),
-            'surface-1': surf(base),
-            'surface-2': surf(base + 0.045),
-            'surface-3': surf(base + 0.09),
-            line: surf(base + 0.085, 0.8),
-            'line-strong': surf(base + 0.17, 0.7),
-        };
-    } else {
-        const base = clamp(tint.l, 0.9, 0.95);
-        s = {
-            'surface-0': surf(base),
-            'surface-1': surf(Math.min(0.995, base + 0.04), 0.6),
-            'surface-2': surf(base - 0.035),
-            'surface-3': surf(Math.min(1, base + 0.05), 0.4),
-            line: surf(base - 0.11, 0.9),
-            'line-strong': surf(base - 0.24, 0.9),
-        };
-    }
-    const surfaces = [s['surface-0'], s['surface-1'], s['surface-2'], s['surface-3']];
-    const towardsText = scheme === 'dark' ? 1 : -1;
+function deriveTokens(id, src) {
+    const text0 = src['text-color'] ?? '#f3f4f3';
+    const panel0 = src['modal-body-color'] ?? src['body-color'] ?? '#1a1424';
+    // Dark scheme when light text reads better on the panel than dark text would.
+    const scheme = contrast('#ffffff', panel0) >= contrast('#000000', panel0) ? 'dark' : 'light';
+    const dir = scheme === 'dark' ? 1 : -1;
+    const extreme = scheme === 'dark' ? '#ffffff' : '#000000';
 
-    const fg = ensureContrast(text, surfaces, 7, towardsText);
-    const fgC = hexToOklch(fg);
-    const s1 = hexToOklch(s['surface-1']);
-    const fgMuted = ensureContrast(oklchToHex({ ...fgC, l: lerp(fgC.l, s1.l, 0.3) }), surfaces, 5.5, towardsText);
-    const fgSubtle = ensureContrast(oklchToHex({ ...fgC, l: lerp(fgC.l, s1.l, 0.5) }), surfaces, 4.5, towardsText);
-
-    const tokens = { ...s, fg, 'fg-muted': fgMuted, 'fg-subtle': fgSubtle };
-
-    const roles = {
-        primary: [src['primary-normal'], src['primary-light'], src['primary-darker']],
-        secondary: [src['secondary-normal'], src['secondary-light'], src['secondary-darker']],
-        info: [src['info-normal'], src['info-light'], src['info-darker']],
-        success: [src['success-normal'], src['success-light'], src['success-darker']],
-        warning: [src['warning-normal'], src['warning-light'], src['warning-darker']],
-        danger: [src['danger-normal'], src['danger-light'], src['danger-darker']],
+    // A surface that even pure white/black text cannot reach 7:1 on (a light card in a dark theme,
+    // a mid-tone orange panel...) has its lightness moved away from the text, hue kept. Logged.
+    const fixSurface = (token, hex) => {
+        if (contrast(extreme, hex) >= 7.5) return hex;
+        const out = searchLightness(hex, [extreme], 8, -dir) ?? (scheme === 'dark' ? '#000000' : '#ffffff');
+        replaced.push({ themeId: id, token, from: hex, to: out });
+        return out;
     };
-    for (const [role, [normal, light, darker]] of Object.entries(roles)) {
-        const sem = semanticOrFallback(role, normal ?? FALLBACK[role] ?? '#3b72c2');
-        const usedFallback = sem !== normal;
-        let fill = sem;
-        // Very low chroma accents look like disabled controls; give them some colour back.
-        const fc = hexToOklch(fill);
-        if (role === 'primary' && fc.c < 0.03) fill = oklchToHex({ ...fc, c: 0.06 });
-        const white = '#ffffff';
-        const dark = scheme === 'dark' ? oklchToHex({ l: 0.16, c: chroma, h: hue }) : '#111114';
-        let on;
-        const whiteFill = ensureContrast(fill, [white], 4.5, -1);
-        if (hexToOklch(fill).l - hexToOklch(whiteFill).l <= 0.12) {
-            fill = whiteFill;
-            on = white;
-        } else {
-            fill = ensureContrast(fill, [dark], 4.5, 1);
-            on = dark;
+    const panel = fixSurface('panel', panel0);
+    const body = fixSurface('body', src['body-color'] ?? panel);
+    const card = fixSurface('card', src['card-body-color'] ?? panel);
+    const edge = src['modal-border-color'] ?? shift(panel, dir * 0.06);
+    const edge2 = scheme === 'dark' ? mix(body, panel, 0.25) : shift(edge, -0.08);
+    const inset = scheme === 'dark' ? mix(body, panel, 0.25) : mix(panel, '#ffffff', 0.55);
+    const nav = scheme === 'dark' ? mix(body, '#000000', 0.3) : mix(body, '#000000', 0.04);
+    const bar = src['info-normal'] ?? shift(panel, dir * 0.12);
+    const pri = src['primary-normal'] ?? '#3b72c2';
+    const priHi = src['primary-light'] ?? shift(pri, 0.15);
+    const acc = src['success-normal'] ?? pri;
+    // Top of the accent block's sheen: a lighter, slightly richer acc, but never so light that the
+    // block's white label stops reading where it already did.
+    const whiteOnAcc = Math.min(4.5, contrast('#ffffff', acc));
+    let accHi = acc;
+    for (let lift = 0.08; lift > 0; lift -= 0.01) {
+        const candidate = shift(acc, lift, 1.15);
+        if (contrast('#ffffff', candidate) >= whiteOnAcc) {
+            accHi = candidate;
+            break;
         }
-        const onIsWhite = on === white;
-        const strong = shift(fill, onIsWhite ? -0.05 : 0.05);
-        // Accent fills must also stand out from the surfaces they sit on.
-        const inkSeed = usedFallback ? sem : scheme === 'dark' ? (light ?? sem) : (darker ?? sem);
-        const ink = ensureContrast(inkSeed, surfaces, 4.5, towardsText);
-        tokens[role] = fill;
-        tokens[`${role}-strong`] = strong;
-        tokens[`on-${role}`] = on;
-        tokens[`${role}-ink`] = ink;
     }
-    tokens.focus = ensureContrast(tokens['primary-ink'], surfaces, 3, towardsText);
+    const accLo = src['success-darker'] ?? shift(acc, -0.1);
+
+    const textSurfaces = [panel, card, inset, body];
+    const text = ensureText(id, 'text', text0, textSurfaces, 7, dir);
+    const heading = ensureText(id, 'heading', scheme === 'dark' ? '#ffffff' : shift(text, -0.1), [panel, card, body], 7, dir);
+
+    // modal-text-color is the dimmer copy colour; when a theme set it brighter than (or equal to)
+    // the body text, derive a dimmer one from the text instead.
+    const modalText = src['modal-text-color'];
+    const dimmer = modalText && (scheme === 'dark' ? luminance(modalText) < luminance(text) * 0.85 : luminance(modalText) > luminance(text) * 1.3);
+    const mutedSeed = dimmer ? modalText : mix(text, panel, 0.3);
+    const muted = ensureText(id, 'muted', mutedSeed, [panel, card, inset, body, nav], 4.5, dir);
+    const accText = ensureText(id, 'acc-text', src['warning-normal'] ?? accHi, [panel, card, inset, body, nav], 4.5, dir);
+    const name = ensureText(id, 'name', priHi, [card, panel], 4.5, dir);
+
+    /** White if it reads on every given fill, else the theme's dark text nudged until it does. */
+    const onFill = (token, fills) => {
+        if (minContrast('#ffffff', fills) >= 4.5) return '#ffffff';
+        const dark = scheme === 'dark' ? body : heading;
+        const darkOk = searchLightness(dark, fills, 4.5, -1);
+        if (darkOk) return darkOk;
+        return ensureText(id, token, '#ffffff', fills, 4.5, 1);
+    };
+
+    const tokens = {
+        body,
+        text,
+        heading,
+        muted,
+        panel,
+        card,
+        edge,
+        edge2,
+        inset,
+        nav,
+        bar,
+        'on-bar': onFill('on-bar', [bar]),
+        pri,
+        'pri-hi': priHi,
+        'on-pri': onFill('on-pri', [pri]),
+        acc,
+        'acc-hi': accHi,
+        'acc-lo': accLo,
+        'on-acc': onFill('on-acc', [acc, accHi]),
+        'acc-text': accText,
+        name,
+    };
+
+    for (const role of ['success', 'warning', 'danger', 'info']) {
+        const fill = semanticOrFallback(role, src[`${role}-normal`]);
+        const inkSeed = fill === src[`${role}-normal`] ? (scheme === 'dark' ? (src[`${role}-light`] ?? fill) : (src[`${role}-darker`] ?? fill)) : fill;
+        tokens[role] = fill;
+        tokens[`on-${role}`] = onFill(`on-${role}`, [fill]);
+        tokens[`${role}-ink`] = ensureText(id, `${role}-ink`, inkSeed, [panel, card, inset], 4.5, dir);
+    }
     return { scheme, tokens };
 }
 
@@ -295,7 +349,7 @@ const themes = [];
 for (const file of files) {
     const id = basename(file, '.css');
     const src = parseThemeFile(readFileSync(join(sourceDir, file), 'utf8'));
-    const { scheme, tokens } = deriveTokens(src);
+    const { scheme, tokens } = deriveTokens(id, src);
     const meta = META[id] ?? { name: id, featured: false };
     themes.push({ id, name: meta.name, featured: meta.featured, scheme, aliasOf: null, source: file, tokens });
 }
@@ -316,16 +370,21 @@ for (const t of themes) {
 }
 
 const header = `/**
- * GENERATED by src/renderer/scripts/generate-themes.mjs from legacy/renderer/public/themes/*.css.
+ * GENERATED by src/renderer/scripts/generate-themes.mjs from src/renderer/scripts/theme-sources/*.css.
  * Do not edit by hand; re-run the script instead.
  */
 import type { ThemeDefinition } from './types';
 
 export const GENERATED_THEMES: readonly ThemeDefinition[] = `;
 writeFileSync(outFile, `${header}${JSON.stringify(themes, null, 4)} as const;\n`);
-console.log(`Wrote ${themes.length} themes to ${outFile}`);
+console.log(`Wrote ${themes.length} themes to ${outFile}\n`);
 for (const t of themes) {
+    const k = t.tokens;
     console.log(
-        `${t.id.padEnd(14)} ${t.scheme.padEnd(5)} ${t.aliasOf ? `alias of ${t.aliasOf}` : ''}  fg/s2=${contrast(t.tokens.fg, t.tokens['surface-2']).toFixed(1)} subtle/s3=${contrast(t.tokens['fg-subtle'], t.tokens['surface-3']).toFixed(1)} on-primary=${contrast(t.tokens['on-primary'], t.tokens.primary).toFixed(1)}`,
+        `${t.id.padEnd(14)} ${t.scheme.padEnd(5)} ${(t.aliasOf ? `= ${t.aliasOf}` : '').padEnd(12)} text/panel=${contrast(k.text, k.panel).toFixed(1)} muted/panel=${contrast(k.muted, k.panel).toFixed(1)} acc-text/nav=${contrast(k['acc-text'], k.nav).toFixed(1)} on-acc=${contrast(k['on-acc'], k.acc).toFixed(1)}`,
     );
 }
+console.log('\nSurfaces moved in lightness so text can reach 7:1:');
+for (const r of replaced) console.log(`  ${r.themeId.padEnd(14)} ${r.token.padEnd(6)} ${r.from} → ${r.to}`);
+console.log('\nText nudged for contrast:');
+for (const n of nudges) console.log(`  ${n.themeId.padEnd(14)} ${n.token.padEnd(12)} ${n.from} → ${n.to} (${n.ratio.toFixed(2)}:1${n.reached ? '' : ', best possible'})`);

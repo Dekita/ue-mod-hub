@@ -36,7 +36,7 @@ describe('SettingsStore', () => {
         expect(store.get()).toEqual(defaultSettings(cacheDefault));
         expect(store.get()).toMatchObject({
             locale: 'en',
-            appearance: { theme: 'modhub', background: null, backgroundOpacity: 0.35 },
+            appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35 },
             startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
             integrations: { nxmLinks: false, discordRpc: true },
             updates: { auto: true },
@@ -87,7 +87,7 @@ describe('SettingsStore', () => {
         const store = open();
         const s = store.get();
         expect(s.locale).toBe('en');
-        expect(s.appearance).toEqual({ theme: 'dark', background: null, backgroundOpacity: 0.35 });
+        expect(s.appearance).toEqual({ theme: 'dark', background: 'active:1', backgroundOpacity: 0.35 });
         expect(s.startup).toEqual(defaultSettings(cacheDefault).startup);
         expect(s.integrations).toEqual({ nxmLinks: true, discordRpc: true });
         expect(s.updates).toEqual({ auto: true });
@@ -112,7 +112,7 @@ describe('SettingsStore', () => {
     it('deep-merges updates and validates them', () => {
         const store = open();
         const next = store.update({ appearance: { theme: 'ocean' }, startup: { minimizeToTray: true } });
-        expect(next.appearance).toEqual({ theme: 'ocean', background: null, backgroundOpacity: 0.35 });
+        expect(next.appearance).toEqual({ theme: 'ocean', background: 'active:1', backgroundOpacity: 0.35 });
         expect(next.startup).toEqual({ launchAtLogin: false, startMinimized: false, minimizeToTray: true });
         expect(readFile()['settings']).toEqual(next);
 
@@ -217,7 +217,7 @@ describe('legacy migration', () => {
         expect(store.migratedFromLegacy).toBe(true);
         expect(store.get()).toEqual({
             locale: 'ja',
-            appearance: { theme: 'modhub', background: null, backgroundOpacity: 0.35 },
+            appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35 },
             startup: { launchAtLogin: true, startMinimized: true, minimizeToTray: true },
             integrations: { nxmLinks: true, discordRpc: false },
             updates: { auto: false },

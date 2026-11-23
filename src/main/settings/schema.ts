@@ -14,7 +14,7 @@ export const SETTINGS_FILE_VERSION = 1;
 export function defaultSettings(defaultCacheDir: string): Settings {
     return {
         locale: 'en',
-        appearance: { theme: 'modhub', background: null, backgroundOpacity: 0.35 },
+        appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35 },
         startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
         integrations: { nxmLinks: false, discordRpc: true },
         updates: { auto: true },

@@ -8,6 +8,7 @@ import { ModsSummary } from '@/components/play/ModsSummary';
 import { OtherGames } from '@/components/play/OtherGames';
 import { PlayHero } from '@/components/play/PlayHero';
 import { RecentActivity, recentJobs } from '@/components/play/RecentActivity';
+import { GameSelectBar } from '@/components/game/GameSelectBar';
 import { needsModloader } from '@/components/game/labels';
 import { skipToken, useActiveGame, useCommandQuery, useJobs, useNexusState } from '@/data';
 import { cn } from '@/lib/cn';
@@ -47,6 +48,7 @@ function GameHome({ game, others }: { game: ManagedGame; others: ManagedGame[] }
 
     return (
         <Page className="flex flex-col gap-5">
+            <GameSelectBar />
             <PlayHero game={game} updateCount={updateCount} />
             <div className={cn('grid items-start gap-5', hasSide && 'lg:grid-cols-[minmax(0,1fr)_340px]')}>
                 <ModsSummary game={game} updates={canCheckUpdates ? updates : null} hasNexusKey={hasKey} />
@@ -98,6 +100,7 @@ function ChooseGame({ games }: { games: ManagedGame[] }) {
     const t = useT();
     return (
         <Page className="flex flex-col gap-4">
+            <GameSelectBar />
             <header>
                 <h1 className="text-2xl font-semibold tracking-tight text-fg">{t('play.choose.title')}</h1>
                 <p className="mt-1 text-sm text-fg-muted">{t('play.choose.body')}</p>

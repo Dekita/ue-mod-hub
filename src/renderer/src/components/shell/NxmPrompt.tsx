@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { Download, ShieldAlert } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { NxmRequest } from '@shared/types';
-import { Badge, Button, Dialog, Skeleton, toast } from '@/components/ui';
+import { BlockButton, Dialog, Frame, Inset, Skeleton, toast } from '@/components/ui';
 import { PlainText } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
 import { skipToken, useCommandMutation, useCommandQuery, useGames, useNxmStore, useUiStore } from '@/data';
@@ -59,41 +58,44 @@ function NxmDialog({ request, waiting }: { request: NxmRequest; waiting: number 
             size="md"
             footer={
                 <>
-                    {waiting > 0 ? <span className="mr-auto text-xs text-fg-muted">{t('nxm.queued', { count: waiting })}</span> : null}
-                    <Button variant="ghost" onClick={onCancel}>
-                        {t('nxm.dismiss')}
-                    </Button>
-                    <Button
-                        variant="primary"
-                        icon={Download}
+                    {waiting > 0 ? <span className="mr-auto pl-3 text-sm text-muted">{t('nxm.queued', { count: waiting })}</span> : null}
+                    <BlockButton size="sm" className="min-w-[150px]" title={t('nxm.dismiss')} onClick={onCancel} />
+                    <BlockButton
+                        size="sm"
+                        variant="accent"
+                        className="min-w-[190px]"
+                        title={t('nxm.install')}
                         disabled={!game || !game.valid}
                         loading={install.isPending}
                         onClick={() => game && install.mutate({ gameId: game.id, modId: request.modId, fileId: request.fileId, nxmToken: request.token })}
-                    >
-                        {t('nxm.install')}
-                    </Button>
+                    />
                 </>
             }
         >
-            <div className="flex flex-col gap-3">
-                <div className="flex gap-3 rounded-lg border border-line bg-surface-2 p-3">
-                    <div className="h-16 w-28 shrink-0 overflow-hidden rounded-md bg-surface-3">
-                        {picture ? <img src={picture} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /> : null}
-                    </div>
-                    <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                        <dt className="text-fg-muted">{t('nxm.mod')}</dt>
-                        <dd className="min-w-0 font-medium">
-                            {mod.isLoading ? <Skeleton className="h-4 w-40" /> : <PlainText text={mod.data?.name ?? `#${request.modId}`} lines={2} />}
+            <div className="flex flex-col gap-4">
+                <div className="flex gap-4">
+                    {picture ? (
+                        <Frame src={picture} referrerPolicy="no-referrer" frameClassName="m-[3px] h-20 w-36 shrink-0" />
+                    ) : (
+                        <span className="umh-frame m-[3px] h-20 w-36 shrink-0 bg-inset" />
+                    )}
+                    <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] content-center gap-x-4 gap-y-1">
+                        <dt className="text-muted">{t('nxm.mod')}</dt>
+                        <dd className="min-w-0 font-extrabold text-name">
+                            {mod.isLoading ? <Skeleton className="h-5 w-40" /> : <PlainText text={mod.data?.name ?? `#${request.modId}`} lines={2} />}
                         </dd>
-                        <dt className="text-fg-muted">{t('nxm.file')}</dt>
+                        <dt className="text-muted">{t('nxm.file')}</dt>
                         <dd className="min-w-0">
                             {files.isLoading ? (
-                                <Skeleton className="h-4 w-48" />
+                                <Skeleton className="h-5 w-48" />
                             ) : file ? (
-                                <span className="flex flex-wrap items-center gap-1.5">
+                                <span>
                                     <PlainText text={file.name} />
-                                    <Badge>v{file.version}</Badge>
-                                    <span className="text-xs text-fg-muted">{formatBytes(file.sizeBytes, locale)}</span>
+                                    <span className="text-muted">
+                                        {' · '}v{file.version}
+                                        {' · '}
+                                        {formatBytes(file.sizeBytes, locale)}
+                                    </span>
                                 </span>
                             ) : (
                                 t('nxm.unknownFile', { id: request.fileId })
@@ -102,23 +104,20 @@ function NxmDialog({ request, waiting }: { request: NxmRequest; waiting: number 
                     </dl>
                 </div>
                 <div>
-                    <div className="mb-1.5 text-xs font-medium text-fg-muted">{t('nxm.game')}</div>
+                    <div className="mb-1.5 font-bold text-heading">{t('nxm.game')}</div>
                     {game ? (
-                        <div className="flex items-center gap-3 rounded-lg border border-line p-2">
-                            <GameArt gameKey={game.gameKey} name={game.name} className="h-9 w-16 shrink-0 rounded" />
-                            <span className="text-sm font-medium">{game.name}</span>
-                        </div>
+                        <Inset className="flex items-center gap-3 px-3 py-2">
+                            <GameArt gameKey={game.gameKey} name={game.name} className="h-[30px] w-[54px] shrink-0 rounded-[4px] border-2 border-edge" />
+                            <span className="font-semibold">{game.name}</span>
+                        </Inset>
                     ) : (
-                        <div className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
-                            <p className="font-medium text-warning-ink">{t('nxm.noGame', { slug: request.gameSlug })}</p>
-                            <p className="mt-0.5 text-xs text-fg-muted">{t('nxm.noGameHint')}</p>
-                        </div>
+                        <Inset className="border-warning-ink px-3.5 py-3">
+                            <p className="font-bold text-warning-ink">{t('nxm.noGame', { slug: request.gameSlug })}</p>
+                            <p className="mt-0.5 text-sm text-muted">{t('nxm.noGameHint')}</p>
+                        </Inset>
                     )}
                 </div>
-                <p className="flex items-center gap-2 text-xs text-fg-muted">
-                    <ShieldAlert className="size-3.5 shrink-0" aria-hidden />
-                    {t('nxm.warn')}
-                </p>
+                <p className="text-sm text-muted">{t('nxm.warn')}</p>
             </div>
         </Dialog>
     );

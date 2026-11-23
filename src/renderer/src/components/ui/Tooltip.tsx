@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 /** Mount once near the root. */
 export function TooltipProvider({ children }: { children: ReactNode }) {
     return (
-        <TooltipPrimitive.Provider delayDuration={350} skipDelayDuration={200}>
+        <TooltipPrimitive.Provider delayDuration={450} skipDelayDuration={200}>
             {children}
         </TooltipPrimitive.Provider>
     );
@@ -22,6 +22,7 @@ export interface TooltipProps {
     className?: string;
 }
 
+/** For controls without text only (icon buttons). Text labels do not get tooltips. */
 export function Tooltip({ content, children, side = 'top', align = 'center', disabled, className }: TooltipProps) {
     if (disabled || content === null || content === undefined || content === '') return children;
     return (
@@ -33,10 +34,7 @@ export function Tooltip({ content, children, side = 'top', align = 'center', dis
                     align={align}
                     sideOffset={6}
                     collisionPadding={8}
-                    className={cn(
-                        'z-[70] max-w-xs animate-fade-in rounded-md bg-surface-3 px-2 py-1 text-xs text-fg shadow-popover',
-                        className,
-                    )}
+                    className={cn('z-[70] max-w-xs animate-fade-in rounded-md border-3 border-edge bg-panel px-2.5 py-1 text-sm font-semibold text-heading shadow-popover', className)}
                 >
                     {content}
                 </TooltipPrimitive.Content>

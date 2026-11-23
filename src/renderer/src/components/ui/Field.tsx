@@ -19,17 +19,17 @@ export function Field({ label, description, error, children, className }: FieldP
     const describedBy = [descId, errId].filter(Boolean).join(' ') || undefined;
     return (
         <div className={cn('flex flex-col gap-1.5', className)}>
-            <label htmlFor={id} className="text-sm font-medium text-fg">
+            <label htmlFor={id} className="text-base font-bold text-heading">
                 {label}
             </label>
             {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
             {description ? (
-                <p id={descId} className="text-xs text-fg-muted">
+                <p id={descId} className="text-sm text-muted">
                     {description}
                 </p>
             ) : null}
             {error ? (
-                <p id={errId} className="text-xs text-danger-ink" role="alert">
+                <p id={errId} className="text-sm font-semibold text-danger-ink" role="alert">
                     {error}
                 </p>
             ) : null}
@@ -45,18 +45,18 @@ export interface SettingRowProps {
     className?: string;
 }
 
-/** Horizontal settings row: title/description on the left, control on the right. */
+/** "Handle Mod Manager Download links ........ [switch]": text on the left, control on the right. */
 export function SettingRow({ title, description, control, className }: SettingRowProps) {
     const id = useId();
     const descId = description ? `${id}-desc` : undefined;
     return (
-        <div className={cn('flex items-center justify-between gap-6 py-3', className)}>
+        <div className={cn('flex items-center justify-between gap-6 py-2.5', className)}>
             <div className="min-w-0">
-                <label htmlFor={id} className="block text-sm font-medium text-fg">
+                <label htmlFor={id} className="block text-base text-text">
                     {title}
                 </label>
                 {description ? (
-                    <p id={descId} className="mt-0.5 text-xs text-fg-muted">
+                    <p id={descId} className="mt-0.5 text-sm text-muted">
                         {description}
                     </p>
                 ) : null}

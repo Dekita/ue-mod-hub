@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
 
@@ -48,17 +47,17 @@ export const toast = {
 };
 
 const TONE = {
-    info: { icon: Info, className: 'text-info-ink' },
-    success: { icon: CheckCircle2, className: 'text-success-ink' },
-    warning: { icon: AlertTriangle, className: 'text-warning-ink' },
-    error: { icon: XCircle, className: 'text-danger-ink' },
+    info: 'border-l-info-ink',
+    success: 'border-l-success-ink',
+    warning: 'border-l-warning-ink',
+    error: 'border-l-danger-ink',
 } as const;
 
-/** Mount once. Renders the toast stack in the bottom-right corner. */
+/** Mount once. Renders the toast stack bottom-right, above the footer. */
 export function Toaster() {
     const items = useToastStore((s) => s.items);
     return (
-        <div className="pointer-events-none fixed right-4 bottom-16 z-[80] flex w-[360px] max-w-[calc(100vw-32px)] flex-col gap-2">
+        <div className="pointer-events-none fixed right-5 bottom-[calc(var(--footer-h)+16px)] z-[80] flex w-[380px] max-w-[calc(100vw-40px)] flex-col gap-3">
             <div aria-live="polite" className="contents">
                 {items
                     .filter((i) => i.tone !== 'error')
@@ -81,7 +80,6 @@ function ToastCard({ item }: { item: ToastItem }) {
     const t = useT();
     const [paused, setPaused] = useState(false);
     const remaining = useRef(item.duration ?? (item.tone === 'error' ? 8000 : 4000));
-    const { icon: Icon, className } = TONE[item.tone];
 
     useEffect(() => {
         if (paused || remaining.current <= 0) return;
@@ -100,12 +98,11 @@ function ToastCard({ item }: { item: ToastItem }) {
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
             onBlur={() => setPaused(false)}
-            className="pointer-events-auto flex animate-slide-up items-start gap-3 rounded-lg border border-line bg-surface-2 p-3 shadow-lg"
+            className={cn('umh-panel pointer-events-auto flex animate-rise-in items-start gap-3 border-l-[8px] py-3 pr-3 pl-4', TONE[item.tone])}
         >
-            <Icon className={cn('mt-0.5 size-4 shrink-0', className)} aria-hidden />
             <div className="min-w-0 flex-1">
-                <div className="text-sm font-medium break-words text-fg">{item.title}</div>
-                {item.description ? <div className="mt-0.5 text-xs break-words text-fg-muted">{item.description}</div> : null}
+                <div className="text-base leading-snug font-bold break-words text-heading">{item.title}</div>
+                {item.description ? <div className="mt-0.5 text-sm break-words text-muted">{item.description}</div> : null}
                 {item.action ? (
                     <button
                         type="button"
@@ -113,9 +110,9 @@ function ToastCard({ item }: { item: ToastItem }) {
                             item.action?.onClick();
                             toast.dismiss(item.id);
                         }}
-                        className="mt-2 text-xs font-semibold text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+                        className="umh-blk umh-blk-xs umh-blk-primary mt-2.5"
                     >
-                        {item.action.label}
+                        <span className="umh-blk-title">{item.action.label}</span>
                     </button>
                 ) : null}
             </div>
@@ -123,9 +120,11 @@ function ToastCard({ item }: { item: ToastItem }) {
                 type="button"
                 onClick={() => toast.dismiss(item.id)}
                 aria-label={t('common.dismiss')}
-                className="-mt-0.5 -mr-1 rounded p-0.5 text-fg-subtle hover:bg-surface-3 hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
+                className="-mt-0.5 grid size-7 shrink-0 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-edge hover:text-heading"
             >
-                <X className="size-4" aria-hidden />
+                <svg viewBox="0 0 14 14" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden>
+                    <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" />
+                </svg>
             </button>
         </div>
     );

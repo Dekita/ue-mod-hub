@@ -123,7 +123,7 @@ export function detectedGames(managed: ManagedGame[]): DetectedGame[] {
 
 export const DEFAULT_SETTINGS: Settings = {
     locale: 'en',
-    appearance: { theme: 'modhub', background: 'active:1', backgroundOpacity: 0.35 },
+    appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35 },
     startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: true },
     integrations: { nxmLinks: true, discordRpc: true },
     updates: { auto: true },

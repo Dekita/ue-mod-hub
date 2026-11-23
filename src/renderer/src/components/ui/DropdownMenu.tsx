@@ -8,45 +8,44 @@ export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
 export const DropdownMenuGroup = Menu.Group;
 
+/** Shared by Select and the game select bar. */
+export const menuContentClasses = 'z-[60] min-w-[220px] animate-fade-in rounded-[10px] border-3 border-edge bg-panel p-1 shadow-popover';
+export const menuItemClasses =
+    'relative flex cursor-pointer select-none items-center gap-3 rounded-md px-3 py-2 text-base text-text outline-none transition-colors duration-100 ' +
+    'data-[highlighted]:bg-pri data-[highlighted]:text-on-pri data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
+
 export function DropdownMenuContent({ className, sideOffset = 6, align = 'start', ...rest }: ComponentProps<typeof Menu.Content>) {
     return (
         <Menu.Portal>
-            <Menu.Content
-                sideOffset={sideOffset}
-                align={align}
-                collisionPadding={8}
-                className={cn('z-[60] min-w-[200px] animate-fade-in rounded-lg bg-surface-2 p-1 shadow-popover', className)}
-                {...rest}
-            />
+            <Menu.Content sideOffset={sideOffset} align={align} collisionPadding={8} className={cn(menuContentClasses, className)} {...rest} />
         </Menu.Portal>
     );
 }
 
-const itemBase =
-    'relative flex cursor-default select-none items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-fg outline-none ' +
-    'data-[highlighted]:bg-surface-3 data-[disabled]:pointer-events-none data-[disabled]:opacity-50';
-
 export interface DropdownMenuItemProps extends ComponentProps<typeof Menu.Item> {
+    /** @deprecated Ignored: menu items are plain text in this design. */
     icon?: IconComponent;
     tone?: 'default' | 'danger';
     shortcut?: ReactNode;
 }
 
-export function DropdownMenuItem({ className, icon: Icon, tone = 'default', shortcut, children, ...rest }: DropdownMenuItemProps) {
+export function DropdownMenuItem({ className, icon: _icon, tone = 'default', shortcut, children, ...rest }: DropdownMenuItemProps) {
     return (
-        <Menu.Item className={cn(itemBase, tone === 'danger' && 'text-danger-ink data-[highlighted]:bg-danger data-[highlighted]:text-on-danger', className)} {...rest}>
-            {Icon ? <Icon className="size-4 shrink-0 opacity-80" aria-hidden /> : null}
+        <Menu.Item
+            className={cn(menuItemClasses, tone === 'danger' && 'text-danger-ink data-[highlighted]:bg-danger data-[highlighted]:text-on-danger', className)}
+            {...rest}
+        >
             <span className="min-w-0 flex-1 truncate">{children}</span>
-            {shortcut ? <span className="ml-4 text-xs text-fg-subtle">{shortcut}</span> : null}
+            {shortcut ? <span className="ml-4 text-sm text-muted">{shortcut}</span> : null}
         </Menu.Item>
     );
 }
 
 export function DropdownMenuCheckboxItem({ className, children, ...rest }: ComponentProps<typeof Menu.CheckboxItem>) {
     return (
-        <Menu.CheckboxItem className={cn(itemBase, 'pl-8', className)} {...rest}>
-            <Menu.ItemIndicator className="absolute left-2 inline-flex">
-                <Check className="size-4 text-primary-ink" aria-hidden />
+        <Menu.CheckboxItem className={cn(menuItemClasses, 'pl-9', className)} {...rest}>
+            <Menu.ItemIndicator className="absolute left-3 inline-flex">
+                <Check className="size-4" strokeWidth={3} aria-hidden />
             </Menu.ItemIndicator>
             {children}
         </Menu.CheckboxItem>
@@ -54,9 +53,9 @@ export function DropdownMenuCheckboxItem({ className, children, ...rest }: Compo
 }
 
 export function DropdownMenuLabel({ className, ...rest }: ComponentProps<typeof Menu.Label>) {
-    return <Menu.Label className={cn('px-2 pt-1.5 pb-1 text-2xs font-semibold tracking-wider text-fg-subtle uppercase', className)} {...rest} />;
+    return <Menu.Label className={cn('px-3 pt-2 pb-1 text-sm font-bold text-muted', className)} {...rest} />;
 }
 
 export function DropdownMenuSeparator({ className, ...rest }: ComponentProps<typeof Menu.Separator>) {
-    return <Menu.Separator className={cn('mx-1 my-1 h-px bg-line', className)} {...rest} />;
+    return <Menu.Separator className={cn('-mx-1 my-1 h-[3px] bg-edge', className)} {...rest} />;
 }

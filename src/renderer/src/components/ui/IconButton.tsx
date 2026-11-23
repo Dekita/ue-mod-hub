@@ -6,8 +6,9 @@ import { Tooltip } from './Tooltip';
 
 export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
     icon: IconComponent;
-    /** Accessible name; also shown as tooltip unless `tooltip={false}`. */
+    /** Accessible name; also shown as a tooltip unless `tooltip={false}` (the control has no text). */
     label: string;
+    /** ghost: bare icon (window/row controls) · secondary/primary/danger: a small square block. */
     variant?: 'ghost' | 'secondary' | 'primary' | 'danger';
     size?: 'xs' | 'sm' | 'md' | 'lg';
     tooltip?: boolean;
@@ -17,16 +18,11 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
     pressed?: boolean;
 }
 
-const VARIANTS = {
-    ghost: 'text-fg-muted hover:text-fg hover:bg-surface-3',
-    secondary: 'bg-surface-3 text-fg border border-line hover:bg-[color-mix(in_oklab,var(--c-surface-3),var(--c-fg)_8%)]',
-    primary: 'bg-primary text-on-primary hover:bg-primary-strong',
-    danger: 'text-danger-ink hover:bg-danger hover:text-on-danger',
-} as const;
+const BLOCK = { secondary: '', primary: 'umh-blk-primary', danger: 'umh-blk-danger' } as const;
+const SIZES = { xs: 'size-7', sm: 'size-8', md: 'size-9', lg: 'size-11' } as const;
+const ICONS = { xs: 'size-4', sm: 'size-4', md: 'size-[18px]', lg: 'size-5' } as const;
 
-const SIZES = { xs: 'size-6 rounded', sm: 'size-7 rounded-md', md: 'size-8 rounded-md', lg: 'size-10 rounded-lg' } as const;
-const ICONS = { xs: 'size-3.5', sm: 'size-4', md: 'size-4', lg: 'size-5' } as const;
-
+/** A control that has no text: square, chunky when it is a block, bare when ghost. */
 export function IconButton({
     icon: Icon,
     label,
@@ -49,12 +45,12 @@ export function IconButton({
             aria-busy={loading || undefined}
             disabled={disabled || loading}
             className={cn(
-                'inline-flex shrink-0 items-center justify-center transition-colors duration-100',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus',
-                'disabled:pointer-events-none disabled:opacity-45',
-                VARIANTS[variant],
+                'inline-flex shrink-0 items-center justify-center',
+                variant === 'ghost'
+                    ? 'rounded-md text-muted transition-colors duration-150 hover:bg-edge/70 hover:text-heading active:translate-y-px disabled:pointer-events-none disabled:opacity-45'
+                    : cn('umh-blk umh-blk-xs umh-blk-square', BLOCK[variant]),
                 SIZES[size],
-                pressed && 'bg-surface-3 text-fg',
+                pressed && 'bg-edge text-heading',
                 className,
             )}
             {...rest}
@@ -68,5 +64,29 @@ export function IconButton({
         </Tooltip>
     ) : (
         button
+    );
+}
+
+export interface CloseButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
+    label: string;
+}
+
+/** The modal's square, white-bordered ✕. */
+export function CloseButton({ label, className, type, ...rest }: CloseButtonProps) {
+    return (
+        <button
+            type={type ?? 'button'}
+            aria-label={label}
+            className={cn(
+                'grid size-9 shrink-0 place-items-center rounded-[5px] border-3 border-heading text-heading transition-[transform,background-color,opacity] duration-150',
+                'opacity-85 hover:bg-heading/10 hover:opacity-100 active:translate-y-px',
+                className,
+            )}
+            {...rest}
+        >
+            <svg viewBox="0 0 14 14" className="size-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="square" aria-hidden>
+                <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" />
+            </svg>
+        </button>
     );
 }

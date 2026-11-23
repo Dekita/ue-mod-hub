@@ -2,24 +2,21 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 export interface CardProps extends ComponentProps<'div'> {
-    /** Slightly raised variant for nested/hoverable cards. */
+    /** default: a panel · raised: the card colour (grids of mods/servers) · inset: a dark well. */
     variant?: 'default' | 'raised' | 'inset';
+    /** Brightens slightly on hover (clickable cards). */
     interactive?: boolean;
 }
 
-const VARIANTS = {
-    default: 'bg-surface-1 border-line',
-    raised: 'bg-surface-2 border-line',
-    inset: 'bg-surface-0/50 border-line',
-} as const;
+const VARIANTS = { default: 'umh-panel', raised: 'umh-card', inset: 'umh-inset' } as const;
 
+/** A chunky surface. Same language as Panel; kept for pages written against the older API. */
 export function Card({ variant = 'default', interactive, className, ...rest }: CardProps) {
     return (
         <div
             className={cn(
-                'rounded-xl border',
                 VARIANTS[variant],
-                interactive && 'transition-colors hover:border-line-strong hover:bg-surface-2',
+                interactive && 'transition-[filter,transform] duration-150 hover:brightness-110 active:translate-y-px',
                 className,
             )}
             {...rest}
@@ -32,26 +29,27 @@ export interface CardHeaderProps extends Omit<ComponentProps<'div'>, 'title'> {
     description?: ReactNode;
     /** Right-aligned actions. */
     actions?: ReactNode;
+    /** @deprecated Ignored: section titles carry no decorative icon in this design. */
     icon?: ReactNode;
 }
 
-export function CardHeader({ title, description, actions, icon, className, ...rest }: CardHeaderProps) {
+/** Section title row: heavy h2, optional muted line, actions on the right. */
+export function CardHeader({ title, description, actions, icon: _icon, className, ...rest }: CardHeaderProps) {
     return (
-        <div className={cn('flex items-start gap-3 px-4 pt-4 pb-3', className)} {...rest}>
-            {icon ? <div className="mt-0.5 shrink-0 text-fg-muted">{icon}</div> : null}
+        <div className={cn('flex items-start gap-3.5 px-5 pt-[18px] pb-3', className)} {...rest}>
             <div className="min-w-0 flex-1">
-                <h3 className="text-base font-semibold text-fg">{title}</h3>
-                {description ? <p className="mt-0.5 text-sm text-fg-muted">{description}</p> : null}
+                <h2 className="umh-h2">{title}</h2>
+                {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
             </div>
-            {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+            {actions ? <div className="flex shrink-0 items-center gap-2.5">{actions}</div> : null}
         </div>
     );
 }
 
 export function CardBody({ className, ...rest }: ComponentProps<'div'>) {
-    return <div className={cn('px-4 pb-4', className)} {...rest} />;
+    return <div className={cn('px-5 pb-[18px]', className)} {...rest} />;
 }
 
 export function CardFooter({ className, ...rest }: ComponentProps<'div'>) {
-    return <div className={cn('flex items-center justify-end gap-2 border-t border-line px-4 py-3', className)} {...rest} />;
+    return <div className={cn('flex items-center justify-end gap-3 border-t-3 border-edge px-3 py-3', className)} {...rest} />;
 }
