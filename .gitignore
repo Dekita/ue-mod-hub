@@ -4,21 +4,27 @@ node_modules
 # logs
 *.log
 
-# next.js
+# build output
+out
+release
+build-output
+dist
+
+# local testing caches
+ModHubCache
+ModCache
+cache
+app
+
+# legacy next.js output
 .next
 next-env.d.ts
 
-# build & Local testing app cache directory
-app
-build-output
-ModHubCache
-cache
-dist
-
 # local env files
+.env
 .env*.local
+.apikeys
 
 # additional
 /resources/font-awesome
-.apikeys
-.env
+*.tsbuildinfo
