@@ -51,6 +51,8 @@ const PAK_EXTENSIONS = new Set(['pak', 'ucas', 'utoc', 'sig']);
 /** File types the old app accepted anywhere (others only inside a recognised game folder). */
 const KNOWN_EXTENSIONS = new Set(['pak', 'ucas', 'utoc', 'sig', 'txt', 'json', 'lua', 'md', 'bk2', 'bmp']);
 /** Loose files at the top of an archive that never decide its layout. */
+/** Config files some pak mods ship next to the pak and read at runtime. */
+const PAK_SIDECAR_EXTENSIONS = new Set(['json', 'ini', 'cfg', 'toml']);
 const DOC_EXTENSIONS = new Set(['txt', 'md', 'pdf', 'url', 'html', 'htm', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'nfo', 'rtf']);
 const JUNK_NAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini']);
 /** Folders that mark the top of a UE4SS mod (its own folder goes under Mods/). */
@@ -225,6 +227,10 @@ function planAuto(candidates: Candidate[], input: PlanInput, wrapper: string | n
     };
     const pakTarget: ResolvedTarget = input.hints.logicModMarker ? 'logicMods' : 'pakMods';
 
+    // Folders (inside the archive) that hold a pak: config files beside a pak belong to that mod.
+    const dirOf = (rel: string): string => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
+    const pakDirs = new Set(candidates.filter((c) => PAK_EXTENSIONS.has(extOf(c.rel))).map((c) => dirOf(c.rel)));
+
     for (const c of candidates) {
         const ext = extOf(c.rel);
         const root = c.rel.includes('/') ? rootFolder(firstSegment(c.rel), layout) : null;
@@ -241,6 +247,7 @@ function planAuto(candidates: Candidate[], input: PlanInput, wrapper: string | n
         if (PAK_EXTENSIONS.has(ext)) target = pakTarget;
         else if (ext === 'bk2') target = 'movies';
         else if (ext === 'bmp' && /splash/i.test(lastSegment(c.rel))) target = 'splash';
+        else if (PAK_SIDECAR_EXTENSIONS.has(ext) && c.sizeBytes > 0 && pakDirs.has(dirOf(c.rel))) target = pakTarget;
         if (!target) {
             const reason = DOC_EXTENSIONS.has(ext) ? 'Documentation file' : 'Not inside a recognised game folder';
             skipped.push({ path: c.archivePath, reason });

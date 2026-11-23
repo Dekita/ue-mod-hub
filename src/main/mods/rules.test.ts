@@ -110,6 +110,12 @@ describe('planInstall (auto)', () => {
         expect(result.skipped).toEqual([{ path: 'readme.txt', reason: 'Documentation file' }]);
     });
 
+    it('installs config files that sit beside a pak, but not ones in pak-less folders', () => {
+        const result = plan(entries('MapMod.pak', 'MapMod.modconfig.json', 'MapMod.ImageOverrides/README.txt', 'extras/notes.json'));
+        expect(dests(result).sort()).toEqual(['Pal/Content/Paks/~mods/MapMod.modconfig.json', 'Pal/Content/Paks/~mods/MapMod.pak']);
+        expect(result.skipped.map((s) => s.path).sort()).toEqual(['MapMod.ImageOverrides/README.txt', 'extras/notes.json']);
+    });
+
     it('does not let a top-level readme stop wrapper stripping', () => {
         const result = plan(entries('README.md', 'MyMod/Content/Paks/~mods/x.pak'));
         expect(dests(result)).toEqual(['Pal/Content/Paks/~mods/x.pak']);
