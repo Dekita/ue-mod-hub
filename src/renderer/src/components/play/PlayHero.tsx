@@ -3,15 +3,18 @@ import { BlockButton, BlockLink, Facts, FrameBox, Heading, Panel } from '@/compo
 import type { FactPart } from '@/components/ui';
 import { GameArt } from '@/components/game/GameArt';
 import { needsModloader } from '@/components/game/labels';
-import { isMessageKey, useT } from '@/i18n';
+import { useGameDefinition } from '@/data';
+import { useT } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { LaunchControls } from './useLaunch';
 
-/** The game's own description from the original app's copy, or the generic line for custom games. */
-function aboutText(game: Pick<ManagedGame, 'gameKey' | 'variant'>, t: TFunction): string {
+/**
+ * The game's description from its config (plain text: user configs are untrusted, and React
+ * renders it as text), or the generic line.
+ */
+function aboutText(game: Pick<ManagedGame, 'variant'>, description: string | null | undefined, t: TFunction): string {
     if (game.variant === 'server') return t('play.about.server');
-    const key = `play.about.games.${game.gameKey}`;
-    return isMessageKey(key) ? t(key) : t('play.about.generic');
+    return description?.trim() ? description.trim() : t('play.about.generic');
 }
 
 /** "17 mods ready to go · UE4SS v3.1.0-6 · 7 updates waiting" from real data. */
@@ -53,6 +56,7 @@ export function playFacts(game: ManagedGame, updateCount: number | null, t: TFun
  */
 export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; updateCount: number | null; launch: LaunchControls }) {
     const t = useT();
+    const definition = useGameDefinition(game.gameKey);
     const isServer = game.variant === 'server';
     const hint = launch.reason === 'busy' ? t('play.launch.busy') : launch.reason === 'launching' ? t('play.launch.startingHint') : null;
     const subtitle =
@@ -71,11 +75,11 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
             <section aria-labelledby="play-title">
                 <div className="grid gap-2.5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4 pb-2.5 md:pt-[26px] md:pr-[26px] md:pl-[34px]">
-                        <Heading id="play-title" className="max-[1100px]:text-[2rem]">{isServer ? t('play.serverHeading', { game: game.name }) : t('play.heading', { game: game.name })}</Heading>
+                        <Heading id="play-title" className="max-[1100px]:text-[1.75rem]">{isServer ? t('play.serverHeading', { game: game.name }) : t('play.heading', { game: game.name })}</Heading>
                         <Facts parts={playFacts(game, updateCount, t)} />
                         {game.valid ? (
                             <>
-                                <p className="text-base leading-[1.55]">{aboutText(game, t)}</p>
+                                <p className="line-clamp-6 text-base leading-[1.6] [overflow-wrap:anywhere]">{aboutText(game, definition?.description, t)}</p>
                                 {isServer ? null : <p className="text-base leading-[1.55]">{t('play.about.boring')}</p>}
                             </>
                         ) : (

@@ -67,9 +67,8 @@ export function QuickOptions() {
                 <SettingRow
                     className="py-1.5"
                     title={t('settings.quick.updates')}
-                    control={(p) => (
-                        <Switch {...p} checked={settings?.updates.auto ?? false} onCheckedChange={(v) => update({ updates: { auto: v } })} disabled={phase === 'disabled'} />
-                    )}
+                    description={phase === 'disabled' ? t('settings.quick.updatesDevNote') : undefined}
+                    control={(p) => <Switch {...p} checked={settings?.updates.auto ?? false} onCheckedChange={(v) => update({ updates: { auto: v } })} />}
                 />
             </div>
         </SettingsPanel>
@@ -145,8 +144,8 @@ export function UpdatesSection() {
     return (
         <SettingsPanel id="updates-title" title={t('settings.updates.title')}>
             <div>
-                <div className="text-[1.0625rem] font-extrabold text-heading tabular">{info ? t('app.version', { version: info.version }) : '—'}</div>
-                <div role="status" className={phase === 'error' ? 'text-[0.9375rem] font-semibold text-danger-ink' : undefined}>
+                <div className="text-[1rem] font-extrabold text-heading tabular">{info ? t('app.version', { version: info.version }) : '—'}</div>
+                <div role="status" className={phase === 'error' ? 'text-[0.875rem] font-semibold text-danger-ink' : undefined}>
                     {phase === 'error' ? status : <Facts parts={[t('settings.updates.current'), emphasise ? { em: status } : status]} />}
                 </div>
                 {phase === 'downloading' ? <ProgressBar value={state?.progress ?? null} className="mt-2 max-w-xs" label={status} /> : null}
@@ -162,11 +161,27 @@ export function UpdatesSection() {
                     disabled={phase === 'disabled' || phase === 'downloading'}
                 />
             </div>
+            {/* Always toggleable: the choice is saved even where the updater cannot run (dev builds). */}
             <SettingRow
                 title={t('settings.updates.auto')}
-                description={t('settings.updates.autoDescription')}
-                control={(p) => <Switch {...p} checked={settings?.updates.auto ?? false} onCheckedChange={(v) => update({ updates: { auto: v } })} disabled={phase === 'disabled'} />}
+                description={phase === 'disabled' ? `${t('settings.updates.autoDescription')} ${t('settings.quick.updatesDevNote')}` : t('settings.updates.autoDescription')}
+                control={(p) => <Switch {...p} checked={settings?.updates.auto ?? false} onCheckedChange={(v) => update({ updates: { auto: v } })} />}
             />
+        </SettingsPanel>
+    );
+}
+
+/** "Game Configs": where to add/tweak game JSON files, and a reload without restarting. */
+export function GameConfigsSection() {
+    const { t } = useI18n();
+    const reveal = useCommandMutation('app.reveal');
+    const reload = useCommandMutation('games.reloadCatalog', { successToast: (catalog) => t('settings.configs.reloaded', { count: catalog.length }) });
+    return (
+        <SettingsPanel id="game-configs-title" title={t('settings.configs.title')} description={t('settings.configs.description')}>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
+                <BlockButton size="sm" title={t('settings.configs.open')} subtitle={t('settings.configs.openSub')} onClick={() => reveal.mutate({ target: { kind: 'gameConfigs' } })} />
+                <BlockButton size="sm" title={t('settings.configs.reload')} subtitle={t('settings.configs.reloadSub')} onClick={() => reload.mutate()} loading={reload.isPending} />
+            </div>
         </SettingsPanel>
     );
 }

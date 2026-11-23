@@ -64,7 +64,7 @@ export function Dialog({
                                 <DialogPrimitive.Title className="text-2xl leading-tight font-extrabold text-heading">{title}</DialogPrimitive.Title>
                                 {description ? (
                                     <DialogPrimitive.Description asChild>
-                                        <div className="mt-1 text-[0.9375rem] text-muted">{description}</div>
+                                        <div className="mt-1 text-[0.875rem] text-muted">{description}</div>
                                     </DialogPrimitive.Description>
                                 ) : (
                                     <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>

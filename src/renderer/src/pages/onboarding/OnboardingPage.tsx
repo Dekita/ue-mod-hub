@@ -6,7 +6,7 @@ import { openExternal } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
 import { gamePlatformLabel } from '@/components/game/labels';
 import { NEXUS_API_KEYS_URL } from '@/components/nexus/NexusKeyForm';
-import { useActiveGame, useCommandMutation, useCommandQuery, useGames, useNexusState, useSettings, useUiStore, useUpdateSettings } from '@/data';
+import { useActiveGame, useCommandMutation, useCommandQuery, useGameCatalog, useGames, useNexusState, useSettings, useUiStore, useUpdateSettings } from '@/data';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { backgroundUrl } from '@/theme/registry';
@@ -45,7 +45,7 @@ export function OnboardingPage() {
                             <img src="logo.webp" alt="" className="mt-1 hidden size-16 shrink-0 sm:block [@media(max-height:720px)]:hidden" draggable={false} />
                             <div className="min-w-0 flex-1">
                                 <Heading className="[@media(max-height:720px)]:text-[1.75rem]">{t('onboarding.title')}</Heading>
-                                <p className="mt-1 text-[0.9375rem] text-muted">{t('onboarding.tagline')}</p>
+                                <p className="mt-1 text-[0.875rem] text-muted">{t('onboarding.tagline')}</p>
                             </div>
                         </header>
                         <Rule />
@@ -93,14 +93,20 @@ export function OnboardingPage() {
 /** The dim game art behind the panel; falls back to a first game (or Palworld) before one is active. */
 function OnboardingBackdrop() {
     const appearance = useSettings().data?.appearance;
+    const catalog = useGameCatalog().data;
     const { game, games } = useActiveGame();
     const fallbackKey = games[0]?.gameKey ?? 'palworld';
-    const url = backgroundUrl(appearance?.background ?? null, game?.gameKey ?? null) ?? backgroundUrl(`${fallbackKey}:1`, null) ?? backgroundUrl('palworld:1', null);
+    const url =
+        backgroundUrl(appearance?.background, catalog, game?.gameKey) ??
+        backgroundUrl(`${fallbackKey}:1`, catalog, null) ??
+        backgroundUrl('palworld:1', catalog, null) ??
+        catalog?.find((def) => def.art.backgrounds.length > 0)?.art.backgrounds[0] ??
+        null;
     const amount = Math.min(1, Math.max(0, appearance?.backgroundOpacity ?? 0.35));
     if (!url || amount === 0) return null;
     return (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-            <img key={url} src={url} alt="" draggable={false} className="size-full scale-[1.02] animate-fade-in object-cover blur-[2px]" style={{ opacity: 0.04 + amount * 0.34 }} />
+            <img key={url} src={url} alt="" draggable={false} decoding="async" className="size-full animate-fade-in object-cover" style={{ opacity: 0.04 + amount * 0.34 }} />
         </div>
     );
 }
@@ -148,7 +154,7 @@ function GamesStep() {
                                     <GameArt gameKey={g.gameKey} name={g.name} className="size-full" />
                                 </FrameBox>
                                 <div className="min-w-0 flex-1">
-                                    <div className="truncate text-[1.0625rem] font-extrabold text-heading">
+                                    <div className="truncate text-[1rem] font-extrabold text-heading">
                                         {g.name} <span className="text-sm font-normal text-muted">· {gamePlatformLabel(g, t)}</span>
                                     </div>
                                     <div className="selectable truncate font-mono text-[13px] text-muted" title={g.path}>

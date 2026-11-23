@@ -39,7 +39,7 @@ export function AppLayout() {
             <Backdrop />
             <TopNav />
             <UpdateBanner />
-            <main ref={scrollRef} id="main-scroll" className="relative min-h-0 flex-1 overflow-y-auto" tabIndex={-1}>
+            <main ref={scrollRef} id="main-scroll" className="relative min-h-0 flex-1 overflow-y-scroll [scrollbar-gutter:stable]" tabIndex={-1}>
                 <ErrorBoundary resetKeys={[location.pathname]} fallback={(props) => <RouteErrorFallback {...props} />}>
                     <Outlet />
                 </ErrorBoundary>

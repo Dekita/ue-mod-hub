@@ -73,7 +73,7 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                 ) : null}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-px px-3 pt-[9px] pb-2.5">
-                <h3 className="min-w-0 text-[1.0625rem] leading-tight font-extrabold text-name">
+                <h3 className="min-w-0 text-[1rem] leading-tight font-extrabold text-name">
                     <button
                         type="button"
                         data-open
@@ -85,7 +85,7 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                     </button>
                 </h3>
                 <PlainText as="p" text={by} lines={1} className="text-xs text-muted" />
-                {summary ? <PlainText as="p" text={summary} lines={2} className="mt-1 text-[0.9375rem] leading-[1.35] text-heading" /> : null}
+                {summary ? <PlainText as="p" text={summary} lines={2} className="mt-1 text-[0.875rem] leading-[1.35] text-heading" /> : null}
                 <p className="mt-auto truncate pt-1.5 text-xs text-muted tabular">{meta}</p>
             </div>
             {flag ? (

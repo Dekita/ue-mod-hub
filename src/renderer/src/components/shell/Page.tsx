@@ -43,8 +43,8 @@ export function PageHeader({ title, description, facts, actions, icon: _icon, ch
         <header className={cn('flex flex-col gap-4', className)}>
             <div className="flex items-center gap-3.5">
                 <div className="min-w-0 flex-1">
-                    <h1 className={cn('umh-h1', size === 'md' && 'text-[2rem]')}>{title}</h1>
-                    {facts ? <Facts parts={facts} className="mt-1" /> : description ? <p className="mt-1 text-[0.9375rem] text-muted">{description}</p> : null}
+                    <h1 className={cn('umh-h1', size === 'md' && 'text-[1.75rem]')}>{title}</h1>
+                    {facts ? <Facts parts={facts} className="mt-1" /> : description ? <p className="mt-1 text-[0.875rem] text-muted">{description}</p> : null}
                 </div>
                 {actions ? <div className="flex shrink-0 flex-wrap items-center gap-3.5">{actions}</div> : null}
             </div>

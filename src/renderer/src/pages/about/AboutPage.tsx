@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BlockButton, Button, Caret, Facts, FrameBox, Heading, Input, Panel, Rule, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
+import { BlockButton, Button, Caret, Facts, Heading, Input, Panel, Rule, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
 import { SafeMarkdown, openExternal } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
 import { Page } from '@/components/shell/Page';
@@ -10,6 +10,8 @@ import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
 import { getChangelog, getDocument } from '@/content';
 import { useI18n } from '@/i18n';
+import type { TFunction } from '@/i18n';
+import type { GameDefinition, Platform } from '@shared/types';
 
 const TABS = ['about', 'faq', 'changelog', 'privacy', 'terms'] as const;
 type TabId = (typeof TABS)[number];
@@ -28,7 +30,7 @@ export const LINKS = {
 const DOC_PROSE = cn(
     'max-w-[88ch]',
     '[&_h3]:mt-9! [&_h3]:mb-3! [&_h3]:border-t-3 [&_h3]:border-edge [&_h3]:pt-7 [&_h3]:text-[1.5rem]! [&_h3:first-child]:mt-0! [&_h3:first-child]:border-t-0 [&_h3:first-child]:pt-0',
-    '[&_h4]:mt-8! [&_h4]:text-xl! [&_h4:first-child]:mt-0! [&_h4:first-child]:mb-3! [&_h4:first-child]:text-[2rem]! [&_h4:first-child]:font-black!',
+    '[&_h4]:mt-8! [&_h4]:text-xl! [&_h4:first-child]:mt-0! [&_h4:first-child]:mb-3! [&_h4:first-child]:text-[1.75rem]! [&_h4:first-child]:font-black!',
     '[&_li]:my-2! [&_li]:pl-1 [&_ul]:pl-6!',
 );
 
@@ -75,6 +77,16 @@ export function AboutPage() {
     );
 }
 
+/** "Steam · Xbox / Game Pass · Dedicated server" from a game's variants. */
+function supportLine(game: Pick<GameDefinition, 'variants'>, t: TFunction): string {
+    const platforms = new Set<Platform>();
+    for (const variant of Object.values(game.variants)) for (const platform of Object.keys(variant?.platforms ?? {}) as Platform[]) platforms.add(platform);
+    const parts = (['steam', 'epic', 'xbox'] as const).filter((p) => platforms.has(p)).map((p) => t(`platforms.${p}`));
+    if (game.variants.server) parts.push(t('variants.server'));
+    if (game.variants.demo) parts.push(t('variants.demo'));
+    return parts.join(' · ');
+}
+
 function AboutTab() {
     const { t, locale } = useI18n();
     const info = useAppInfo().data;
@@ -107,7 +119,7 @@ function AboutTab() {
             <div className="flex items-start gap-5">
                 <img src="logo.webp" alt="" className="hidden size-[84px] shrink-0 sm:block" draggable={false} />
                 <div className="min-w-0 flex-1">
-                    <Heading>{t('app.name')}</Heading>
+                    <Heading className="umh-brand text-[clamp(1.375rem,3.2vw,2.125rem)] tracking-[-0.02em] uppercase">{t('app.name')}</Heading>
                     <Facts
                         className="mt-1.5"
                         parts={[
@@ -149,15 +161,20 @@ function AboutTab() {
                 <Heading level={2} id="about-games">
                     {t('about.supportedGames')}
                 </Heading>
-                <ul className="flex flex-wrap gap-x-[22px] gap-y-4">
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,196px),1fr))] gap-[18px]">
                     {catalog.map((g) => (
-                        <li key={g.key} className="flex w-[148px] flex-col gap-2">
-                            <FrameBox className="aspect-video w-full">
+                        <li key={g.key} className="umh-card flex min-w-0 flex-col overflow-hidden">
+                            <div className="mx-1.5 mt-1.5 aspect-video overflow-hidden rounded-md border-3 border-edge2">
                                 <GameArt gameKey={g.key} name={g.name} className="size-full" />
-                            </FrameBox>
-                            <span className="line-clamp-2 text-sm leading-snug font-bold text-heading">
-                                {g.name}
-                            </span>
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pt-2 pb-2.5">
+                                <span className="line-clamp-2 text-sm leading-snug font-bold text-heading" title={g.name}>
+                                    {g.name}
+                                </span>
+                                <span className="mt-auto truncate text-xs text-muted" title={supportLine(g, t)}>
+                                    {supportLine(g, t)}
+                                </span>
+                            </div>
                         </li>
                     ))}
                 </ul>
@@ -230,7 +247,7 @@ function FaqTab() {
                                     aria-controls={panelId}
                                     onClick={() => setOpen(open === item.id ? null : item.id)}
                                     className={cn(
-                                        'flex w-full items-center gap-4 border-3 border-edge px-5 py-3.5 text-left text-[1.0625rem] font-extrabold transition-[background-color,filter] duration-150',
+                                        'flex w-full items-center gap-4 border-3 border-edge px-5 py-3.5 text-left text-[1rem] font-extrabold transition-[background-color,filter] duration-150',
                                         'shadow-[inset_0_1px_0_rgb(255_255_255/var(--hi-a))] hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-acc-text',
                                         expanded ? 'rounded-t-lg bg-pri text-on-pri' : 'rounded-lg bg-card text-heading',
                                     )}

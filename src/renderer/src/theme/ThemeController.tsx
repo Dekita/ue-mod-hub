@@ -1,41 +1,56 @@
-import { useEffect } from 'react';
-import { useActiveGame, useSettings } from '@/data';
+import { useEffect, useLayoutEffect } from 'react';
+import { useActiveGame, useActiveGameDefinition, useGameCatalog, useSettings } from '@/data';
 import { cn } from '@/lib/cn';
-import { applyTheme, backgroundUrl } from './registry';
+import { applyTheme, backgroundUrl, resolveTheme } from './registry';
 
 /**
  * Applies settings.appearance.theme to :root whenever it (or, for the 'auto' theme, the active
- * game) changes. Renders nothing.
+ * game's definition) changes. Renders nothing.
  */
 export function ThemeController() {
     const theme = useSettings().data?.appearance.theme;
-    const gameKey = useActiveGame().game?.gameKey ?? null;
+    const definition = useActiveGameDefinition();
     useEffect(() => {
-        if (theme) applyTheme(theme, gameKey);
-    }, [theme, gameKey]);
+        if (theme) applyTheme(resolveTheme(theme, definition));
+    }, [theme, definition]);
     return null;
 }
 
+const OPACITY_VAR = '--umh-backdrop-opacity';
+
+/** 0.35 (the default) lands on the mockup's 16%; the full slider range stays readable. */
+const backdropOpacity = (amount: number) => (amount <= 0 ? 0 : 0.04 + Math.min(1, amount) * 0.34);
+
 /**
- * The active game's artwork, dim and slightly blurred, filling the window behind the chrome and
- * content (settings.appearance.background / backgroundOpacity).
+ * Sets the backdrop strength without React (used while dragging the slider, so only the
+ * compositor works). The committed value is applied by <Backdrop/> from settings.
+ */
+export function previewBackdropAmount(amount: number) {
+    document.documentElement.style.setProperty(OPACITY_VAR, String(backdropOpacity(amount)));
+}
+
+/**
+ * The active game's artwork, dim, filling the window behind the chrome and content
+ * (settings.appearance.background / backgroundOpacity). Opacity is a CSS variable so changing it
+ * never re-renders anything; no blur filter (a full-window filter layer is expensive to repaint).
  */
 export function Backdrop({ className }: { className?: string }) {
     const appearance = useSettings().data?.appearance;
+    const catalog = useGameCatalog().data;
     const { game } = useActiveGame();
-    const url = backgroundUrl(appearance?.background ?? null, game?.gameKey ?? null);
+    const url = backgroundUrl(appearance?.background, catalog, game?.gameKey);
     const amount = Math.min(1, Math.max(0, appearance?.backgroundOpacity ?? 0));
-    if (!url || amount === 0) return null;
-    // 0.35 (the default) lands on the mockup's 16%; the full slider range stays readable.
-    const opacity = 0.04 + amount * 0.34;
+    useLayoutEffect(() => previewBackdropAmount(amount), [amount]);
+    if (!url) return null;
     return (
         <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}>
             <img
                 key={url}
                 src={url}
                 alt=""
-                className="size-full scale-[1.02] animate-fade-in object-cover blur-[2px]"
-                style={{ opacity }}
+                decoding="async"
+                className="size-full animate-fade-in object-cover will-change-[opacity]"
+                style={{ opacity: `var(${OPACITY_VAR}, 0.16)` }}
                 draggable={false}
             />
         </div>

@@ -22,9 +22,17 @@ export function EventBridge() {
         const locale = () => queryClient.getQueryData<Settings>(queryKeys.command('settings.get'))?.locale ?? 'en';
 
         const offs = [
-            on('settings.changed', (settings) => set(queryKeys.command('settings.get'), settings)),
+            on('settings.changed', (settings) => {
+                // A pending settings.update applies its own result; an older snapshot would undo its optimistic value.
+                if (queryClient.isMutating({ mutationKey: ['cmd', 'settings.update'] }) === 0) set(queryKeys.command('settings.get'), settings);
+            }),
             on('games.changed', (games) => {
                 set(queryKeys.command('games.list'), games);
+                invalidate(queryKeys.all('games.detect'));
+            }),
+            on('catalog.changed', (catalog) => {
+                // Art URLs carry a version, so new images show without a reload.
+                set(queryKeys.command('games.catalog'), catalog);
                 invalidate(queryKeys.all('games.detect'));
             }),
             on('mods.changed', ({ gameId }) => {

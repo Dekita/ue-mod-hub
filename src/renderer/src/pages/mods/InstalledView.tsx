@@ -166,7 +166,8 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                 <BlockButton size="sm" title={t('mods.installed.openFolder')} subtitle={t('mods.installed.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3.5">
+            {/* Search · filters · sort; under 1180px the filter strip gets its own row so labels never truncate. */}
+            <div className="grid grid-cols-[13rem_minmax(0,1fr)_12rem] items-center gap-3.5 max-[1180px]:grid-cols-[minmax(0,1fr)_12rem]">
                 <Input
                     size="sm"
                     value={search}
@@ -179,12 +180,12 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                     }}
                     placeholder={t('mods.installed.searchPlaceholder')}
                     aria-label={t('mods.installed.searchPlaceholder')}
-                    containerClassName="w-52 max-[1100px]:w-44"
+                    containerClassName="w-full"
                 />
-                <div className="min-w-[420px] flex-1">
+                <div className="min-w-0 max-[1180px]:col-span-2 max-[1180px]:row-start-2">
                     <SegTabs<InstalledFilter> size="sm" aria-label={t('mods.installed.filterLabel')} value={filter} onValueChange={setFilter} items={filterItems} />
                 </div>
-                <div className="w-48 shrink-0">
+                <div className="min-w-0">
                     <Select<InstalledSort>
                         aria-label={t('mods.installed.sortLabel')}
                         value={sort}

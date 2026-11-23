@@ -18,10 +18,8 @@ import { CacheView } from './CacheView';
 import { InstalledView } from './InstalledView';
 import { ListsView } from './ListsView';
 import { needsLoader } from './installed-logic';
-
-const TABS = ['installed', 'browse', 'lists', 'cache'] as const;
-type TabId = (typeof TABS)[number];
-const isTab = (value: string): value is TabId => (TABS as readonly string[]).includes(value);
+import { resolveModsRoute } from './mods-route';
+import type { ModsTab } from './mods-route';
 
 const FEEDS: readonly NexusFeed[] = ['trending', 'latestAdded', 'latestUpdated', 'tracked'];
 const isFeed = (value: string | null): value is NexusFeed => FEEDS.includes(value as NexusFeed);
@@ -56,6 +54,14 @@ export function ModsPage() {
     const deepLink = /^nexus\/(\d{1,9})\/?$/.exec(splat);
     if (deepLink) return <Navigate to={`/mods/browse?mod=${deepLink[1]}`} replace />;
 
+    if (!game && isLoading) {
+        return (
+            <Page>
+                <Skeleton className="h-64 rounded-[10px]" />
+            </Page>
+        );
+    }
+
     if (!game) {
         return (
             <Page>
@@ -88,12 +94,20 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
     const [dragging, setDragging] = useState(false);
 
     // Nexus search: the field writes ?q= (debounced, or at once on Find) so Back restores it.
+    // Only when the typed text changes, and only if the URL differs: setSearchParams always
+    // navigates (relative to the location it was created for), so calling it on every location
+    // change used to undo redirects and leave /mods blank.
     const [input, setInput] = useState(() => params.get('q') ?? '');
     const debounced = useDebounced(input.trim(), 350);
+    const latest = useRef({ params, setParams });
     useEffect(() => {
-        setParams(
+        latest.current = { params, setParams };
+    });
+    useEffect(() => {
+        const { params: current, setParams: write } = latest.current;
+        if ((current.get('q') ?? '') === debounced) return;
+        write(
             (prev) => {
-                if ((prev.get('q') ?? '') === debounced) return prev;
                 const next = new URLSearchParams(prev);
                 if (debounced) next.set('q', debounced);
                 else next.delete('q');
@@ -101,7 +115,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
             },
             { replace: true },
         );
-    }, [debounced, setParams]);
+    }, [debounced]);
     const query = input.trim() ? (params.get('q') ?? '') : '';
 
     const modParam = Number(params.get('mod'));
@@ -139,15 +153,19 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
         );
     }
 
-    let tab: TabId;
-    if (isTab(splat)) tab = splat;
-    else if (splat === '' && mods.isSuccess) return <Navigate to={`/mods/${mods.data.length || !game.nexusSlug ? 'installed' : 'browse'}${params.size ? `?${params}` : ''}`} replace />;
-    else tab = 'installed';
+    // The index (/mods) renders its view in place rather than redirecting (see resolveModsRoute).
+    const route = resolveModsRoute(
+        splat,
+        mods.isSuccess ? { status: 'success', count: mods.data.length } : mods.isError ? { status: 'error' } : { status: 'pending' },
+        Boolean(game.nexusSlug),
+    );
+    const pending = route.kind !== 'tab';
+    const tab: ModsTab = route.kind === 'tab' ? route.tab : 'installed';
 
     const feedParam = params.get('feed');
     const feed: NexusFeed = isFeed(feedParam) ? feedParam : 'trending';
     const searching = Boolean(game.nexusSlug) && query.length > 0;
-    const activeCell: Cell | '' = searching ? '' : tab === 'browse' ? feed : tab;
+    const activeCell: Cell | '' = searching || pending ? '' : tab === 'browse' ? feed : tab;
     const modRef = game.nexusSlug ? parseModReference(input, game.nexusSlug) : null;
 
     const installFromFile = () => pick.mutate();
@@ -286,7 +304,9 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                 ) : null}
 
                 <div className="mt-2">
-                    {searching ? (
+                    {pending ? (
+                        <Skeleton className="h-64 rounded-[10px]" />
+                    ) : searching ? (
                         <BrowseSearch key={query} ctx={ctx} query={query} onOpen={openDetails} />
                     ) : tab === 'installed' ? (
                         <InstalledView game={game} ctx={ctx} onOpenDetails={openDetails} onInstallFile={installFromFile} onBrowse={() => goTo('trending')} picking={pick.isPending} />

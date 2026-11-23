@@ -1,6 +1,6 @@
 /** Convenience hooks for data the shell and many screens need. */
 import { useQueryClient } from '@tanstack/react-query';
-import type { ManagedGame, Settings, SettingsPatch } from '@shared/types';
+import type { GameDefinition, ManagedGame, Settings, SettingsPatch } from '@shared/types';
 import { useCommandMutation, useCommandQuery } from './hooks';
 import { queryKeys } from './keys';
 
@@ -19,6 +19,17 @@ export function useActiveGame(): { game: ManagedGame | null; games: ManagedGame[
     const list = games.data ?? [];
     const game = list.find((g) => g.id === settings.data?.activeGameId) ?? null;
     return { game, games: list, isLoading: settings.isLoading || games.isLoading };
+}
+
+/** The catalog definition (art, theme, description) of a game key, or null (custom games may have none). */
+export function useGameDefinition(gameKey: string | null | undefined): GameDefinition | null {
+    const catalog = useGameCatalog().data;
+    return (gameKey && catalog?.find((def) => def.key === gameKey)) || null;
+}
+
+/** The active game's catalog definition, or null. */
+export function useActiveGameDefinition(): GameDefinition | null {
+    return useGameDefinition(useActiveGame().game?.gameKey);
 }
 
 function mergeSettings(current: Settings, patch: SettingsPatch): Settings {
@@ -41,7 +52,11 @@ export function useUpdateSettings() {
     const queryClient = useQueryClient();
     const key = queryKeys.command('settings.get');
     const mutation = useCommandMutation('settings.update', {
-        onSuccess: (settings) => queryClient.setQueryData(key, settings),
+        // While later patches are still in flight, an earlier response would briefly undo their
+        // optimistic values (a switch flicking back); the last response (or settings.changed) wins.
+        onSuccess: (settings) => {
+            if (queryClient.isMutating({ mutationKey: ['cmd', 'settings.update'] }) <= 1) queryClient.setQueryData(key, settings);
+        },
         onError: () => void queryClient.invalidateQueries({ queryKey: key }),
     });
     const preview = (patch: SettingsPatch) => {

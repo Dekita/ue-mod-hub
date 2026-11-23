@@ -6,6 +6,7 @@
  *                ?mock=nxm     receive an nxm:// link a few seconds after start
  *                ?mock=slow    add 1.5 s latency to every command
  *                ?mock=many    hundreds of installed Palworld mods and a 150+ mod Nexus feed
+ *                ?mock=badconfig  "Reload Game Configs" fails with a config error
  * Console helpers: window.umhMock.nxm(), .job(), .fail(), .reset(), .update()
  */
 import type { AppEvents, CommandArgs, CommandName, CommandResult, EventName, PreloadApi } from '@shared/contract';
@@ -279,6 +280,12 @@ const handlers: Handlers = {
     },
 
     'games.catalog': () => CATALOG,
+    'games.reloadCatalog': async () => {
+        await sleep(400);
+        if (modes.has('badconfig')) throw new MockError('INVALID_ARGS', 'games/my-custom-game/game.json: "variants" is required.');
+        emit('catalog.changed', CATALOG);
+        return CATALOG;
+    },
     'games.list': () => state.games,
     'games.detect': async () => {
         await sleep(900);

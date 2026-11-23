@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { applyTheme, lastAppliedThemeId } from './theme/registry';
+import { applyTheme, lastAppliedTheme } from './theme/registry';
 import './styles.css';
 
 async function bootstrap() {
@@ -12,7 +12,7 @@ async function bootstrap() {
         installMockApi();
     }
     // Paint with the last theme before settings arrive, so there is no colour flash on start.
-    applyTheme(lastAppliedThemeId());
+    applyTheme(lastAppliedTheme());
 
     const root = document.getElementById('root');
     if (!root) throw new Error('root element missing');

@@ -1,6 +1,8 @@
+import type { GameDefinition } from '@shared/types';
+import { deriveTokens, normalizeThemeVars } from './derive';
 import { GENERATED_THEMES } from './themes.generated';
 import { LEGACY_TOKEN_ALIASES, THEME_TOKENS } from './types';
-import type { ThemeDefinition } from './types';
+import type { ThemeDefinition, ThemeToken } from './types';
 
 export type { ThemeDefinition, ThemeToken } from './types';
 
@@ -8,133 +10,150 @@ export type { ThemeDefinition, ThemeToken } from './types';
 export const AUTO_THEME_ID = 'auto';
 export const DEFAULT_THEME_ID = 'modhub';
 
-/**
- * The theme each game's art was made to sit on. Games not listed fall back to the default.
- * (The original app had one global theme; these pair each game with its own legacy palette.)
- */
-export const GAME_THEMES: Readonly<Record<string, string>> = {
-    'stellar-blade': 'stellar',
-    palworld: 'pals',
-    ff7remake: 'ff7',
-    ff7rebirth: 'mako',
-    'hogwarts-legacy': 'hogleg',
-    'mgs-delta': 'delta',
-    'black-myth-wukong': 'khakii',
-    tekken8: 'ikon',
-    'orcs-must-die-3': '4',
-    'orcs-must-die-deathtrap': '4',
-    'the-killing-antidote': 'dark',
-    'lockdown-protocol': '5',
-};
-
 export const THEMES: readonly ThemeDefinition[] = GENERATED_THEMES;
 const BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
 
 /** Themes shown in the gallery (aliases hidden). */
 export const GALLERY_THEMES = THEMES.filter((theme) => !theme.aliasOf);
 
-/** Resolves a stored theme id (including 'auto') to a concrete theme id. */
-export function resolveThemeId(id: string | null | undefined, gameKey?: string | null): string {
-    if (id === AUTO_THEME_ID) return (gameKey && GAME_THEMES[gameKey]) || DEFAULT_THEME_ID;
-    return id && BY_ID.has(id) ? id : DEFAULT_THEME_ID;
+/** Gallery groups, in order. Ids not listed in the first two land in "more". */
+const GAME_PALETTES = new Set(['modhub', 'ff7', 'mako', 'pals', 'ikon', 'khakii', 'hogleg', 'stellar', 'delta']);
+export type ThemeGroup = 'game' | 'classic' | 'more';
+export function themeGroup(theme: ThemeDefinition): ThemeGroup {
+    if (GAME_PALETTES.has(theme.id)) return 'game';
+    if (/^\d+$/.test(theme.id)) return 'classic';
+    return 'more';
 }
 
-export function getTheme(id: string | null | undefined, gameKey?: string | null): ThemeDefinition {
-    const theme = BY_ID.get(resolveThemeId(id, gameKey)) ?? BY_ID.get(DEFAULT_THEME_ID);
+const defaultTheme = (): ThemeDefinition => {
+    const theme = BY_ID.get(DEFAULT_THEME_ID);
     if (!theme) throw new Error('default theme missing');
+    return theme;
+};
+
+export function getThemeById(id: string | null | undefined): ThemeDefinition | null {
+    return (id && BY_ID.get(id)) || null;
+}
+
+/** The game parts "Match my game" needs. */
+export type GameThemeSource = Pick<GameDefinition, 'key' | 'name' | 'defaultThemeId' | 'themeVars'>;
+
+const derivedCache = new Map<string, ThemeDefinition>();
+
+/** A theme built from a game's own theme file (cached per game + colours). */
+function themeFromGame(game: GameThemeSource, vars: Readonly<Record<string, string>>): ThemeDefinition | null {
+    const src = normalizeThemeVars(vars);
+    if (Object.keys(src).length === 0) return null;
+    const cacheKey = `${game.key}|${JSON.stringify(src)}`;
+    const hit = derivedCache.get(cacheKey);
+    if (hit) return hit;
+    const { scheme, tokens } = deriveTokens(`game:${game.key}`, src);
+    const complete = Object.fromEntries(THEME_TOKENS.map((token) => [token, tokens[token] ?? defaultTheme().tokens[token]])) as Record<ThemeToken, string>;
+    const theme: ThemeDefinition = { id: `game:${game.key}`, name: game.name, featured: false, scheme, aliasOf: null, source: 'game', tokens: complete };
+    derivedCache.set(cacheKey, theme);
     return theme;
 }
 
-/** CSS custom properties for a theme, usable as an inline `style` to scope a preview. */
+/** "Match my game": the game's own theme file, else its default built-in theme, else the app default. */
+export function gameTheme(game: GameThemeSource | null | undefined): ThemeDefinition {
+    if (!game) return defaultTheme();
+    if (game.themeVars) {
+        const own = themeFromGame(game, game.themeVars);
+        if (own) return own;
+    }
+    return getThemeById(game.defaultThemeId) ?? defaultTheme();
+}
+
+/** Resolves a stored theme id (including 'auto') to a concrete theme. */
+export function resolveTheme(id: string | null | undefined, game?: GameThemeSource | null): ThemeDefinition {
+    if (id === AUTO_THEME_ID) return gameTheme(game);
+    return getThemeById(id) ?? defaultTheme();
+}
+
+/** CSS custom properties for a theme, usable as an inline `style` to scope a preview. Cached. */
+const styleCache = new WeakMap<ThemeDefinition, Record<string, string>>();
 export function themeStyle(theme: ThemeDefinition): Record<string, string> {
+    const hit = styleCache.get(theme);
+    if (hit) return hit;
     const style: Record<string, string> = {};
     for (const token of THEME_TOKENS) style[`--c-${token}`] = theme.tokens[token];
     // Older names must resolve inside the scope too (on :root styles.css does this).
     for (const [alias, token] of Object.entries(LEGACY_TOKEN_ALIASES)) style[`--c-${alias}`] = `var(--c-${token})`;
+    styleCache.set(theme, style);
     return style;
 }
 
 const LAST_THEME_KEY = 'umh.lastTheme';
+let applied: ThemeDefinition | null = null;
 
-/** Applies a theme to :root. Remembers it locally so the next start paints in the right colours. */
-export function applyTheme(id: string | null | undefined, gameKey?: string | null): ThemeDefinition {
-    const theme = getTheme(id, gameKey);
+/**
+ * Writes a theme's tokens on :root (no React involved, so it is instant). Skips work when the
+ * same theme is already applied. Remembers it locally so the next start paints in the right
+ * colours, game-file themes included.
+ */
+export function applyTheme(theme: ThemeDefinition): ThemeDefinition {
+    if (applied === theme) return theme;
     const root = document.documentElement;
-    for (const token of THEME_TOKENS) root.style.setProperty(`--c-${token}`, theme.tokens[token]);
+    for (const token of THEME_TOKENS) {
+        if (applied?.tokens[token] !== theme.tokens[token]) root.style.setProperty(`--c-${token}`, theme.tokens[token]);
+    }
     root.style.colorScheme = theme.scheme;
     root.dataset.theme = theme.id;
     root.dataset.scheme = theme.scheme;
+    applied = theme;
     try {
-        localStorage.setItem(LAST_THEME_KEY, theme.id);
+        localStorage.setItem(LAST_THEME_KEY, JSON.stringify({ id: theme.id, scheme: theme.scheme, tokens: theme.tokens }));
     } catch {
         /* storage unavailable: not important */
     }
     return theme;
 }
 
-export function lastAppliedThemeId(): string | null {
+/** The theme applied on the previous run (built-in or a game's own), for the first paint. */
+export function lastAppliedTheme(): ThemeDefinition {
     try {
-        return localStorage.getItem(LAST_THEME_KEY);
+        const raw = localStorage.getItem(LAST_THEME_KEY);
+        if (!raw) return defaultTheme();
+        if (!raw.startsWith('{')) return getThemeById(raw) ?? defaultTheme();
+        const parsed = JSON.parse(raw) as { id?: unknown; scheme?: unknown; tokens?: unknown };
+        const builtIn = typeof parsed.id === 'string' ? getThemeById(parsed.id) : null;
+        if (builtIn) return builtIn;
+        const tokens = parsed.tokens as Record<string, unknown> | undefined;
+        if (!tokens || typeof tokens !== 'object') return defaultTheme();
+        const base = defaultTheme();
+        const complete = Object.fromEntries(
+            THEME_TOKENS.map((token) => {
+                const value = tokens[token];
+                return [token, typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : base.tokens[token]];
+            }),
+        ) as Record<ThemeToken, string>;
+        return { ...base, id: typeof parsed.id === 'string' ? parsed.id : 'game', scheme: parsed.scheme === 'light' ? 'light' : 'dark', source: 'game', tokens: complete };
     } catch {
-        return null;
+        return defaultTheme();
     }
 }
 
 // ───────────────────────────── backgrounds ─────────────────────────────
 
-/** Game artwork folders bundled under public/img/<gameKey>/. */
-export const GAME_ART_KEYS = [
-    'palworld',
-    'ff7remake',
-    'ff7rebirth',
-    'hogwarts-legacy',
-    'black-myth-wukong',
-    'lockdown-protocol',
-    'orcs-must-die-3',
-    'orcs-must-die-deathtrap',
-    'stellar-blade',
-    'tekken8',
-    'the-killing-antidote',
-    'mgs-delta',
-] as const;
-
-/** Games that have bg1..bg3 wallpapers. */
-const WALLPAPER_KEYS = GAME_ART_KEYS.filter((key) => key !== 'lockdown-protocol' && key !== 'orcs-must-die-deathtrap');
-
-export interface BackgroundOption {
-    /** Stored in settings.appearance.background. */
-    id: string;
-    /** Game key the image belongs to, or null for "follow active game". */
-    gameKey: string | null;
-    index: 1 | 2 | 3;
-}
-
 /**
- * Background ids:
- *  - `active:<n>`      wallpaper n of whichever game is active (follows game switches)
- *  - `<gameKey>:<n>`   a fixed wallpaper
+ * Background ids (settings.appearance.background):
+ *  - `active:<n>`      backdrop n of whichever game is active (follows game switches)
+ *  - `<gameKey>:<n>`   a fixed backdrop of one game
+ * Images come from each game's definition (`art.backgrounds`), never from bundled paths.
  */
-export const BACKGROUNDS: readonly BackgroundOption[] = [
-    ...([1, 2, 3] as const).map((index) => ({ id: `active:${index}`, gameKey: null, index })),
-    ...WALLPAPER_KEYS.flatMap((gameKey) => ([1, 2, 3] as const).map((index) => ({ id: `${gameKey}:${index}`, gameKey, index }))),
-];
+const BACKGROUND_ID = /^([a-z0-9][a-z0-9-]{0,39}):([1-9])$/;
 
-function hasArt(gameKey: string): gameKey is (typeof GAME_ART_KEYS)[number] {
-    return (GAME_ART_KEYS as readonly string[]).includes(gameKey);
+export function parseBackgroundId(id: string | null | undefined): { owner: string; index: number } | null {
+    const match = id ? BACKGROUND_ID.exec(id) : null;
+    return match?.[1] && match[2] ? { owner: match[1], index: Number(match[2]) } : null;
 }
 
-/** URL of a wallpaper for a background id, or null when none applies. */
-export function backgroundUrl(id: string | null, activeGameKey: string | null): string | null {
-    if (!id) return null;
-    const match = /^([a-z0-9-]+):([123])$/.exec(id);
-    if (!match) return null;
-    const [, owner, index] = match;
-    const gameKey = owner === 'active' ? activeGameKey : owner;
-    if (!gameKey || !(WALLPAPER_KEYS as readonly string[]).includes(gameKey)) return null;
-    return `img/${gameKey}/bg${index}.webp`;
-}
-
-/** Key art (16:9, includes the game logo) for a game key, or null for unknown/custom games. */
-export function gameArtUrl(gameKey: string | null | undefined): string | null {
-    return gameKey && hasArt(gameKey) ? `img/${gameKey}/game-logo.webp` : null;
+/** URL of the image a background id points at, or null when none applies. */
+export function backgroundUrl(id: string | null | undefined, catalog: readonly Pick<GameDefinition, 'key' | 'art'>[] | undefined, activeGameKey: string | null | undefined): string | null {
+    const parsed = parseBackgroundId(id);
+    if (!parsed) return null;
+    const key = parsed.owner === 'active' ? activeGameKey : parsed.owner;
+    if (!key) return null;
+    const def = catalog?.find((g) => g.key === key);
+    return def?.art.backgrounds[parsed.index - 1] ?? null;
 }

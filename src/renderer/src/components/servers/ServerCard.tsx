@@ -51,10 +51,10 @@ export function ServerCard({ server }: { server: ServerEntry }) {
                 <ServerArt server={server} className="size-full" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-px px-3 pt-2.5 pb-2.5">
-                <h3 id={nameId} className="text-[1.0625rem] leading-tight font-extrabold text-name">
+                <h3 id={nameId} className="text-[1rem] leading-tight font-extrabold text-name">
                     <PlainText text={server.name} lines={1} />
                 </h3>
-                <PlainText as="p" text={server.description} lines={2} className="mt-1 min-h-[2lh] text-[0.9375rem] leading-[1.35] text-heading" />
+                <PlainText as="p" text={server.description} lines={2} className="mt-1 min-h-[2lh] text-[0.875rem] leading-[1.35] text-heading" />
                 <p className="mt-auto pt-1.5 text-xs text-muted">
                     {meta.map((part, i) => (
                         <span key={i}>

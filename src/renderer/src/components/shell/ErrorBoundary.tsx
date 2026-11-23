@@ -94,7 +94,7 @@ export function AppErrorFallback({ error }: { error: unknown }) {
     return (
         <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 bg-body px-6 text-center text-text">
             <div className="max-w-md">
-                <h1 className="umh-h1 text-[2rem]">{t('errors.appTitle')}</h1>
+                <h1 className="umh-h1 text-[1.75rem]">{t('errors.appTitle')}</h1>
                 <p className="mt-1.5 text-muted">{t('errors.appBody')}</p>
             </div>
             <BlockButton variant="accent" size="sm" className="min-w-[200px]" title={t('errors.reload')} onClick={() => window.location.reload()} />

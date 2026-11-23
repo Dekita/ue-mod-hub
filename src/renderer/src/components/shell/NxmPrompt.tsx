@@ -82,7 +82,7 @@ function NxmDialog({ request, waiting }: { request: NxmRequest; waiting: number 
                     )}
                     <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
                         <span className="sr-only">{t('nxm.mod')}</span>
-                        <div className="min-w-0 text-[1.0625rem] leading-tight font-extrabold text-name">
+                        <div className="min-w-0 text-[1rem] leading-tight font-extrabold text-name">
                             {mod.isLoading ? <Skeleton className="h-5 w-40" /> : <PlainText text={mod.data?.name ?? `#${request.modId}`} lines={2} />}
                         </div>
                         {mod.data ? <PlainText as="p" text={mod.data.author || mod.data.uploaderName} lines={1} className="text-xs text-muted" /> : null}

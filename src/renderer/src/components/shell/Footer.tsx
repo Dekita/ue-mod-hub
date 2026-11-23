@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { openExternal } from '@/components/safe';
-import { ProgressBar } from '@/components/ui';
+import { DiscordIcon, ProgressBar } from '@/components/ui';
 import { useCommandQuery, useNexusState } from '@/data';
 import { safeImageUrl } from '@/lib/safe-url';
 import { useI18n } from '@/i18n';
@@ -24,9 +24,7 @@ export function Footer() {
                     title={t('footer.discord')}
                     className="grid size-10 place-items-center rounded-md text-muted transition-colors duration-150 hover:text-heading"
                 >
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="size-[26px]" aria-hidden>
-                        <path d="M19.5 5.3A17 17 0 0015.4 4l-.5 1a15 15 0 00-5.8 0l-.5-1a17 17 0 00-4.1 1.3C2 9.2 1.3 13 1.6 16.8a17 17 0 005 2.6l1.1-1.8a11 11 0 01-1.7-.8l.4-.3a12 12 0 0011.2 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.8a17 17 0 005-2.6c.4-4.4-.7-8.2-2.9-11.5zM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z" />
-                    </svg>
+                    <DiscordIcon className="size-[26px]" />
                 </button>
                 <JobsButton />
             </div>
@@ -48,7 +46,7 @@ function NexusIdentity() {
 
     return (
         <Link to="/settings/nexus" className="group flex max-w-full min-w-0 items-center gap-2.5 justify-self-start rounded-md py-1 pr-2">
-            <span className="grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-full border-3 border-acc-hi bg-pri text-[15px] font-extrabold text-on-pri">
+            <span className="grid size-[38px] shrink-0 place-items-center overflow-hidden rounded-full border-3 border-acc-hi bg-pri text-[14px] font-extrabold text-on-pri">
                 {avatar ? (
                     <img src={avatar} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setAvatarFailed(true)} draggable={false} />
                 ) : (

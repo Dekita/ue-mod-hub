@@ -24,6 +24,8 @@ export {
 } from './DropdownMenu';
 export { Field, SettingRow } from './Field';
 export { CloseButton, IconButton } from './IconButton';
+export { CogIcon, DiscordIcon, WindowIcon } from './Icons';
+export type { WindowGlyph } from './Icons';
 export { Input, Textarea, fieldClasses } from './Input';
 export { ProgressBar } from './ProgressBar';
 export { ScrollArea } from './ScrollArea';

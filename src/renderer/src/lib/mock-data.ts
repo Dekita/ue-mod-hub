@@ -12,6 +12,12 @@ import type {
     Settings,
     Ue4ssSettings,
 } from '@shared/types';
+import deltaCard from './mock-art/mgs-delta-card.webp';
+import palworldBg1 from './mock-art/palworld-bg1.webp';
+import palworldBg2 from './mock-art/palworld-bg2.webp';
+import palworldCard from './mock-art/palworld-card.webp';
+import stellarBg1 from './mock-art/stellar-blade-bg1.webp';
+import stellarCard from './mock-art/stellar-blade-card.webp';
 
 const now = Date.now();
 const iso = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
@@ -31,6 +37,19 @@ const ue4ss = (required: boolean, channel: 'stable' | 'experimental' | 'custom' 
     settings: {},
 });
 
+/** Sample art bundled for the mock (the real app serves art from app://game-art/…). */
+const ART = {
+    palworld: { card: palworldCard, backgrounds: [palworldBg1, palworldBg2] },
+    'stellar-blade': { card: stellarCard, backgrounds: [stellarBg1] },
+    'mgs-delta': { card: deltaCard, backgrounds: [] },
+} as const;
+
+type GameExtras = Pick<GameDefinition, 'description' | 'source' | 'art' | 'defaultThemeId' | 'themeVars'>;
+const extras = (key: string, defaultThemeId: string | null, description: string | null, themeVars: Record<string, string> | null = null): GameExtras => {
+    const art = ART[key as keyof typeof ART];
+    return { description, source: 'builtin', art: art ? { card: art.card, backgrounds: [...art.backgrounds] } : { card: null, backgrounds: [] }, defaultThemeId, themeVars };
+};
+
 export const CATALOG: GameDefinition[] = [
     {
         key: 'palworld',
@@ -41,6 +60,7 @@ export const CATALOG: GameDefinition[] = [
             game: { platforms: { steam: { appId: '1623730', projectRoot: 'Pal', exe: 'Palworld' }, xbox: { appId: null, projectRoot: 'Pal', exe: 'gamelaunchhelper' } }, modloader: ue4ss(true) },
             server: { platforms: { steam: { appId: '2394010', projectRoot: 'PalServer', exe: 'PalServer' } }, modloader: ue4ss(true) },
         },
+        ...extras('palworld', 'pals', 'Palworld is a game where you can catch your own party of creatures, have them build and farm at your base, while you explore and enjoy the game world with your friends.'),
     },
     {
         key: 'stellar-blade',
@@ -50,15 +70,86 @@ export const CATALOG: GameDefinition[] = [
             game: { platforms: { steam: { appId: '3489700', projectRoot: 'SB', exe: 'SB', launchViaStore: true } }, modloader: ue4ss(false, 'custom') },
             demo: { platforms: { steam: { appId: '3564860', projectRoot: 'SB', exe: 'SB', pathPattern: 'StellarBladeDemo' } }, modloader: ue4ss(false, 'custom') },
         },
+        ...extras('stellar-blade', 'stellar', 'Stellar Blade is a stylish action-adventure game set in a post-apocalyptic sci-fi world, featuring fast-paced combat, cinematic storytelling, and breathtaking visuals.'),
     },
-    { key: 'ff7rebirth', name: 'Final Fantasy VII Rebirth', nexusSlug: 'finalfantasy7rebirth', variants: { game: { platforms: { steam: { appId: '2909400', projectRoot: 'End', exe: 'ff7rebirth', launchViaStore: true } } } } },
-    { key: 'ff7remake', name: 'Final Fantasy VII Remake Intergrade', nexusSlug: 'finalfantasy7remake', variants: { game: { platforms: { steam: { appId: '1462040', projectRoot: 'End', exe: 'ff7remake', launchViaStore: true } } } } },
-    { key: 'mgs-delta', name: 'Metal Gear Solid Delta: Snake Eater', nexusSlug: 'metalgearsoliddeltasnakeeater', variants: { game: { platforms: { steam: { appId: '2417610', projectRoot: 'MGSDelta', exe: 'MGSDelta' } }, modloader: ue4ss(false, 'experimental') } } },
-    { key: 'hogwarts-legacy', name: 'Hogwarts Legacy', nexusSlug: 'hogwartslegacy', variants: { game: { platforms: { steam: { appId: '1554650', projectRoot: 'Phoenix', exe: 'HogwartsLegacy' } }, modloader: ue4ss(false) } } },
-    { key: 'black-myth-wukong', name: 'Black Myth: Wukong', nexusSlug: 'blackmythwukong', variants: { game: { platforms: { steam: { appId: '2358720', projectRoot: 'b1', exe: 'b1' } }, modloader: ue4ss(false) } } },
-    { key: 'tekken8', name: 'Tekken 8', nexusSlug: 'tekken8', variants: { game: { platforms: { steam: { appId: '2385860', projectRoot: 'Polaris', exe: 'Polaris-Win64-Shipping' } }, modloader: ue4ss(false) } } },
-    { key: 'the-killing-antidote', name: 'The Killing Antidote', nexusSlug: 'thekillingantidote', variants: { game: { platforms: { steam: { appId: '2254890', projectRoot: 'TheKillingAntidote', exe: 'TheKillingAntidote' } }, modloader: ue4ss(false) } } },
-    { key: 'orcs-must-die-3', name: 'Orcs Must Die! 3', nexusSlug: 'orcsmustdie3', variants: { game: { platforms: { steam: { appId: '1029890', projectRoot: 'OMD', exe: 'Orcs Must Die! 3' } }, modloader: ue4ss(false) } } },
+    {
+        key: 'ff7rebirth',
+        name: 'Final Fantasy VII Rebirth',
+        nexusSlug: 'finalfantasy7rebirth',
+        variants: { game: { platforms: { steam: { appId: '2909400', projectRoot: 'End', exe: 'ff7rebirth', launchViaStore: true } } } },
+        ...extras('ff7rebirth', 'mako', 'FF7 Rebirth is the bold continuation of the legendary RPG’s reimagining, expanding its world, deepening its story, and redefining what it means to embark on an epic journey.'),
+    },
+    {
+        key: 'ff7remake',
+        name: 'Final Fantasy VII Remake Intergrade',
+        nexusSlug: 'finalfantasy7remake',
+        variants: { game: { platforms: { steam: { appId: '1462040', projectRoot: 'End', exe: 'ff7remake', launchViaStore: true } } } },
+        ...extras('ff7remake', 'ff7', 'Final Fantasy VII Remake Intergrade is a modern reimagining of the iconic RPG that not only defined an entire genre, but also changed the way we tell stories in video games.'),
+    },
+    {
+        key: 'mgs-delta',
+        name: 'Metal Gear Solid Delta: Snake Eater',
+        nexusSlug: 'metalgearsoliddeltasnakeeater',
+        variants: { game: { platforms: { steam: { appId: '2417610', projectRoot: 'MGSDelta', exe: 'MGSDelta' } }, modloader: ue4ss(false, 'experimental') } },
+        ...extras('mgs-delta', 'delta', 'A remake of the 2004 game METAL GEAR SOLID 3: SNAKE EATER, with the same gripping story and engrossing world, now with all new graphics and 3D audio.'),
+    },
+    {
+        key: 'hogwarts-legacy',
+        name: 'Hogwarts Legacy',
+        nexusSlug: 'hogwartslegacy',
+        variants: { game: { platforms: { steam: { appId: '1554650', projectRoot: 'Phoenix', exe: 'HogwartsLegacy' } }, modloader: ue4ss(false) } },
+        ...extras('hogwarts-legacy', 'hogleg', 'Hogwarts Legacy is an immersive, open-world action RPG set in the magical world first introduced in the Harry Potter book series.'),
+    },
+    {
+        key: 'black-myth-wukong',
+        name: 'Black Myth: Wukong',
+        nexusSlug: 'blackmythwukong',
+        variants: { game: { platforms: { steam: { appId: '2358720', projectRoot: 'b1', exe: 'b1' } }, modloader: ue4ss(false) } },
+        ...extras('black-myth-wukong', 'khakii', 'Black Myth: Wukong is an action-adventure game based on the classic Chinese novel Journey to the West.'),
+    },
+    {
+        key: 'tekken8',
+        name: 'Tekken 8',
+        nexusSlug: 'tekken8',
+        variants: { game: { platforms: { steam: { appId: '2385860', projectRoot: 'Polaris', exe: 'Polaris-Win64-Shipping' } }, modloader: ue4ss(false) } },
+        ...extras('tekken8', 'ikon', 'Tekken 8 is the latest installment in the popular fighting game series, featuring a diverse cast of characters, stunning visuals, and fast-paced gameplay.'),
+    },
+    {
+        key: 'the-killing-antidote',
+        name: 'The Killing Antidote',
+        nexusSlug: 'thekillingantidote',
+        variants: { game: { platforms: { steam: { appId: '2254890', projectRoot: 'TheKillingAntidote', exe: 'TheKillingAntidote' } }, modloader: ue4ss(false) } },
+        ...extras('the-killing-antidote', 'dark', 'This is a TPS game. Shooting, fighting, dress-up, puzzle solving, and more.'),
+    },
+    {
+        key: 'orcs-must-die-3',
+        name: 'Orcs Must Die! 3',
+        nexusSlug: 'orcsmustdie3',
+        variants: { game: { platforms: { steam: { appId: '1029890', projectRoot: 'OMD', exe: 'Orcs Must Die! 3' } }, modloader: ue4ss(false) } },
+        // A game that ships its own theme file (exercises "Match my game" with themeVars).
+        ...extras('orcs-must-die-3', '4', 'Orcs Must Die! 3 is a high-octane tower defense and third-person action hybrid where players face relentless waves of orcs using traps, weapons, and magic.', {
+            '--dek-body-color': '#120b06',
+            '--dek-text-color': '#f1e3cf',
+            '--dek-modal-body-color': '#1d120a',
+            '--dek-modal-border-color': '#3a2414',
+            '--dek-card-body-color': '#24170d',
+            '--dek-primary-normal': '#7a3d17',
+            '--dek-primary-light': '#c0703a',
+            '--dek-success-normal': 'rgb(96, 128, 38)',
+            '--dek-success-darker': '#3f5418',
+            '--dek-warning-normal': 'hsl(36, 85%, 55%)',
+            '--dek-info-normal': '#5a3a22',
+            '--dek-danger-normal': '#8c2a1e',
+        }),
+    },
+    {
+        key: 'my-custom-game',
+        name: 'My Custom Game',
+        nexusSlug: null,
+        variants: { game: { platforms: { steam: { appId: null, projectRoot: 'Custom', exe: 'Custom' } } } },
+        ...extras('my-custom-game', null, 'A game added from a JSON file in the game configs folder (no art yet).'),
+        source: 'user',
+    },
 ];
 
 export function initialGames(): ManagedGame[] {

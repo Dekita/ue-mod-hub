@@ -124,7 +124,7 @@ function JobRow({ job }: { job: Job }) {
         <li className={cn('umh-card px-4 py-3', job.state === 'failed' && 'border-danger')}>
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                    <p className="text-[1.0625rem] leading-snug font-extrabold break-words text-heading">{job.title}</p>
+                    <p className="text-[1rem] leading-snug font-extrabold break-words text-heading">{job.title}</p>
                     <p className="mt-0.5 text-sm text-muted">
                         <Badge tone={STATE_TONE[job.state]} className="text-sm">
                             {t(`activity.states.${job.state}`)}

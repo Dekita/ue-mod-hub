@@ -41,7 +41,7 @@ export function NexusSection() {
                             <NexusAccount state={state} />
                         ) : (
                             <div>
-                                <p className="text-[1.0625rem] font-extrabold text-heading">{t('settings.nexus.notConnected')}</p>
+                                <p className="text-[1rem] font-extrabold text-heading">{t('settings.nexus.notConnected')}</p>
                                 <p className="text-sm text-muted">{t('settings.nexus.notConnectedHint')}</p>
                             </div>
                         )}

@@ -123,7 +123,7 @@ export function ModDetailsDialog({ ctx, modId, open, onOpenChange }: ModDetailsD
                     <>
                         <TabsContent value="description" className="flex flex-col gap-3.5">
                             {installed ? (
-                                <p className="text-[0.9375rem] text-muted">
+                                <p className="text-[0.875rem] text-muted">
                                     <em className="font-bold text-acc-text not-italic">{t(installed.enabled ? 'mods.details.youHave' : 'mods.details.youHaveOff')}</em>{' '}
                                     {installedFile ? <PlainText text={`${installedFile.name} · v${installedFile.version}`} /> : `v${installed.version}`}
                                 </p>

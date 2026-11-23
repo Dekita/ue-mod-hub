@@ -2,7 +2,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
 import { Page } from '@/components/shell/Page';
 import { useT } from '@/i18n';
-import { AdvancedSection, AppSection, QuickOptions, StorageSection, UpdatesSection } from './GeneralSections';
+import { GameSelectBar } from '@/components/game/GameSelectBar';
+import { AdvancedSection, AppSection, GameConfigsSection, QuickOptions, StorageSection, UpdatesSection } from './GeneralSections';
 import { AppearanceSection } from './AppearanceSection';
 import { GamesSection } from './GamesSection';
 import { NexusSection } from './NexusSection';
@@ -38,11 +39,15 @@ export function SettingsPage() {
                     ))}
                 </TabsList>
                 <TabsContent value="games">
-                    <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                    <div className="flex flex-col gap-[22px]">
+                        <GameSelectBar />
                         <GamesSection />
-                        <div className="flex flex-col gap-[22px]">
+                        <div className="grid items-start gap-[22px] min-[768px]:grid-cols-2 min-[1240px]:grid-cols-3">
                             <NexusSection />
                             <QuickOptions />
+                            <div className="min-[768px]:col-span-2 min-[1240px]:col-span-1">
+                                <GameConfigsSection />
+                            </div>
                         </div>
                     </div>
                 </TabsContent>
