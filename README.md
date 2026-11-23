@@ -73,10 +73,10 @@ List your Palworld server in UE Mod Hub using the `UE Mod Hub (Server Listing Mo
 <hr class="mt-1">
 
 ### Technical Details
-- [Nextron](https://github.com/saltyshiomix/nextron) (Bundles Next.js with Electron)
-    - [Electron](https://www.electronjs.org/)
-    - [Next.js](https://nextjs.org/)
+- [Electron](https://www.electronjs.org/) with [electron-vite](https://electron-vite.org/)
+    - [TypeScript](https://www.typescriptlang.org/)
     - [React](https://react.dev/)
+    - [Tailwind CSS](https://tailwindcss.com/)
 - [Nexus Mods](https://www.nexusmods.com/) (Enables mod downloads/updates) 
 - Custom API Endpoints (For Server Listing / User Counts) [Palworld Only]
 <hr class="mt-1">

@@ -1,80 +1,57 @@
 
 ### How to install (development)
-| :exclamation: Node.js is required for development |
+| :exclamation: Node.js 22+ and Yarn are required for development |
 |---|
 <hr class="mt-1">
 
 #### Clone Repository
 
 ```
-git clone https://github.com/dekita/palhub-client 
-cd ./palhub-client
+git clone https://github.com/dekita/ue-mod-hub
+cd ./ue-mod-hub
 ```
 <hr class="mt-1">
 
 #### Install Dependencies
 
 ```
-# using yarn (recommended)
-yarn 
-
-# using npm
-npm install
-
-# using pnpm
-pnpm install --shamefully-hoist
+yarn
 ```
 <hr class="mt-1">
 
 #### Run Development Mode
 
 ```
-# using yarn (recommended)
-yarn dev 
+# the full app (uses a separate "UE Mod Hub (dev)" profile)
+yarn dev
 
-# using npm
-npm run dev
-
-# using pnpm
-pnpm run dev
+# the interface alone in a browser, against mock data (http://localhost:5199)
+yarn dev:web
 ```
 <hr class="mt-1">
 
-#### Build Application
+#### Checks
 
 ```
-# using yarn (recommended)
-yarn build 
-
-#using npm 
-npm run build
-
-# using pnpm 
-pnpm run build
+# type-check, lint and run the tests
+yarn validate
 ```
 <hr class="mt-1">
 
-#### Publish Application
-| :exclamation: Requires repository access via ENV variable `GH_TOKEN` |
-|---|
-```
-# using yarn (recommended)
-yarn publish
-```
+#### Build
 
-List current `GH_TOKEN` (powershell)
-```powershell
-echo $env:GH_TOKEN
 ```
-Set New `GH_TOKEN` (single session)
-```powershell
-$env:GH_TOKEN = "your_token_here"
+# build and package an installer into ./release
+yarn dist
 ```
-Set New `GH_TOKEN` (permanently)
-```powershell
-[System.Environment]::SetEnvironmentVariable("GH_TOKEN", "your_token_here", [System.EnvironmentVariableTarget]::User)
-```
+<hr class="mt-1">
 
+#### Project layout
 
-
-
+| Path | What lives there |
+|---|---|
+| `src/shared` | Types and the IPC contract (`contract.ts`) shared by every process |
+| `src/main` | Main process: mods engine, games, mod loader, Nexus, settings, app shell |
+| `src/preload` | The sandboxed bridge exposed to the interface as `window.api` |
+| `src/renderer` | The React interface |
+<hr class="mt-1">

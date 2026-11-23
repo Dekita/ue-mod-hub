@@ -1,6 +1,6 @@
 /**
- * Generates src/renderer/src/theme/themes.generated.ts from the legacy theme files in
- * legacy/renderer/public/themes/*.css.
+ * Generates src/renderer/src/theme/themes.generated.ts from the original theme files in
+ * src/renderer/scripts/theme-sources/*.css.
  *
  * The legacy files only define `--dek-*` colour variables and many combinations had poor contrast
  * (or "danger" colours that were green). This script keeps each theme's character (hue and tint of
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
-const sourceDir = join(repo, 'legacy/renderer/public/themes');
+const sourceDir = join(repo, 'src/renderer/scripts/theme-sources');
 const outFile = join(repo, 'src/renderer/src/theme/themes.generated.ts');
 
 /** Display names and gallery grouping. `featured` = was in the legacy picker. */

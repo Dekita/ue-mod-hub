@@ -15,6 +15,22 @@
 - sort options for mods
 
 
+### v0.11.0
+- Complete rewrite of the application (TypeScript, electron-vite, new interface).
+- Settings, managed games, Nexus key, saved server passwords and installed mods carry over automatically.
+- Mods can be switched off and on without uninstalling them.
+- Verify and repair installed mod files; original game files replaced by a mod are restored on uninstall.
+- Search Nexus Mods from inside the app.
+- Choose where a local mod is installed, with a preview of what will be placed where.
+- Mod lists and server mod lists show a reviewable plan before anything changes.
+- Downloads cache manager.
+- Add any Unreal Engine game as a custom game.
+- "Play without mods" restores your mods automatically after the game closes.
+- Links that launch the app (Mod manager download) are no longer dropped.
+- Security: mod descriptions can no longer run code, archives cannot write outside the game folder, the Nexus key is stored encrypted.
+- Much faster and lighter handling of large .7z and .rar archives.
+
+
 ### v0.10.63
 - Massive improvements to logic for how app installs ue4ss.
 - Application now able to install custom versions of ue4ss.

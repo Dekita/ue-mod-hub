@@ -3,7 +3,11 @@ import type { Logger } from '../core';
 import type { UpdaterAdapter, UpdaterEvent } from './updater';
 
 export async function createElectronUpdaterAdapter(logger: Logger): Promise<UpdaterAdapter> {
-    const { autoUpdater } = await import('electron-updater');
+    // electron-updater is CommonJS: depending on how the bundle loads it, the exports sit on the
+    // namespace or on its `default`.
+    const loaded = await import('electron-updater');
+    const autoUpdater = loaded.autoUpdater ?? (loaded as unknown as { default?: typeof loaded }).default?.autoUpdater;
+    if (!autoUpdater) throw new Error('electron-updater did not load');
     autoUpdater.autoDownload = true;
     autoUpdater.autoInstallOnAppQuit = true;
     autoUpdater.logger = {

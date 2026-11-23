@@ -17,9 +17,9 @@
         "lint": "eslint .",
         "test": "vitest run",
         "test:watch": "vitest",
-        "check": "yarn typecheck && yarn lint && yarn test",
-        "dist": "yarn check && electron-vite build && electron-builder --publish never",
-        "release": "yarn check && electron-vite build && electron-builder --publish always",
+        "validate": "yarn typecheck && yarn lint && yarn test",
+        "dist": "yarn validate && electron-vite build && electron-builder --publish never",
+        "release": "yarn validate && electron-vite build && electron-builder --publish always",
         "postinstall": "node node_modules/electron/install.js && electron-builder install-app-deps"
     },
     "dependencies": {

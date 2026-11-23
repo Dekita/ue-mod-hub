@@ -10,7 +10,7 @@ import { nullLogger } from '../base/logger';
 import { discordInvite } from './schema';
 import { createServersServiceImpl, SERVER_LIST_URL } from './service';
 
-/** The sample from legacy/renderer/pages/servers.jsx, plus the fields server-details.jsx reads. */
+/** A sample of the server-list response as the previous app documented it, plus the fields its details view read. */
 const SAMPLE_SERVER = {
     difficulty: 'Normal',
     dayTimeSpeedRate: 1,
