@@ -41,6 +41,7 @@ describe('SettingsStore', () => {
             integrations: { nxmLinks: false, discordRpc: true },
             updates: { auto: true },
             devtools: false,
+            onboarded: false,
             cacheDir: cacheDefault,
             activeGameId: null,
         });
@@ -54,7 +55,7 @@ describe('SettingsStore', () => {
         const store = open();
         store.setWindowState({ x: 1, y: 2, width: 1000, height: 700, maximized: true });
         const keys = Object.keys(store.get()).sort();
-        expect(keys).toEqual(['activeGameId', 'appearance', 'cacheDir', 'devtools', 'integrations', 'locale', 'startup', 'updates']);
+        expect(keys).toEqual(['activeGameId', 'appearance', 'cacheDir', 'devtools', 'integrations', 'locale', 'onboarded', 'startup', 'updates']);
         expect(readFile()['app']).toMatchObject({ window: { x: 1, y: 2, width: 1000, height: 700, maximized: true } });
     });
 
@@ -221,6 +222,7 @@ describe('legacy migration', () => {
             integrations: { nxmLinks: true, discordRpc: false },
             updates: { auto: false },
             devtools: true,
+            onboarded: true,
             cacheDir: legacyCache,
             activeGameId: 'palworld.steam.game',
         });

@@ -75,6 +75,7 @@ export const settingsPatchSchema = z.strictObject({
     integrations: z.strictObject({ nxmLinks: z.boolean(), discordRpc: z.boolean() }).partial().optional(),
     updates: z.strictObject({ auto: z.boolean() }).partial().optional(),
     devtools: z.boolean().optional(),
+    onboarded: z.boolean().optional(),
 });
 
 const revealTargetSchema = z.discriminatedUnion('kind', [

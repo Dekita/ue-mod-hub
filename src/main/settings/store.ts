@@ -166,6 +166,7 @@ export class SettingsStore implements SettingsService {
             integrations: { ...current.integrations, ...p.integrations },
             updates: { ...current.updates, ...p.updates },
             devtools: p.devtools ?? current.devtools,
+            onboarded: p.onboarded ?? current.onboarded,
         };
         return this.commit(next);
     }

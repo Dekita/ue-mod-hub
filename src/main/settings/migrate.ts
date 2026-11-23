@@ -81,6 +81,8 @@ export function migrateLegacySettings(
     s.integrations.discordRpc = bool(legacy['allow-rpc']) ?? s.integrations.discordRpc;
     s.updates.auto = bool(legacy['do-update']) ?? s.updates.auto;
     s.devtools = bool(legacy['show-cwin']) ?? s.devtools;
+    // someone coming from the previous version has already set the app up
+    s.onboarded = true;
 
     const cache = nonEmptyString(legacy['app-cache'], 1024);
     if (cache && isAbsolute(cache) && isDirectory(cache)) s.cacheDir = cache;

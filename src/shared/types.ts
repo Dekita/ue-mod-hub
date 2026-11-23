@@ -50,6 +50,8 @@ export interface Settings {
     updates: { auto: boolean };
     /** Open devtools with the main window. */
     devtools: boolean;
+    /** The first-run setup was completed or skipped. */
+    onboarded: boolean;
     /** Absolute folder where downloaded archives are kept. Display only in the renderer. */
     cacheDir: string;
     activeGameId: string | null;
@@ -63,6 +65,7 @@ export type SettingsPatch = {
     integrations?: Partial<Settings['integrations']>;
     updates?: Partial<Settings['updates']>;
     devtools?: boolean;
+    onboarded?: boolean;
 };
 
 // ──────────────────────────── games ────────────────────────────

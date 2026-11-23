@@ -50,6 +50,7 @@ export function createFakeCore(base: string): FakeCore {
         integrations: { nxmLinks: false, discordRpc: false },
         updates: { auto: false },
         devtools: false,
+        onboarded: false,
         cacheDir: join(base, 'cache'),
         activeGameId: null,
     };

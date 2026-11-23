@@ -1,1 +1,355 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * Design tokens.
+ * Colour tokens (--c-*) are runtime variables: the active theme writes them on :root
+ * (see theme/registry.ts). The defaults below are the 'modhub' theme so the first paint is right.
+ * Tailwind consumes them through @theme inline, e.g. bg-surface-1, text-fg-muted, border-line.
+ */
+:root {
+    --c-surface-0: #16101e;
+    --c-surface-1: #1f1929;
+    --c-surface-2: #2a2434;
+    --c-surface-3: #352f40;
+    --c-line: #332e3c;
+    --c-line-strong: #494551;
+    --c-fg: #f3f4f3;
+    --c-fg-muted: #abacab;
+    --c-fg-subtle: #989998;
+    --c-primary: #3b72c2;
+    --c-primary-strong: #2c63b2;
+    --c-on-primary: #ffffff;
+    --c-primary-ink: #77a3f9;
+    --c-secondary: #965ca6;
+    --c-secondary-strong: #874d96;
+    --c-on-secondary: #ffffff;
+    --c-secondary-ink: #cc8ddc;
+    --c-info: #484384;
+    --c-info-strong: #3b3575;
+    --c-on-info: #ffffff;
+    --c-info-ink: #9791da;
+    --c-success: #418538;
+    --c-success-strong: #327629;
+    --c-on-success: #ffffff;
+    --c-success-ink: #79bf6c;
+    --c-warning: #a16c00;
+    --c-warning-strong: #8e5f00;
+    --c-on-warning: #ffffff;
+    --c-warning-ink: #ffc05f;
+    --c-danger: #852c38;
+    --c-danger-strong: #751c2b;
+    --c-on-danger: #ffffff;
+    --c-danger-ink: #df7c83;
+    --c-focus: #77a3f9;
+
+    --titlebar-h: 36px;
+    --sidebar-w: 244px;
+    color-scheme: dark;
+}
+
+@theme inline {
+    --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+
+    --color-surface-0: var(--c-surface-0);
+    --color-surface-1: var(--c-surface-1);
+    --color-surface-2: var(--c-surface-2);
+    --color-surface-3: var(--c-surface-3);
+    --color-line: var(--c-line);
+    --color-line-strong: var(--c-line-strong);
+    --color-fg: var(--c-fg);
+    --color-fg-muted: var(--c-fg-muted);
+    --color-fg-subtle: var(--c-fg-subtle);
+    --color-focus: var(--c-focus);
+
+    --color-primary: var(--c-primary);
+    --color-primary-strong: var(--c-primary-strong);
+    --color-on-primary: var(--c-on-primary);
+    --color-primary-ink: var(--c-primary-ink);
+    --color-secondary: var(--c-secondary);
+    --color-secondary-strong: var(--c-secondary-strong);
+    --color-on-secondary: var(--c-on-secondary);
+    --color-secondary-ink: var(--c-secondary-ink);
+    --color-info: var(--c-info);
+    --color-info-strong: var(--c-info-strong);
+    --color-on-info: var(--c-on-info);
+    --color-info-ink: var(--c-info-ink);
+    --color-success: var(--c-success);
+    --color-success-strong: var(--c-success-strong);
+    --color-on-success: var(--c-on-success);
+    --color-success-ink: var(--c-success-ink);
+    --color-warning: var(--c-warning);
+    --color-warning-strong: var(--c-warning-strong);
+    --color-on-warning: var(--c-on-warning);
+    --color-warning-ink: var(--c-warning-ink);
+    --color-danger: var(--c-danger);
+    --color-danger-strong: var(--c-danger-strong);
+    --color-on-danger: var(--c-on-danger);
+    --color-danger-ink: var(--c-danger-ink);
+
+    /* Type scale: dense desktop tool, 14px body. */
+    --text-2xs: 0.6875rem;
+    --text-2xs--line-height: 1rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1.125rem;
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.25rem;
+    --text-base: 0.875rem;
+    --text-base--line-height: 1.375rem;
+    --text-lg: 1rem;
+    --text-lg--line-height: 1.5rem;
+    --text-xl: 1.125rem;
+    --text-xl--line-height: 1.625rem;
+    --text-2xl: 1.375rem;
+    --text-2xl--line-height: 1.875rem;
+    --text-3xl: 1.75rem;
+    --text-3xl--line-height: 2.25rem;
+
+    --radius-sm: 0.25rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.25);
+    --shadow-md: 0 4px 12px -2px rgb(0 0 0 / 0.35), 0 2px 4px -2px rgb(0 0 0 / 0.25);
+    --shadow-lg: 0 16px 40px -8px rgb(0 0 0 / 0.5), 0 4px 12px -4px rgb(0 0 0 / 0.3);
+    --shadow-popover: 0 10px 30px -6px rgb(0 0 0 / 0.55), 0 0 0 1px var(--c-line);
+
+    --animate-fade-in: fade-in 140ms ease-out;
+    --animate-scale-in: scale-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    --animate-slide-in-right: slide-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-slide-up: slide-up 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+        }
+    }
+    @keyframes scale-in {
+        from {
+            opacity: 0;
+            transform: scale(0.96);
+        }
+    }
+    @keyframes slide-in-right {
+        from {
+            transform: translateX(16px);
+            opacity: 0;
+        }
+    }
+    @keyframes slide-up {
+        from {
+            transform: translateY(8px);
+            opacity: 0;
+        }
+    }
+    @keyframes indeterminate {
+        0% {
+            transform: translateX(-100%);
+        }
+        100% {
+            transform: translateX(250%);
+        }
+    }
+}
+
+@layer base {
+    html,
+    body,
+    #root {
+        height: 100%;
+    }
+    html {
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: var(--c-surface-0);
+        color: var(--c-fg);
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        line-height: var(--text-base--line-height);
+        font-feature-settings: 'cv11', 'ss01';
+        user-select: none;
+    }
+    /* Text people may want to copy stays selectable. */
+    input,
+    textarea,
+    .selectable,
+    [data-selectable] {
+        user-select: text;
+    }
+    ::selection {
+        background: color-mix(in oklab, var(--c-primary) 45%, transparent);
+    }
+    :focus {
+        outline: none;
+    }
+    :focus-visible {
+        outline: 2px solid var(--c-focus);
+        outline-offset: 2px;
+    }
+    a {
+        color: inherit;
+    }
+    img {
+        -webkit-user-drag: none;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+        background: color-mix(in oklab, var(--c-fg) 18%, transparent);
+        border: 3px solid transparent;
+        background-clip: padding-box;
+        border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: color-mix(in oklab, var(--c-fg) 30%, transparent);
+    }
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+}
+
+@utility drag-region {
+    -webkit-app-region: drag;
+}
+@utility no-drag {
+    -webkit-app-region: no-drag;
+}
+@utility focus-ring {
+    outline: 2px solid var(--c-focus);
+    outline-offset: 2px;
+}
+@utility tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Long-form untrusted/markdown content. */
+.prose-umh {
+    font-size: var(--text-base);
+    line-height: 1.65;
+    color: var(--c-fg);
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+.prose-umh > :first-child {
+    margin-top: 0;
+}
+.prose-umh :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 650;
+    line-height: 1.3;
+    margin: 1.4em 0 0.5em;
+    color: var(--c-fg);
+}
+.prose-umh h1 {
+    font-size: var(--text-2xl);
+}
+.prose-umh h2 {
+    font-size: var(--text-xl);
+}
+.prose-umh h3 {
+    font-size: var(--text-lg);
+}
+.prose-umh :is(h4, h5, h6) {
+    font-size: var(--text-base);
+}
+.prose-umh p {
+    margin: 0.6em 0;
+}
+.prose-umh :is(ul, ol) {
+    margin: 0.6em 0;
+    padding-left: 1.4em;
+}
+.prose-umh ul {
+    list-style: disc;
+}
+.prose-umh ol {
+    list-style: decimal;
+}
+.prose-umh li {
+    margin: 0.2em 0;
+}
+.prose-umh li::marker {
+    color: var(--c-fg-subtle);
+}
+.prose-umh blockquote {
+    margin: 0.8em 0;
+    padding: 0.5em 1em;
+    border-left: 3px solid var(--c-line-strong);
+    background: color-mix(in oklab, var(--c-surface-2) 60%, transparent);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    color: var(--c-fg-muted);
+}
+.prose-umh code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: var(--c-surface-2);
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-sm);
+    padding: 0.05em 0.35em;
+}
+.prose-umh pre {
+    margin: 0.8em 0;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+    background: var(--c-surface-0);
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-lg);
+}
+.prose-umh pre code {
+    background: none;
+    border: 0;
+    padding: 0;
+}
+.prose-umh hr {
+    border: 0;
+    border-top: 1px solid var(--c-line);
+    margin: 1.2em 0;
+}
+.prose-umh table {
+    border-collapse: collapse;
+    margin: 0.8em 0;
+}
+.prose-umh :is(th, td) {
+    border: 1px solid var(--c-line);
+    padding: 0.3em 0.6em;
+}
+.prose-umh img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+}
+.prose-umh .umh-link {
+    color: var(--c-primary-ink);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--c-primary-ink) 45%, transparent);
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+.prose-umh .umh-link:hover {
+    text-decoration-color: currentColor;
+}

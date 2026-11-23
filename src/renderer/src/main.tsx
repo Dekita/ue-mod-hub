@@ -1,12 +1,26 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { applyTheme, lastAppliedThemeId } from './theme/registry';
 import './styles.css';
 
-const root = document.getElementById('root');
-if (!root) throw new Error('root element missing');
-createRoot(root).render(
-    <StrictMode>
-        <App />
-    </StrictMode>,
-);
+async function bootstrap() {
+    // `yarn dev:web` runs in a plain browser without the preload bridge: use the in-memory mock.
+    // The condition is statically false in production builds, so the mock is tree-shaken away.
+    if (import.meta.env.DEV && !window.api) {
+        const { installMockApi } = await import('./lib/mock-api');
+        installMockApi();
+    }
+    // Paint with the last theme before settings arrive, so there is no colour flash on start.
+    applyTheme(lastAppliedThemeId());
+
+    const root = document.getElementById('root');
+    if (!root) throw new Error('root element missing');
+    createRoot(root).render(
+        <StrictMode>
+            <App />
+        </StrictMode>,
+    );
+}
+
+void bootstrap();

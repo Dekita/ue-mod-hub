@@ -1,0 +1,348 @@
+/**
+ * Fixture data for the development mock API (mock-api.ts). Never imported by production code.
+ */
+import type {
+    DetectedGame,
+    GameDefinition,
+    InstalledMod,
+    ManagedGame,
+    NexusFile,
+    NexusMod,
+    ServerEntry,
+    Settings,
+    Ue4ssSettings,
+} from '@shared/types';
+
+const now = Date.now();
+const iso = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
+
+export const PICTURES = [
+    'https://staticdelivery.nexusmods.com/mods/6063/images/1313/1313-1712987634-744711640.png',
+    'https://staticdelivery.nexusmods.com/mods/6063/images/1678/1678-1720655960-891455967.png',
+];
+
+const ue4ss = (required: boolean, channel: 'stable' | 'experimental' | 'custom' = 'stable') => ({
+    kind: 'ue4ss' as const,
+    channel,
+    version: channel === 'stable' ? 'v3.0.1' : undefined,
+    url: channel === 'custom' ? 'https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip' : undefined,
+    required,
+    patches: {},
+    settings: {},
+});
+
+export const CATALOG: GameDefinition[] = [
+    {
+        key: 'palworld',
+        name: 'Palworld',
+        nexusSlug: 'palworld',
+        appNexusModId: 1204,
+        variants: {
+            game: { platforms: { steam: { appId: '1623730', projectRoot: 'Pal', exe: 'Palworld' }, xbox: { appId: null, projectRoot: 'Pal', exe: 'gamelaunchhelper' } }, modloader: ue4ss(true) },
+            server: { platforms: { steam: { appId: '2394010', projectRoot: 'PalServer', exe: 'PalServer' } }, modloader: ue4ss(true) },
+        },
+    },
+    {
+        key: 'stellar-blade',
+        name: 'Stellar Blade',
+        nexusSlug: 'stellarblade',
+        variants: {
+            game: { platforms: { steam: { appId: '3489700', projectRoot: 'SB', exe: 'SB', launchViaStore: true } }, modloader: ue4ss(false, 'custom') },
+            demo: { platforms: { steam: { appId: '3564860', projectRoot: 'SB', exe: 'SB', pathPattern: 'StellarBladeDemo' } }, modloader: ue4ss(false, 'custom') },
+        },
+    },
+    { key: 'ff7rebirth', name: 'Final Fantasy VII Rebirth', nexusSlug: 'finalfantasy7rebirth', variants: { game: { platforms: { steam: { appId: '2909400', projectRoot: 'End', exe: 'ff7rebirth', launchViaStore: true } } } } },
+    { key: 'ff7remake', name: 'Final Fantasy VII Remake Intergrade', nexusSlug: 'finalfantasy7remake', variants: { game: { platforms: { steam: { appId: '1462040', projectRoot: 'End', exe: 'ff7remake', launchViaStore: true } } } } },
+    { key: 'mgs-delta', name: 'Metal Gear Solid Delta: Snake Eater', nexusSlug: 'metalgearsoliddeltasnakeeater', variants: { game: { platforms: { steam: { appId: '2417610', projectRoot: 'MGSDelta', exe: 'MGSDelta' } }, modloader: ue4ss(false, 'experimental') } } },
+    { key: 'hogwarts-legacy', name: 'Hogwarts Legacy', nexusSlug: 'hogwartslegacy', variants: { game: { platforms: { steam: { appId: '1554650', projectRoot: 'Phoenix', exe: 'HogwartsLegacy' } }, modloader: ue4ss(false) } } },
+    { key: 'black-myth-wukong', name: 'Black Myth: Wukong', nexusSlug: 'blackmythwukong', variants: { game: { platforms: { steam: { appId: '2358720', projectRoot: 'b1', exe: 'b1' } }, modloader: ue4ss(false) } } },
+    { key: 'tekken8', name: 'Tekken 8', nexusSlug: 'tekken8', variants: { game: { platforms: { steam: { appId: '2385860', projectRoot: 'Polaris', exe: 'Polaris-Win64-Shipping' } }, modloader: ue4ss(false) } } },
+    { key: 'the-killing-antidote', name: 'The Killing Antidote', nexusSlug: 'thekillingantidote', variants: { game: { platforms: { steam: { appId: '2254890', projectRoot: 'TheKillingAntidote', exe: 'TheKillingAntidote' } }, modloader: ue4ss(false) } } },
+    { key: 'orcs-must-die-3', name: 'Orcs Must Die! 3', nexusSlug: 'orcsmustdie3', variants: { game: { platforms: { steam: { appId: '1029890', projectRoot: 'OMD', exe: 'Orcs Must Die! 3' } }, modloader: ue4ss(false) } } },
+];
+
+export function initialGames(): ManagedGame[] {
+    return [
+        {
+            id: 'palworld.steam.game',
+            gameKey: 'palworld',
+            platform: 'steam',
+            variant: 'game',
+            name: 'Palworld',
+            nexusSlug: 'palworld',
+            custom: false,
+            path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Palworld',
+            valid: true,
+            modloader: { state: 'installed', required: true, channel: 'stable', installedVersion: 'v3.0.1', external: false },
+            installedModCount: 6,
+            enabledModCount: 5,
+        },
+        {
+            id: 'stellar-blade.steam.game',
+            gameKey: 'stellar-blade',
+            platform: 'steam',
+            variant: 'game',
+            name: 'Stellar Blade',
+            nexusSlug: 'stellarblade',
+            custom: false,
+            path: 'D:\\SteamLibrary\\steamapps\\common\\StellarBlade',
+            valid: true,
+            modloader: { state: 'notInstalled', required: false, channel: 'custom', installedVersion: null, external: false },
+            installedModCount: 2,
+            enabledModCount: 2,
+        },
+        {
+            id: 'ff7rebirth.steam.game',
+            gameKey: 'ff7rebirth',
+            platform: 'steam',
+            variant: 'game',
+            name: 'Final Fantasy VII Rebirth',
+            nexusSlug: 'finalfantasy7rebirth',
+            custom: false,
+            path: 'E:\\Games\\FINAL FANTASY VII REBIRTH',
+            valid: false,
+            modloader: { state: 'unsupported', required: false, channel: null, installedVersion: null, external: false },
+            installedModCount: 0,
+            enabledModCount: 0,
+        },
+    ];
+}
+
+export function detectedGames(managed: ManagedGame[]): DetectedGame[] {
+    const ids = new Set(managed.map((g) => g.id));
+    const found: Omit<DetectedGame, 'alreadyManaged'>[] = [
+        { gameKey: 'palworld', name: 'Palworld', platform: 'steam', variant: 'game', path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Palworld' },
+        { gameKey: 'palworld', name: 'Palworld Dedicated Server', platform: 'steam', variant: 'server', path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\PalServer' },
+        { gameKey: 'stellar-blade', name: 'Stellar Blade', platform: 'steam', variant: 'game', path: 'D:\\SteamLibrary\\steamapps\\common\\StellarBlade' },
+        { gameKey: 'hogwarts-legacy', name: 'Hogwarts Legacy', platform: 'epic', variant: 'game', path: 'D:\\Epic Games\\HogwartsLegacy' },
+        { gameKey: 'mgs-delta', name: 'Metal Gear Solid Delta: Snake Eater', platform: 'steam', variant: 'game', path: 'D:\\SteamLibrary\\steamapps\\common\\MGSDelta' },
+        { gameKey: 'tekken8', name: 'Tekken 8', platform: 'steam', variant: 'game', path: 'D:\\SteamLibrary\\steamapps\\common\\TEKKEN 8' },
+    ];
+    return found.map((g) => ({ ...g, alreadyManaged: ids.has(`${g.gameKey}.${g.platform}.${g.variant}`) }));
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+    locale: 'en',
+    appearance: { theme: 'modhub', background: 'active:1', backgroundOpacity: 0.35 },
+    startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: true },
+    integrations: { nxmLinks: true, discordRpc: true },
+    updates: { auto: true },
+    devtools: false,
+    onboarded: true,
+    cacheDir: 'C:\\Users\\Demo\\AppData\\Roaming\\UE Mod Hub\\ModCache',
+    activeGameId: 'palworld.steam.game',
+};
+
+// ───────────────────────── nexus content ─────────────────────────
+
+const FRIENDLY_DESCRIPTION = `[center][size=6][b]Better Pal Storage[/b][/size]
+[i]Bigger boxes, smarter sorting, fewer headaches.[/i][/center]
+
+[heading]Features[/heading]
+[list]
+[*]Doubles the capacity of every [b]Pal Box[/b] page
+[*]Adds sorting by [color=#6ec0fd]element[/color], [color=orange]level[/color] and [u]work suitability[/u]
+[*]Compatible with dedicated servers
+[/list]
+
+[heading]Installation[/heading]
+[list=1]
+[*]Install [url=https://github.com/UE4SS-RE/RE-UE4SS]UE4SS[/url] (UE Mod Hub does this for you)
+[*]Install this mod through UE Mod Hub
+[*]Launch the game
+[/list]
+
+[quote=ModAuthor]Please report bugs on the Posts tab, not in DMs![/quote]
+
+[spoiler]The secret sort order is: Lamball first, always.[/spoiler]
+
+[code]
+[Settings]
+ExtraPages=2
+SortMode=Element
+[/code]
+
+Video showcase: [youtube]dQw4w9WgXcQ[/youtube]
+[line]
+Thanks to everyone who tested &amp; gave feedback &mdash; you&#39;re great.
+[img]${PICTURES[0]}[/img]`;
+
+/** Hostile sample: every tag parameter tries to inject script. Must render inert. */
+export const HOSTILE_DESCRIPTION = `[b]Totally normal mod[/b] (hostile description sample)<br />
+[url=javascript:alert('xss')]Click me for free stuff[/url]<br />
+[url= JaVaScRiPt:alert(1)]Mixed case javascript[/url]<br />
+[url=java&#x09;script:alert(1)]Entity-split javascript[/url]<br />
+[url]data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==[/url]<br />
+[url=file:///C:/Windows/System32/calc.exe]Open calculator[/url]<br />
+[img]javascript:alert(1)[/img] [img]http://insecure.example.com/tracker.png[/img] [img]data:image/svg+xml,<svg onload=alert(1)>[/img]<br />
+[color=red;background:url(javascript:alert(1))]Styled text[/color]<br />
+[color=#f00" onmouseover="alert(1)]Attribute break-out attempt[/color]<br />
+[size=7" onmouseover="alert(1)]Big text[/size]<br />
+[font=Arial;}</style><script>alert(1)</script>]Font tag[/font]<br />
+[quote=<b onmouseover=alert(1)>evil</b>]Quoted text[/quote]<br />
+<script>alert('xss')</script><br />
+<img src=x onerror=alert(1)><br />
+<a href="javascript:alert(1)">raw html link</a><br />
+[youtube]"><script>alert(1)</script>[/youtube]<br />
+[b][i][u]Unclosed nesting that never ends...<br />
+[/list][/quote] stray closing tags [unknown]unknown tag[/unknown]`;
+
+interface ModSeed {
+    modId: number;
+    name: string;
+    summary: string;
+    author: string;
+    version: string;
+    downloads: number;
+    endorsements: number;
+    description: string;
+    minutesAgo: number;
+    adult?: boolean;
+}
+
+const MOD_SEEDS: ModSeed[] = [
+    { modId: 1204, name: 'UE Mod Hub Companion', summary: 'Mod manager integration for Palworld servers.', author: 'DekitaRPG', version: '1.4.2', downloads: 48210, endorsements: 2210, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 30 },
+    { modId: 1313, name: 'Better Pal Storage', summary: 'Bigger Pal Box with element & level sorting.', author: 'BoxWizard', version: '2.1.0', downloads: 192840, endorsements: 8840, description: FRIENDLY_DESCRIPTION, minutesAgo: 90 },
+    { modId: 1678, name: 'Faster Base Workers', summary: 'Pals at your base work 50% faster. Configurable.', author: 'Lamball_Enjoyer', version: '0.9.3', downloads: 88112, endorsements: 3102, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 5 },
+    { modId: 2001, name: 'Hostile Description Sample', summary: 'A mod whose description tries every injection trick. Should render inert.', author: '<script>alert(1)</script>', version: '6.6.6', downloads: 13, endorsements: 0, description: HOSTILE_DESCRIPTION, minutesAgo: 12 },
+    { modId: 1520, name: 'Night Sky Overhaul', summary: 'Rebuilt skybox with real constellations and a brighter moon.', author: 'Stargazer', version: '3.0', downloads: 30450, endorsements: 1820, description: 'Simple description with a link to [url=https://www.nexusmods.com]Nexus Mods[/url].\nNew lines become breaks.', minutesAgo: 60 * 24 * 3 },
+    { modId: 1777, name: 'No Stamina Drain While Gliding', summary: 'Glide forever. That is the mod.', author: 'SkyPal', version: '1.0.1', downloads: 120400, endorsements: 5021, description: '[size=5]Glide forever.[/size]', minutesAgo: 60 * 24 * 10 },
+    { modId: 1890, name: 'Quality of Life Pack', summary: 'Dozens of small UI fixes, each one toggleable in the config file.', author: 'QoLGuy', version: '5.2.0', downloads: 76000, endorsements: 2500, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 48 },
+    { modId: 1999, name: 'Very Long Mod Name That Keeps Going To Test Truncation In Cards And Lists Everywhere', summary: 'Tests overflow handling with a deliberately long summary that wraps onto several lines in narrow layouts and should be clamped nicely.', author: 'EdgeCase', version: '0.0.1-alpha+build.20251123', downloads: 7, endorsements: 1, description: '', minutesAgo: 3 },
+];
+
+export function nexusMods(gameSlug: string): NexusMod[] {
+    return MOD_SEEDS.map((seed, index) => ({
+        modId: seed.modId,
+        gameSlug,
+        name: seed.name,
+        summary: seed.summary,
+        description: seed.description,
+        pictureUrl: index % 3 === 2 ? null : (PICTURES[index % 2] ?? null),
+        version: seed.version,
+        author: seed.author,
+        uploaderName: seed.author,
+        uploaderProfileUrl: 'https://www.nexusmods.com/users/72870268',
+        downloads: seed.downloads,
+        uniqueDownloads: Math.round(seed.downloads * 0.8),
+        endorsements: seed.endorsements,
+        createdAt: iso(seed.minutesAgo + 60 * 24 * 30),
+        updatedAt: iso(seed.minutesAgo),
+        available: true,
+        adult: seed.adult ?? false,
+        url: `https://www.nexusmods.com/${gameSlug}/mods/${seed.modId}`,
+    }));
+}
+
+export function nexusFiles(modId: number): NexusFile[] {
+    return [
+        { fileId: modId * 10 + 3, name: 'Main File', fileName: `mod-${modId}-main-2.1.0.zip`, version: '2.1.0', category: 'main', isPrimary: true, sizeBytes: 4_812_334, uploadedAt: iso(90), description: 'The main file. Install this one.', changelogHtml: '<ul><li>Fixed sorting</li></ul>' },
+        { fileId: modId * 10 + 2, name: 'Optional: Extra Pages', fileName: `mod-${modId}-extra.zip`, version: '2.1.0', category: 'optional', isPrimary: false, sizeBytes: 120_400, uploadedAt: iso(95), description: 'Adds two more pages.', changelogHtml: null },
+        { fileId: modId * 10 + 1, name: 'Main File (old)', fileName: `mod-${modId}-main-2.0.0.zip`, version: '2.0.0', category: 'old', isPrimary: false, sizeBytes: 4_700_000, uploadedAt: iso(60 * 24 * 20), description: 'Previous version.', changelogHtml: null },
+    ];
+}
+
+export function initialMods(): Record<string, InstalledMod[]> {
+    const nexusMod = (modId: number, name: string, version: string, enabled: boolean, target: InstalledMod['target'], pic: string | null, minutesAgo: number): InstalledMod => ({
+        key: `nexus:${modId}`,
+        source: 'nexus',
+        name,
+        version,
+        enabled,
+        target,
+        nexus: { modId, fileId: modId * 10 + 3 },
+        archiveName: `mod-${modId}-main-${version}.zip`,
+        archiveAvailable: true,
+        installedAt: iso(minutesAgo),
+        fileCount: 3 + (modId % 7),
+        files: [`Pal/Binaries/Win64/Mods/Mod${modId}/Scripts/main.lua`, `Pal/Binaries/Win64/Mods/Mod${modId}/enabled.txt`, `Pal/Content/Paks/~mods/Mod${modId}_P.pak`],
+        pictureUrl: pic,
+        summary: 'Installed from Nexus Mods.',
+    });
+    return {
+        'palworld.steam.game': [
+            nexusMod(1313, 'Better Pal Storage', '2.0.0', true, 'ue4ssMods', PICTURES[0] ?? null, 60 * 24 * 4),
+            nexusMod(1678, 'Faster Base Workers', '0.9.3', true, 'pakMods', PICTURES[1] ?? null, 60 * 24 * 2),
+            nexusMod(1777, 'No Stamina Drain While Gliding', '1.0.1', true, 'logicMods', null, 60 * 24 * 12),
+            nexusMod(1890, 'Quality of Life Pack', '5.1.0', false, 'ue4ssMods', PICTURES[0] ?? null, 60 * 24 * 30),
+            nexusMod(1520, 'Night Sky Overhaul', '3.0', true, 'pakMods', null, 60 * 5),
+            {
+                key: 'local:my-custom-tweaks',
+                source: 'local',
+                name: 'My Custom Tweaks',
+                version: '1.0',
+                enabled: true,
+                target: 'pakMods',
+                nexus: null,
+                archiveName: 'my-custom-tweaks.zip',
+                archiveAvailable: false,
+                installedAt: iso(60 * 24),
+                fileCount: 1,
+                files: ['Pal/Content/Paks/~mods/MyTweaks_P.pak'],
+                pictureUrl: null,
+                summary: null,
+            },
+        ],
+        'stellar-blade.steam.game': [
+            nexusMod(301, 'Nikke Outfit Pack', '1.2', true, 'pakMods', PICTURES[1] ?? null, 60 * 24),
+            nexusMod(302, 'Photo Mode Unlocked', '0.4', true, 'ue4ssMods', null, 60 * 72),
+        ],
+        'ff7rebirth.steam.game': [],
+    };
+}
+
+export function servers(): ServerEntry[] {
+    return [
+        { id: 'srv-1', gameKey: 'palworld', name: 'Pal Paradise [PvE] Modded', description: 'Friendly PvE community. Boosted rates, weekly events. Join our Discord!', longDescription: '## Rules\n- Be nice\n- No griefing\n\n[Website](https://example.com) · [Bad link](javascript:alert(1))\n\n<script>alert(1)</script>', splashUrl: PICTURES[0] ?? null, logoUrl: null, gameVersion: 'v0.6.1', platform: 'steam', players: 23, maxPlayers: 32, hasPassword: false, discordInvite: 'https://discord.gg/WyTdramBkm', requiredModCount: 4, optionalModCount: 2, hasSavedPassword: false },
+        { id: 'srv-2', gameKey: 'palworld', name: 'Hardcore Survival 2x', description: 'Permadeath, no fast travel, hunger x2. Password on Discord.', longDescription: null, splashUrl: PICTURES[1] ?? null, logoUrl: null, gameVersion: 'v0.6.1', platform: 'steam', players: 7, maxPlayers: 16, hasPassword: true, discordInvite: null, requiredModCount: 2, optionalModCount: 0, hasSavedPassword: true },
+        { id: 'srv-3', gameKey: 'palworld', name: `${String.fromCharCode(0x202e)}gnirts desrever${String.fromCharCode(0x202c)} Bidi trick server`, description: 'Tests that untrusted text is rendered as plain text <b>not bold</b>.', longDescription: null, splashUrl: null, logoUrl: null, gameVersion: null, platform: null, players: null, maxPlayers: null, hasPassword: false, discordInvite: null, requiredModCount: 0, optionalModCount: 0, hasSavedPassword: false },
+    ];
+}
+
+export const UE4SS_SETTINGS: Ue4ssSettings = {
+    Overrides: { ModsFolderPath: '' },
+    General: { EnableHotReloadSystem: '1', UseCache: '1', InvalidateCacheIfDLLDiffers: '1', SecondsToScanBeforeGivingUp: '30', bUseUObjectArrayCache: 'true' },
+    EngineVersionOverride: { MajorVersion: '', MinorVersion: '' },
+    Debug: { ConsoleEnabled: '0', GuiConsoleEnabled: '0', GuiConsoleVisible: '0', GuiConsoleFontScaling: '1', GraphicsAPI: 'opengl', LiveViewObjectsPerGroup: '32768' },
+    Threads: { SigScannerNumThreads: '8', SigScannerMultithreadingModuleSizeThreshold: '16777216' },
+    Memory: { MaxMemoryUsageDuringAssetLoading: '80' },
+    Hooks: { HookProcessInternal: '1', HookProcessLocalScriptFunction: '1', HookInitGameState: '1', HookCallFunctionByNameWithArguments: '1', HookBeginPlay: '1', HookLocalPlayerExec: '1', FExecVTableOffsetInLocalPlayer: '0x28' },
+    CrashDump: { EnableDumping: '1', FullMemoryDump: '0' },
+    ExperimentalFeatures: { GUIUFunctionCaller: '1' },
+};
+
+const SCOPES = ['main', 'games', 'mods', 'nexus', 'jobs', 'updater', 'ipc'];
+const MESSAGES = [
+    ['INFO ', 'Window ready'],
+    ['INFO ', 'Loaded 3 managed games'],
+    ['DEBUG', 'Cache hit for nexus feed palworld/trending'],
+    ['WARN ', 'Nexus rate limit low: 12 requests left this hour'],
+    ['INFO ', 'Installed "Better Pal Storage" (3 files)'],
+    ['ERROR', 'Failed to download file 16783: NETWORK socket hang up'],
+    ['INFO ', 'Discord RPC connected'],
+];
+
+export function appLogLine(i: number, at = new Date()): string {
+    const [level, message] = MESSAGES[i % MESSAGES.length]!;
+    return `${at.toISOString()} ${level} [${SCOPES[i % SCOPES.length]}] ${message}`;
+}
+
+export function initialAppLog(lines = 1500): string {
+    const start = now - lines * 1000;
+    return Array.from({ length: lines }, (_, i) => appLogLine(i, new Date(start + i * 1000))).join('\n');
+}
+
+export function initialUe4ssLog(): string {
+    const lines = [
+        '[2025-11-23 18:02:11.512] UE4SS - v3.0.1 - Git SHA #0f3d6c2',
+        '[2025-11-23 18:02:11.513] Global configuration loaded',
+        '[2025-11-23 18:02:11.640] Scan attempts: 1, Scan succeeded for: GUObjectArray',
+        '[2025-11-23 18:02:11.701] Warning: Could not find FText::FText signature, some features may not work',
+        '[2025-11-23 18:02:12.004] Starting Lua mod \'BetterPalStorage\'',
+        '[2025-11-23 18:02:12.120] [Lua] [BetterPalStorage] Registered 4 hooks',
+        '[2025-11-23 18:02:12.350] Error: [Lua] [QoLPack] main.lua:42: attempt to index a nil value (field \'Config\')',
+        '[2025-11-23 18:02:12.351] Starting Lua mod \'FasterWorkers\'',
+        '[2025-11-23 18:02:13.000] Game loaded',
+    ];
+    return lines.join('\n');
+}

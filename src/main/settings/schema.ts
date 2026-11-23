@@ -19,6 +19,7 @@ export function defaultSettings(defaultCacheDir: string): Settings {
         integrations: { nxmLinks: false, discordRpc: true },
         updates: { auto: true },
         devtools: false,
+        onboarded: false,
         cacheDir: defaultCacheDir,
         activeGameId: null,
     };
@@ -39,6 +40,7 @@ export const settingsSchema = z.object({
     integrations: z.object({ nxmLinks: z.boolean(), discordRpc: z.boolean() }),
     updates: z.object({ auto: z.boolean() }),
     devtools: z.boolean(),
+    onboarded: z.boolean(),
     cacheDir: absoluteDir,
     activeGameId: gameId,
 }) satisfies z.ZodType<Settings>;
@@ -70,6 +72,7 @@ export function tolerantSettingsSchema(defaults: Settings): z.ZodType<Settings> 
             .catch(() => ({ ...d.integrations })),
         updates: z.object({ auto: z.boolean().catch(d.updates.auto) }).catch(() => ({ ...d.updates })),
         devtools: z.boolean().catch(d.devtools),
+        onboarded: z.boolean().catch(d.onboarded),
         cacheDir: absoluteDir.catch(d.cacheDir),
         activeGameId: gameId.catch(d.activeGameId),
     });
