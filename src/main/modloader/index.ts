@@ -1,10 +1,11 @@
 import type { Core, ModloaderService } from '../core';
-import type { IpcRouter } from '../ipc';
-import { notImplemented } from '../base/stub';
+import { setModloaderManager } from './registry';
+import { createModloaderManager } from './service';
 
-export function createModloaderService(_core: Core): ModloaderService {
-    return notImplemented('modloader');
+export { registerModloaderHandlers } from './handlers';
+
+export function createModloaderService(core: Core): ModloaderService {
+    const manager = createModloaderManager(core);
+    setModloaderManager(core, manager);
+    return manager;
 }
-
-/** Handlers: modloader.* */
-export function registerModloaderHandlers(_ipc: IpcRouter, _core: Core): void {}

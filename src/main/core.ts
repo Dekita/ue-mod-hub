@@ -158,6 +158,8 @@ export interface GamesService {
 
 export interface ModloaderService {
     status(game: ResolvedGame): Promise<ModloaderStatus>;
+    /** Copies the helper mods bundled with the app (server auto-join support) into the game. Returns files placed; 0 when the game has none. */
+    installAppMods(game: ResolvedGame): Promise<number>;
 }
 
 // ───────────────────────────── nexus ─────────────────────────────
@@ -210,7 +212,7 @@ export interface DownloadService {
 export interface ArchiveService {
     isSupported(filePath: string): boolean;
     list(archivePath: string, options?: { signal?: AbortSignal }): Promise<ArchiveEntry[]>;
-    /** Extracts the whole archive into `destDir` (created if missing) in one pass. */
+    /** Extracts the whole archive into `destDir` (created if missing) in one pass. On failure `destDir` is removed if it was empty or missing beforehand. */
     extract(
         archivePath: string,
         destDir: string,

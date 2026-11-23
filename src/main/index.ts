@@ -23,6 +23,14 @@ const devServerUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER
 registerAppScheme();
 configureUserData(app);
 
+// macOS delivers a link that launched the app through `open-url` before `ready`; keep it for the shell.
+const earlyUrls: string[] = [];
+const bufferEarlyUrl = (event: Electron.Event, url: string): void => {
+    event.preventDefault();
+    earlyUrls.push(url);
+};
+app.on('open-url', bufferEarlyUrl);
+
 // Packaged builds are single-instance; a second launch hands its argv (deep links) to the first.
 const hasLock = !app.isPackaged || app.requestSingleInstanceLock();
 
@@ -71,6 +79,8 @@ if (!hasLock) {
         const missing = ipc.missing();
         if (missing.length > 0) logger.warn(`commands without a handler: ${missing.join(', ')}`);
 
+        app.off('open-url', bufferEarlyUrl);
         startShell(core, { devServerUrl, preloadPath: join(__dirname, '../preload/index.js') });
+        for (const url of earlyUrls) core.nexus.receiveNxmUrl(url);
     });
 }

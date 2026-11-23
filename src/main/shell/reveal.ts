@@ -1,0 +1,55 @@
+/** Maps a RevealTarget to a real path in main. Electron-free; the renderer never supplies a path. */
+import { existsSync, mkdirSync } from 'node:fs';
+import { dirname, relative, isAbsolute } from 'node:path';
+import { AppError } from '@shared/errors';
+import type { RevealTarget } from '@shared/types';
+import type { ResolvedGame } from '../core';
+
+export interface RevealPlan {
+    /** 'file': select the file in its folder; 'folder': open the folder. */
+    mode: 'file' | 'folder';
+    path: string;
+}
+
+export interface RevealDeps {
+    logFile: string;
+    cacheDir: () => string;
+    resolveGame: (gameId: string) => Promise<ResolvedGame>;
+    exists?: (path: string) => boolean;
+    ensureDir?: (path: string) => void;
+}
+
+/** Nearest existing folder from `path` up to (and including) `root`; never leaves `root`. */
+function nearestExisting(path: string, root: string, exists: (p: string) => boolean): string {
+    let current = path;
+    for (let i = 0; i < 16; i++) {
+        if (exists(current)) return current;
+        const rel = relative(root, current);
+        if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) break;
+        current = dirname(current);
+    }
+    if (exists(root)) return root;
+    throw new AppError('NOT_FOUND', 'That folder does not exist');
+}
+
+export async function planReveal(target: RevealTarget, deps: RevealDeps): Promise<RevealPlan> {
+    const exists = deps.exists ?? existsSync;
+    switch (target.kind) {
+        case 'appLog':
+            if (!exists(deps.logFile)) throw new AppError('NOT_FOUND', 'The app log does not exist yet');
+            return { mode: 'file', path: deps.logFile };
+        case 'cache': {
+            const dir = deps.cacheDir();
+            (deps.ensureDir ?? ((p: string) => mkdirSync(p, { recursive: true })))(dir);
+            return { mode: 'folder', path: dir };
+        }
+        case 'game':
+        case 'pakMods':
+        case 'ue4ss': {
+            const game = await deps.resolveGame(target.gameId);
+            const root = game.paths.root;
+            const wanted = target.kind === 'game' ? root : target.kind === 'pakMods' ? game.paths.pakMods : game.paths.ue4ssRoot;
+            return { mode: 'folder', path: nearestExisting(wanted, root, exists) };
+        }
+    }
+}

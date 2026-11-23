@@ -1,10 +1,13 @@
+import { app } from 'electron';
 import type { Core, NexusService } from '../core';
-import type { IpcRouter } from '../ipc';
-import { notImplemented } from '../base/stub';
+import { attachNexusImpl } from './handlers';
+import { createNexusServiceImpl } from './service';
 
-export function createNexusService(_core: Core): NexusService {
-    return notImplemented('nexus');
+export function createNexusService(core: Core): NexusService {
+    const impl = createNexusServiceImpl(core, { appVersion: app.getVersion() });
+    attachNexusImpl(core, impl);
+    app.on('will-quit', () => impl.flushCacheSync());
+    return impl;
 }
 
-/** Handlers: nexus.* and nxm.* */
-export function registerNexusHandlers(_ipc: IpcRouter, _core: Core): void {}
+export { registerNexusHandlers } from './handlers';

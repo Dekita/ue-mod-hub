@@ -1,10 +1,11 @@
 import type { Core, ServersService } from '../core';
-import type { IpcRouter } from '../ipc';
-import { notImplemented } from '../base/stub';
+import { attachServersImpl } from './handlers';
+import { createServersServiceImpl } from './service';
 
-export function createServersService(_core: Core): ServersService {
-    return notImplemented('servers');
+export function createServersService(core: Core): ServersService {
+    const impl = createServersServiceImpl(core);
+    attachServersImpl(core, impl);
+    return impl;
 }
 
-/** Handlers: servers.* */
-export function registerServersHandlers(_ipc: IpcRouter, _core: Core): void {}
+export { registerServersHandlers } from './handlers';

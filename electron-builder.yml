@@ -1,0 +1,64 @@
+appId: com.dekitarpg.uemodhub
+productName: UE Mod Hub
+copyright: Copyright © 2024-Present DekitaRPG@gmail.com
+
+compression: maximum
+
+directories:
+  output: release
+  buildResources: resources
+
+# electron-vite builds main/preload/renderer into out/. Production dependencies from
+# package.json (7zip-bin, discord-rpc, electron-updater, node-unrar-js) are added automatically.
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+  - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
+  - '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}'
+  - '!**/node_modules/*.d.ts'
+  - '!**/node_modules/.bin'
+
+# 7za is spawned as a child process, so it must live outside the asar archive.
+asarUnpack:
+  - node_modules/7zip-bin/**
+
+# Copied to process.resourcesPath, which is core.paths.resourcesDir in packaged builds.
+extraResources:
+  - from: resources/app-mods
+    to: app-mods
+  - from: resources/images
+    to: images
+    filter:
+      - icon.ico
+      - icon.png
+
+publish:
+  releaseType: release
+  repo: ue-mod-hub
+  provider: github
+  owner: dekita
+
+win:
+  target: nsis
+  icon: resources/images/icon.ico
+  # debug launcher that captures stdout/stderr, placed next to the exe (as before)
+  extraFiles:
+    - from: resources/bat-files
+      to: .
+
+linux:
+  target: AppImage
+  icon: resources/images/icon.png
+  category: Utility
+
+nsis:
+  allowToChangeInstallationDirectory: true
+  uninstallerIcon: resources/images/icon.ico
+  installerIcon: resources/images/icon.ico
+  license: LICENSE
+  perMachine: true
+  oneClick: false
+
+appImage:
+  license: LICENSE

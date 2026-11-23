@@ -141,6 +141,8 @@ export interface ManagedGame {
     variant: Variant;
     name: string;
     nexusSlug: string | null;
+    /** Nexus mod id of this app's own page for the game, when it has one. */
+    appNexusModId?: number | null;
     custom: boolean;
     /** Install directory (display only). */
     path: string;
