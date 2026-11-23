@@ -1,4 +1,4 @@
-import { cleanSummary, cleanVersion } from '@shared/text';
+import { cleanSummary, cleanVersion, decodeEntities } from '@shared/text';
 import type { NexusAccount, NexusFile, NexusMod } from '@shared/types';
 import type { RawFile, RawMod, RawUser } from './schemas';
 
@@ -41,7 +41,7 @@ export function mapMod(raw: RawMod, gameSlug: string): NexusMod {
     return {
         modId: raw.mod_id,
         gameSlug,
-        name: raw.name ?? `Mod ${raw.mod_id}`,
+        name: decodeEntities(raw.name ?? `Mod ${raw.mod_id}`),
         summary: cleanSummary(raw.summary),
         description: raw.description ?? null,
         pictureUrl: httpsOrNull(raw.picture_url),

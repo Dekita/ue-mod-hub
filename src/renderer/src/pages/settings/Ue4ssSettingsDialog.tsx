@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import type { ManagedGame, Ue4ssSettings } from '@shared/types';
-import { Button, Dialog, ErrorState, Input, Select, SettingRow, Skeleton, Switch } from '@/components/ui';
+import { BlockButton, Caret, Dialog, ErrorState, Input, Select, SettingRow, Skeleton, Switch } from '@/components/ui';
 import { useCommandMutation, useCommandQuery } from '@/data';
-import { cn } from '@/lib/cn';
 import { isMessageKey, useT } from '@/i18n';
 
 type Draft = Record<string, string>;
@@ -64,13 +62,16 @@ export function Ue4ssSettingsDialog({ game, open, onOpenChange }: { game: Manage
             dismissible={!save.isPending}
             footer={
                 <>
-                    {changes ? <span className="mr-auto text-xs text-warning-ink">{t('ue4ss.unsaved', { count: changes })}</span> : null}
-                    <Button variant="ghost" onClick={() => onOpenChange(false)}>
-                        {t('common.cancel')}
-                    </Button>
-                    <Button variant="primary" disabled={!changes} loading={save.isPending} onClick={() => save.mutate({ gameId: game.id, values: draft })}>
-                        {t('ue4ss.save')}
-                    </Button>
+                    {changes ? <span className="mr-auto pl-3 text-sm font-bold text-acc-text">{t('ue4ss.unsaved', { count: changes })}</span> : null}
+                    <BlockButton size="sm" title={t('common.cancel')} onClick={() => onOpenChange(false)} />
+                    <BlockButton
+                        size="sm"
+                        variant="accent"
+                        title={t('ue4ss.save')}
+                        disabled={!changes}
+                        loading={save.isPending}
+                        onClick={() => save.mutate({ gameId: game.id, values: draft })}
+                    />
                 </>
             }
         >
@@ -84,8 +85,8 @@ export function Ue4ssSettingsDialog({ game, open, onOpenChange }: { game: Manage
             ) : settings.data ? (
                 <div className="flex flex-col gap-4">
                     <section>
-                        <h3 className="mb-1 text-2xs font-semibold tracking-wider text-fg-subtle uppercase">{t('ue4ss.common')}</h3>
-                        <div className="divide-y divide-line">
+                        <h3 className="text-lg font-extrabold text-heading">{t('ue4ss.common')}</h3>
+                        <div className="flex flex-col">
                             <SettingRow
                                 title={t('ue4ss.console')}
                                 description={t('ue4ss.consoleDescription')}
@@ -123,16 +124,18 @@ export function Ue4ssSettingsDialog({ game, open, onOpenChange }: { game: Manage
                             />
                         </div>
                     </section>
-                    <section>
+                    <section className="border-t-3 border-edge pt-3.5">
                         <button
                             type="button"
                             onClick={() => setShowAll((v) => !v)}
                             aria-expanded={showAll}
-                            className="flex w-full items-center gap-2 rounded-md py-1 text-left focus-visible:outline-2 focus-visible:outline-focus"
+                            className="flex w-full items-center gap-2.5 rounded-md text-left"
                         >
-                            <ChevronDown className={cn('size-4 text-fg-subtle transition-transform', showAll && 'rotate-180')} aria-hidden />
-                            <span className="text-sm font-semibold">{t('ue4ss.showAll')}</span>
-                            <span className="truncate text-xs text-fg-muted">— {t('ue4ss.showAllDescription')}</span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-lg font-extrabold text-heading">{t('ue4ss.showAll')}</span>
+                                <span className="block text-sm text-muted">{t('ue4ss.showAllDescription')}</span>
+                            </span>
+                            <Caret open={showAll} />
                         </button>
                         {showAll ? <AllSettings data={settings.data} value={value} set={set} draft={draft} /> : null}
                     </section>
@@ -157,11 +160,14 @@ function AllSettings({
     const sections = useMemo(() => Object.entries(data).filter(([, keys]) => Object.keys(keys).length > 0), [data]);
     if (!sections.length) return <p className="py-4 text-sm text-fg-muted">{t('ue4ss.empty')}</p>;
     return (
-        <div className="mt-2 flex flex-col gap-4">
+        <div className="mt-3 flex flex-col gap-3">
             {sections.map(([section, keys]) => (
-                <fieldset key={section} className="rounded-lg border border-line px-3 pb-1">
-                    <legend className="px-1 text-xs font-semibold text-fg-muted">{section}</legend>
-                    <div className="divide-y divide-line">
+                <fieldset key={section} className="umh-inset px-4 pt-1 pb-1.5">
+                    <legend className="sr-only">{section}</legend>
+                    <p aria-hidden className="pt-2 font-mono text-[0.8125rem] font-bold text-acc-text">
+                        [{section}]
+                    </p>
+                    <div className="flex flex-col">
                         {Object.keys(keys).map((key) => {
                             const nameKey = `ue4ss.sections.${section}.${key}.name`;
                             const descKey = `ue4ss.sections.${section}.${key}.desc`;
@@ -176,7 +182,11 @@ function AllSettings({
                                     title={
                                         <span className="inline-flex items-center gap-1.5">
                                             {isMessageKey(nameKey) ? t(nameKey) : key}
-                                            {changed ? <span className="size-1.5 rounded-full bg-warning-ink" aria-label="*" /> : null}
+                                            {changed ? (
+                                                <span className="font-bold text-acc-text" aria-label="*">
+                                                    *
+                                                </span>
+                                            ) : null}
                                         </span>
                                     }
                                     description={isMessageKey(descKey) ? t(descKey) : `${section}.${key}`}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { NxmRequest } from '@shared/types';
-import { BlockButton, Dialog, Frame, Inset, Skeleton, toast } from '@/components/ui';
+import { BlockButton, Dialog, Facts, Frame, Inset, Skeleton, toast } from '@/components/ui';
 import { PlainText } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
 import { skipToken, useCommandMutation, useCommandQuery, useGames, useNxmStore, useUiStore } from '@/data';
@@ -59,12 +59,13 @@ function NxmDialog({ request, waiting }: { request: NxmRequest; waiting: number 
             footer={
                 <>
                     {waiting > 0 ? <span className="mr-auto pl-3 text-sm text-muted">{t('nxm.queued', { count: waiting })}</span> : null}
-                    <BlockButton size="sm" className="min-w-[150px]" title={t('nxm.dismiss')} onClick={onCancel} />
+                    <BlockButton size="sm" className="min-w-[150px]" title={t('nxm.dismiss')} subtitle={t('nxm.dismissSub')} onClick={onCancel} />
                     <BlockButton
                         size="sm"
                         variant="accent"
-                        className="min-w-[190px]"
+                        className="min-w-[210px]"
                         title={t('nxm.install')}
+                        subtitle={game ? t('nxm.installSub', { game: game.name }) : t('nxm.installNoGame')}
                         disabled={!game || !game.valid}
                         loading={install.isPending}
                         onClick={() => game && install.mutate({ gameId: game.id, modId: request.modId, fileId: request.fileId, nxmToken: request.token })}
@@ -79,29 +80,25 @@ function NxmDialog({ request, waiting }: { request: NxmRequest; waiting: number 
                     ) : (
                         <span className="umh-frame m-[3px] h-20 w-36 shrink-0 bg-inset" />
                     )}
-                    <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] content-center gap-x-4 gap-y-1">
-                        <dt className="text-muted">{t('nxm.mod')}</dt>
-                        <dd className="min-w-0 font-extrabold text-name">
+                    <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
+                        <span className="sr-only">{t('nxm.mod')}</span>
+                        <div className="min-w-0 text-[1.0625rem] leading-tight font-extrabold text-name">
                             {mod.isLoading ? <Skeleton className="h-5 w-40" /> : <PlainText text={mod.data?.name ?? `#${request.modId}`} lines={2} />}
-                        </dd>
-                        <dt className="text-muted">{t('nxm.file')}</dt>
-                        <dd className="min-w-0">
+                        </div>
+                        {mod.data ? <PlainText as="p" text={mod.data.author || mod.data.uploaderName} lines={1} className="text-xs text-muted" /> : null}
+                        <span className="sr-only">{t('nxm.file')}</span>
+                        <div className="mt-1 min-w-0">
                             {files.isLoading ? (
                                 <Skeleton className="h-5 w-48" />
                             ) : file ? (
-                                <span>
-                                    <PlainText text={file.name} />
-                                    <span className="text-muted">
-                                        {' · '}v{file.version}
-                                        {' · '}
-                                        {formatBytes(file.sizeBytes, locale)}
-                                    </span>
-                                </span>
+                                <Facts
+                                    parts={[<PlainText key="name" text={file.name} className="font-bold text-text" />, file.version ? `v${file.version}` : null, formatBytes(file.sizeBytes, locale)]}
+                                />
                             ) : (
-                                t('nxm.unknownFile', { id: request.fileId })
+                                <span className="text-muted">{t('nxm.unknownFile', { id: request.fileId })}</span>
                             )}
-                        </dd>
-                    </dl>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <div className="mb-1.5 font-bold text-heading">{t('nxm.game')}</div>

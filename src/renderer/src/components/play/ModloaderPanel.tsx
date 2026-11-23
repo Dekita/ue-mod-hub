@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Cog, Download, FolderOpen, Info, RotateCw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { ManagedGame } from '@shared/types';
-import { Badge, Button, Card, CardBody, CardHeader, IconButton, ProgressBar, Tooltip, confirm } from '@/components/ui';
+import { BlockButton, Facts, Panel, ProgressBar, confirm } from '@/components/ui';
+import type { FactPart } from '@/components/ui';
 import { useCommandMutation, useJobs, useUiStore } from '@/data';
-import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n';
 import { Ue4ssSettingsDialog } from '@/pages/settings/Ue4ssSettingsDialog';
 import { modloaderView } from './modloader-state';
@@ -21,130 +20,91 @@ export interface ModloaderPanelViewProps {
     uninstalling?: boolean;
 }
 
-/** Presentational mod loader card; every state is driven by `view`. */
+/**
+ * The compact UE4SS row under the Play blocks: title + one facts line on the left, the relevant
+ * blocks on the right. Every state is driven by `view`.
+ */
 export function ModloaderPanelView({ game, view, onInstall, onReinstall, onUninstall, onConfigure, onReveal, onShowActivity, uninstalling }: ModloaderPanelViewProps) {
     const { t } = useI18n();
     if (view.kind === 'hidden') return null;
 
-    const badge =
-        view.kind === 'installing' ? (
-            <Badge tone="primary" dot>
-                {view.reinstall ? t('play.modloader.reinstalling') : t('play.modloader.installing')}
-            </Badge>
-        ) : view.kind === 'installed' ? (
-            <Badge tone="success" dot>
-                {t('settings.modloader.states.installed')}
-            </Badge>
-        ) : (
-            <Badge tone={view.required ? 'warning' : 'neutral'} dot>
-                {t('settings.modloader.states.notInstalled')}
-            </Badge>
-        );
+    let facts: FactPart[];
+    if (view.kind === 'notInstalled') {
+        facts = [
+            view.required ? { em: t('play.modloader.notInstalled') } : t('play.modloader.notInstalled'),
+            view.required ? t('play.modloader.requiredBody', { game: game.name }) : t('play.modloader.optionalBody', { game: game.name }),
+        ];
+    } else if (view.kind === 'installing') {
+        const running = view.job?.state === 'running' ? view.job : null;
+        facts = [
+            { em: view.reinstall ? t('play.modloader.reinstalling') : t('play.modloader.installing') },
+            !view.job ? t('play.modloader.starting') : view.job.state === 'queued' ? t('activity.queued') : (view.job.detail ?? null),
+            running && running.progress !== null ? <span className="tabular">{Math.round(running.progress * 100)}%</span> : null,
+        ];
+    } else {
+        facts = [
+            { em: t('play.modloader.installed') },
+            view.version ?? t('common.unknown'),
+            view.channel ? t(`settings.modloader.channel.${view.channel}`) : t('common.unknown'),
+            view.external ? t('play.modloader.external') : null,
+        ];
+    }
+    const lastError = view.kind === 'installing' ? null : view.lastError;
 
     return (
-        <Card aria-labelledby="modloader-title" role="region" data-state={view.kind}>
-            <CardHeader
-                icon={<Cog className="size-4" aria-hidden />}
-                title={<span id="modloader-title">{t('settings.modloader.name')}</span>}
-                actions={badge}
-            />
-            <CardBody className="flex flex-col gap-3">
-                {view.kind === 'notInstalled' ? (
-                    <>
-                        <p className="text-sm text-fg-muted">{t('play.modloader.what')}</p>
-                        <div
-                            className={cn(
-                                'flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm',
-                                view.required ? 'border-warning/35 bg-warning/10' : 'border-line bg-surface-0/40',
-                            )}
-                        >
-                            {view.required ? (
-                                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
-                            ) : (
-                                <Info className="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden />
-                            )}
-                            <p className={view.required ? 'text-warning-ink' : 'text-fg-muted'}>
-                                {view.required ? t('play.modloader.requiredBody', { game: game.name }) : t('play.modloader.optionalBody', { game: game.name })}
-                            </p>
-                        </div>
-                        <LastError message={view.lastError} />
-                        <div className="flex flex-wrap items-center gap-2">
-                            <Button variant={view.required ? 'primary' : 'secondary'} icon={Download} onClick={onInstall} disabled={!game.valid}>
-                                {t('settings.modloader.install')}
-                            </Button>
-                            <span className="text-xs text-fg-subtle">{t('play.modloader.installHint')}</span>
-                        </div>
-                    </>
-                ) : view.kind === 'installing' ? (
-                    <div className="flex flex-col gap-2" aria-live="polite">
-                        <ProgressBar value={view.job && view.job.state === 'running' ? view.job.progress : null} label={t('play.modloader.installing')} />
-                        <div className="flex items-center justify-between gap-2 text-xs text-fg-muted tabular">
-                            <span className="truncate">
-                                {!view.job ? t('play.modloader.starting') : view.job.state === 'queued' ? t('activity.queued') : (view.job.detail ?? t('play.modloader.installing'))}
-                            </span>
-                            {view.job?.state === 'running' && view.job.progress !== null ? <span>{Math.round(view.job.progress * 100)}%</span> : null}
-                        </div>
-                        <div>
-                            <Button size="sm" variant="ghost" onClick={onShowActivity}>
-                                {t('activity.open')}
-                            </Button>
-                        </div>
-                    </div>
-                ) : (
-                    <>
-                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-                            <dt className="text-fg-muted">{t('play.modloader.version')}</dt>
-                            <dd className="font-medium tabular">{view.version ?? t('common.unknown')}</dd>
-                            <dt className="text-fg-muted">{t('play.modloader.channel')}</dt>
-                            <dd className="font-medium">{view.channel ? t(`settings.modloader.channel.${view.channel}`) : t('common.unknown')}</dd>
-                        </dl>
-                        {view.external ? (
-                            <div className="flex items-start gap-2.5 rounded-lg border border-info/30 bg-info/10 px-3 py-2.5 text-sm">
-                                <Info className="mt-0.5 size-4 shrink-0 text-info-ink" aria-hidden />
-                                <div>
-                                    <p className="font-medium text-info-ink">{t('settings.modloader.external')}</p>
-                                    <p className="mt-0.5 text-xs text-fg-muted">{t('play.modloader.externalBody')}</p>
-                                </div>
-                            </div>
-                        ) : null}
-                        <LastError message={view.lastError} />
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <Button size="sm" icon={SlidersHorizontal} onClick={onConfigure} disabled={!game.valid}>
-                                {t('settings.modloader.configure')}
-                            </Button>
-                            <IconButton icon={FolderOpen} size="sm" label={t('common.openFolder')} onClick={onReveal} disabled={!game.valid} />
-                            <div className="ml-auto flex items-center gap-1.5">
-                                <Button size="sm" variant="ghost" icon={RotateCw} onClick={onReinstall} disabled={!game.valid}>
-                                    {t('play.modloader.reinstall')}
-                                </Button>
-                                <Tooltip content={view.external ? t('play.modloader.externalNoUninstall') : null}>
-                                    {/* span keeps the tooltip working while the button is disabled */}
-                                    <span tabIndex={view.external ? 0 : undefined} className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-focus">
-                                        <Button size="sm" variant="ghost" icon={Trash2} onClick={onUninstall} loading={uninstalling} disabled={view.external || !game.valid}>
-                                            {t('settings.modloader.uninstall')}
-                                        </Button>
-                                    </span>
-                                </Tooltip>
-                            </div>
-                        </div>
-                    </>
-                )}
-            </CardBody>
-        </Card>
+        <Panel asChild className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4" data-state={view.kind}>
+            <section aria-labelledby="modloader-title">
+                <div className="min-w-0 flex-1 basis-[300px]">
+                    <h2 id="modloader-title" className="umh-h2">
+                        {t('play.modloader.title')}
+                    </h2>
+                    <Facts parts={facts} className="mt-0.5" aria-live={view.kind === 'installing' ? 'polite' : undefined} />
+                    {view.kind === 'installed' && view.external ? <p className="mt-0.5 text-sm text-muted">{t('play.modloader.externalBody')}</p> : null}
+                    {view.kind === 'installing' ? (
+                        <ProgressBar
+                            className="mt-2.5"
+                            value={view.job && view.job.state === 'running' ? view.job.progress : null}
+                            label={t('play.modloader.installing')}
+                        />
+                    ) : null}
+                    {lastError ? (
+                        <p role="alert" className="selectable mt-1 text-sm break-words text-danger-ink">
+                            {t('play.modloader.lastFailed', { error: lastError })}
+                        </p>
+                    ) : null}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                    {view.kind === 'notInstalled' ? (
+                        <BlockButton
+                            variant={view.required ? 'primary' : 'default'}
+                            title={t('settings.modloader.install')}
+                            subtitle={t('play.modloader.installSub')}
+                            onClick={onInstall}
+                            disabled={!game.valid}
+                        />
+                    ) : view.kind === 'installing' ? (
+                        <BlockButton size="sm" title={t('activity.open')} onClick={onShowActivity} />
+                    ) : (
+                        <>
+                            <BlockButton size="sm" title={t('play.modloader.settings')} onClick={onConfigure} disabled={!game.valid} />
+                            <BlockButton size="sm" title={t('common.openFolder')} onClick={onReveal} disabled={!game.valid} />
+                            <BlockButton size="sm" title={t('play.modloader.reinstall')} onClick={onReinstall} disabled={!game.valid} />
+                            <BlockButton
+                                size="sm"
+                                title={t('settings.modloader.uninstall')}
+                                onClick={onUninstall}
+                                loading={uninstalling}
+                                disabled={view.external || !game.valid}
+                            />
+                        </>
+                    )}
+                </div>
+            </section>
+        </Panel>
     );
 }
 
-function LastError({ message }: { message: string | null }) {
-    const { t } = useI18n();
-    if (!message) return null;
-    return (
-        <p role="alert" className="text-xs break-words text-danger-ink selectable">
-            {t('play.modloader.lastFailed', { error: message })}
-        </p>
-    );
-}
-
-/** Mod loader (UE4SS) card for the Play screen, wired to commands and jobs. */
+/** Mod loader (UE4SS) row for the Play screen, wired to commands and jobs. */
 export function ModloaderPanel({ game }: { game: ManagedGame }) {
     const { t } = useI18n();
     const jobs = useJobs();

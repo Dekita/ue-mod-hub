@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
 import { RadioGroup } from 'radix-ui';
-import { AlertTriangle, File, FileArchive, Folder, FolderInput, Package } from 'lucide-react';
 import type { InstallTarget, LocalArchivePreview, ManagedGame } from '@shared/types';
-import { Badge, Button, Dialog, ErrorState, Field, Input, Skeleton, Spinner, toast } from '@/components/ui';
+import { BlockButton, Dialog, ErrorState, Facts, Field, Input, Inset, Skeleton, Spinner, toast } from '@/components/ui';
 import { PlainText } from '@/components/safe';
 import { useCommandMutation, useCommandQuery, useUiStore } from '@/data';
 import { cn } from '@/lib/cn';
@@ -27,7 +26,7 @@ export function LocalInstallDialog({ game, archivePath, onClose }: LocalInstallD
 }
 
 function LocalInstallView({ game, archivePath, onClose }: { game: ManagedGame; archivePath: string; onClose: () => void }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const [open, setOpen] = useState(true);
     const [target, setTarget] = useState<InstallTarget>('auto');
     const [choosing, setChoosing] = useState(false);
@@ -56,6 +55,7 @@ function LocalInstallView({ game, archivePath, onClose }: { game: ManagedGame; a
     const totals = data ? archiveTotals(data.entries) : null;
     const installable = totals ? totals.files - (data?.skipped.length ?? 0) : 0;
     const nameInvalid = name !== null && name.trim().length === 0;
+    const shownTarget: ResolvedTarget | null = data ? (target === 'auto' ? data.suggestedTarget : target) : null;
 
     const onInstall = () =>
         install.mutate({
@@ -72,49 +72,52 @@ function LocalInstallView({ game, archivePath, onClose }: { game: ManagedGame; a
             dismissible={!install.isPending}
             size="lg"
             title={t('mods.local.title')}
-            description={t('mods.local.description')}
+            description={
+                <Facts
+                    parts={[
+                        <PlainText key="file" text={fileName(archivePath)} className="font-bold text-text" />,
+                        totals ? t('mods.local.entries', { count: totals.files, size: formatBytes(totals.bytes, locale) }) : t('mods.local.description'),
+                        data?.skipped.length ? { em: t('mods.local.skipped', { count: data.skipped.length }) } : null,
+                    ]}
+                />
+            }
             footer={
                 <>
-                    <Button variant="ghost" onClick={close} disabled={install.isPending}>
-                        {t('common.cancel')}
-                    </Button>
-                    <Button
-                        variant="primary"
-                        icon={Package}
+                    <BlockButton size="sm" className="min-w-[150px]" title={t('common.cancel')} onClick={close} disabled={install.isPending} />
+                    <BlockButton
+                        size="sm"
+                        variant="accent"
+                        className="min-w-[220px]"
+                        title={t('mods.local.install')}
+                        subtitle={shownTarget ? t('mods.local.installSub', { target: targetLabel(t, shownTarget) }) : t('mods.local.reading')}
                         loading={install.isPending}
                         disabled={!data || preview.isError || preview.isFetching || installable <= 0 || nameInvalid}
                         onClick={onInstall}
-                    >
-                        {t('mods.local.install')}
-                    </Button>
+                    />
                 </>
             }
         >
-            <div className="flex flex-col gap-4">
-                <div className="flex items-center gap-2.5 rounded-lg border border-line bg-surface-2/60 px-3 py-2">
-                    <FileArchive className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-                    <span className="sr-only">{t('mods.local.archive')}</span>
-                    <PlainText text={archivePath} className="selectable min-w-0 flex-1 truncate font-mono text-xs text-fg-muted" />
-                </div>
-
+            <div className="flex flex-col gap-5">
+                <p className="-mb-2 truncate text-sm text-muted">
+                    <span className="sr-only">{t('mods.local.archive')}: </span>
+                    <PlainText text={archivePath} className="selectable font-mono text-[0.8125rem]" />
+                </p>
                 {preview.isError && !data ? (
                     <ErrorState size="sm" title={t('mods.local.previewFailed')} error={preview.error} onRetry={() => void preview.refetch()} retrying={preview.isFetching} />
                 ) : !data ? (
                     <div className="flex flex-col gap-3" aria-busy>
-                        <p className="flex items-center gap-2 text-sm text-fg-muted">
+                        <p className="flex items-center gap-2 text-muted">
                             <Spinner size="sm" />
                             {t('mods.local.reading')}
                         </p>
-                        <Skeleton className="h-8 rounded-md" />
+                        <Skeleton className="h-11 rounded-lg" />
                         <Skeleton className="h-16 rounded-lg" />
                         <Skeleton className="h-32 rounded-lg" />
                     </div>
                 ) : (
                     <>
                         <Field label={t('mods.local.name')} error={nameInvalid ? t('mods.local.nameRequired') : undefined}>
-                            {(props) => (
-                                <Input {...props} value={effectiveName} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={install.isPending} />
-                            )}
+                            {(props) => <Input {...props} value={effectiveName} maxLength={120} onChange={(e) => setName(e.target.value)} disabled={install.isPending} />}
                         </Field>
 
                         <TargetPicker
@@ -157,34 +160,31 @@ export function TargetPicker({ value, resolved, choosing, onChoosingChange, onCh
     return (
         <div className="flex flex-col gap-2" data-testid="target-picker">
             <div className="flex items-center justify-between gap-3">
-                <span id="target-label" className="text-sm font-medium text-fg">
+                <span id="target-label" className="font-bold text-heading">
                     {t('mods.local.target')}
                 </span>
-                {busy ? <Spinner size="xs" className="text-fg-subtle" /> : null}
+                {busy ? <Spinner size="xs" className="text-muted" /> : null}
             </div>
             {!choosing ? (
-                <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-2/60 px-3 py-2.5">
-                    <FolderInput className="size-4 shrink-0 text-primary-ink" aria-hidden />
+                <Inset className="flex items-center gap-3 py-2 pr-2 pl-3.5">
                     <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-fg" data-testid="target-current">
+                        <p className="font-bold text-heading" data-testid="target-current">
                             {value === 'auto' ? t('mods.local.autoResolves', { target: targetLabel(t, resolved) }) : targetLabel(t, value)}
                         </p>
-                        <p className="truncate text-xs text-fg-muted">
+                        <p className="truncate text-sm text-muted">
                             {targetDescription(t, shown)}
-                            {targetPathHint(shown) ? <span className="ml-1.5 font-mono text-2xs text-fg-subtle">{targetPathHint(shown)}</span> : null}
+                            {targetPathHint(shown) ? <span className="ml-1.5 font-mono text-xs">{targetPathHint(shown)}</span> : null}
                         </p>
                     </div>
-                    <Button size="sm" onClick={() => onChoosingChange(true)} disabled={disabled}>
-                        {t('mods.local.change')}
-                    </Button>
-                </div>
+                    <BlockButton size="xs" title={t('mods.local.change')} onClick={() => onChoosingChange(true)} disabled={disabled} />
+                </Inset>
             ) : (
                 <RadioGroup.Root
                     value={value}
                     onValueChange={(v) => onChange(v as InstallTarget)}
                     aria-labelledby="target-label"
                     disabled={disabled}
-                    className="grid grid-cols-2 gap-1.5 max-[700px]:grid-cols-1"
+                    className="grid grid-cols-2 gap-2 max-[700px]:grid-cols-1"
                 >
                     {INSTALL_TARGETS.map((target) => {
                         const hint = target === 'auto' ? targetLabel(t, resolved) : targetPathHint(target);
@@ -193,23 +193,22 @@ export function TargetPicker({ value, resolved, choosing, onChoosingChange, onCh
                                 key={target}
                                 value={target}
                                 className={cn(
-                                    'flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
-                                    'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus',
-                                    'data-[state=checked]:border-primary data-[state=checked]:bg-primary/10',
-                                    'border-line bg-surface-2/50 hover:border-line-strong',
+                                    'umh-inset flex items-start gap-2.5 px-3 py-2 text-left transition-colors duration-150',
+                                    'hover:border-[color-mix(in_oklab,var(--c-edge),var(--c-muted)_25%)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-acc-text',
+                                    'data-[state=checked]:border-pri-hi data-[state=checked]:bg-pri data-[state=checked]:[&_span]:text-on-pri',
                                     target === 'auto' && 'col-span-full',
                                 )}
                             >
-                                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-line-strong" aria-hidden>
-                                    <RadioGroup.Indicator className="size-2 rounded-full bg-primary-ink" />
+                                <span className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-full border-3 border-edge bg-edge2" aria-hidden>
+                                    <RadioGroup.Indicator className="size-1.5 rounded-full bg-white" />
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="flex items-baseline gap-2">
-                                        <span className="text-sm font-medium text-fg">{targetLabel(t, target)}</span>
-                                        {target === 'auto' ? <span className="text-xs text-primary-ink">→ {hint}</span> : null}
+                                        <span className="font-bold text-heading">{targetLabel(t, target)}</span>
+                                        {target === 'auto' ? <span className="text-sm text-acc-text">→ {hint}</span> : null}
                                     </span>
-                                    <span className="block text-xs text-fg-muted">{targetDescription(t, target)}</span>
-                                    {target !== 'auto' && hint ? <span className="block truncate font-mono text-2xs text-fg-subtle">{hint}</span> : null}
+                                    <span className="block text-sm text-muted">{targetDescription(t, target)}</span>
+                                    {target !== 'auto' && hint ? <span className="block truncate font-mono text-xs text-muted">{hint}</span> : null}
                                 </span>
                             </RadioGroup.Item>
                         );
@@ -218,9 +217,7 @@ export function TargetPicker({ value, resolved, choosing, onChoosingChange, onCh
             )}
             {choosing ? (
                 <div className="flex justify-end">
-                    <Button size="sm" variant="ghost" onClick={() => onChoosingChange(false)}>
-                        {t('common.done')}
-                    </Button>
+                    <BlockButton size="xs" title={t('common.done')} onClick={() => onChoosingChange(false)} />
                 </div>
             ) : null}
         </div>
@@ -236,46 +233,44 @@ export function ArchiveContents({ preview }: { preview: LocalArchivePreview }) {
     const installable = totals.files - preview.skipped.length;
     return (
         <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-fg">{t('mods.local.contents')}</span>
-                <span className="text-xs text-fg-muted tabular">{t('mods.local.entries', { count: totals.files, size: formatBytes(totals.bytes, locale) })}</span>
+            <div className="flex items-baseline justify-between gap-3">
+                <span className="font-bold text-heading">{t('mods.local.contents')}</span>
+                <span className="text-sm text-muted tabular">{t('mods.local.entries', { count: totals.files, size: formatBytes(totals.bytes, locale) })}</span>
             </div>
-            <ul className="selectable max-h-56 overflow-y-auto rounded-lg border border-line bg-surface-0/60 py-1 font-mono text-xs" data-testid="archive-tree" aria-label={t('mods.local.contents')}>
-                {visible.map((row) => (
-                    <li
-                        key={row.path}
-                        className={cn('flex items-center gap-1.5 py-0.5 pr-3', row.skipped ? 'text-warning-ink' : row.isDirectory ? 'text-fg' : 'text-fg-muted')}
-                        style={{ paddingLeft: 12 + row.depth * 16 }}
-                        data-skipped={row.skipped ? 'true' : undefined}
-                    >
-                        {row.isDirectory ? <Folder className="size-3.5 shrink-0 text-fg-subtle" aria-hidden /> : <File className="size-3.5 shrink-0 text-fg-subtle" aria-hidden />}
-                        <PlainText text={row.name} className={cn('min-w-0 truncate', row.skipped && 'line-through decoration-warning/60')} />
-                        {row.skipped ? <Badge tone="warning">{t('mods.local.skippedBadge')}</Badge> : null}
-                        {!row.isDirectory ? <span className="ml-auto shrink-0 pl-3 text-fg-subtle tabular">{formatBytes(row.sizeBytes, locale)}</span> : null}
-                    </li>
-                ))}
-                {rows.length > MAX_ROWS ? <li className="px-3 py-1 text-fg-subtle">{t('mods.local.more', { count: rows.length - MAX_ROWS })}</li> : null}
-            </ul>
+            <Inset asChild>
+                <ul className="selectable max-h-56 overflow-y-auto py-1.5 font-mono text-[0.8125rem]" data-testid="archive-tree" aria-label={t('mods.local.contents')}>
+                    {visible.map((row) => (
+                        <li
+                            key={row.path}
+                            className={cn('flex items-center gap-1.5 py-0.5 pr-3.5', row.skipped ? 'text-warning-ink' : row.isDirectory ? 'font-bold text-heading' : 'text-muted')}
+                            style={{ paddingLeft: 14 + row.depth * 18 }}
+                            data-skipped={row.skipped ? 'true' : undefined}
+                        >
+                            <PlainText text={row.isDirectory ? `${row.name}/` : row.name} className={cn('min-w-0 truncate', row.skipped && 'line-through')} />
+                            {row.skipped ? <span className="shrink-0 font-sans text-xs font-bold">{t('mods.local.skippedBadge')}</span> : null}
+                            {!row.isDirectory ? <span className="ml-auto shrink-0 pl-3 tabular">{formatBytes(row.sizeBytes, locale)}</span> : null}
+                        </li>
+                    ))}
+                    {rows.length > MAX_ROWS ? <li className="px-3.5 py-1 font-sans text-muted">{t('mods.local.more', { count: rows.length - MAX_ROWS })}</li> : null}
+                </ul>
+            </Inset>
             {preview.skipped.length ? (
-                <div className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2" data-testid="skipped">
-                    <p className="flex items-center gap-2 text-sm font-medium text-warning-ink">
-                        <AlertTriangle className="size-4 shrink-0" aria-hidden />
-                        {t('mods.local.skipped', { count: preview.skipped.length })}
-                    </p>
-                    <ul className="mt-1 flex flex-col gap-0.5 text-xs">
+                <div className="flex flex-col gap-1" data-testid="skipped">
+                    <p className="font-bold text-warning-ink">{t('mods.local.skipped', { count: preview.skipped.length })}</p>
+                    <ul className="flex flex-col gap-0.5 text-sm">
                         {preview.skipped.slice(0, 50).map((s) => (
                             <li key={s.path} className="flex gap-2">
-                                <PlainText text={s.path} className="selectable min-w-0 truncate font-mono text-fg" />
-                                <span className="shrink-0 text-fg-muted">·</span>
-                                <PlainText text={s.reason} className="min-w-0 text-fg-muted" />
+                                <PlainText text={s.path} className="selectable min-w-0 truncate font-mono text-text" />
+                                <span className="shrink-0 text-muted">·</span>
+                                <PlainText text={s.reason} className="min-w-0 text-muted" />
                             </li>
                         ))}
-                        {preview.skipped.length > 50 ? <li className="text-fg-subtle">{t('mods.local.more', { count: preview.skipped.length - 50 })}</li> : null}
+                        {preview.skipped.length > 50 ? <li className="text-muted">{t('mods.local.more', { count: preview.skipped.length - 50 })}</li> : null}
                     </ul>
                 </div>
             ) : null}
             {installable <= 0 ? (
-                <p role="alert" className="text-sm font-medium text-danger-ink">
+                <p role="alert" className="font-bold text-danger-ink">
                     {t('mods.local.nothingToInstall')}
                 </p>
             ) : null}

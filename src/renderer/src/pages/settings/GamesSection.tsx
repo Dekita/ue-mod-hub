@@ -1,12 +1,8 @@
 import { useState } from 'react';
-import { AlertTriangle, Cog, Download, FolderOpen, MoreHorizontal, Plus, Search, SlidersHorizontal, Star, Trash2 } from 'lucide-react';
 import type { ManagedGame } from '@shared/types';
 import {
-    Badge,
-    Button,
-    Card,
-    CardBody,
-    CardHeader,
+    BlockButton,
+    Caret,
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -14,19 +10,24 @@ import {
     DropdownMenuTrigger,
     EmptyState,
     ErrorState,
-    IconButton,
+    Facts,
+    Panel,
+    Rule,
     Skeleton,
     confirm,
     toast,
 } from '@/components/ui';
+import type { FactPart } from '@/components/ui';
 import { DetectedGames } from '@/components/game/DetectedGames';
 import { GameArt } from '@/components/game/GameArt';
-import { gamePlatformLabel } from '@/components/game/labels';
+import { gamePlatformLabel, needsModloader } from '@/components/game/labels';
 import { useCommandMutation, useGames, useSetActiveGame, useSettings, useUiStore } from '@/data';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
+import type { TFunction } from '@/i18n';
 import { Ue4ssSettingsDialog } from './Ue4ssSettingsDialog';
 
+/** "Managed Games" panel: one row per game, Find Games / Add Game in the header. */
 export function GamesSection() {
     const t = useT();
     const games = useGames();
@@ -35,58 +36,67 @@ export function GamesSection() {
     const list = games.data ?? [];
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex items-end gap-3">
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-semibold">{t('settings.games.title')}</h2>
-                    <p className="mt-0.5 text-sm text-fg-muted">{t('settings.games.description')}</p>
-                </div>
-                <Button icon={Search} onClick={() => setShowDetect((v) => !v)} aria-expanded={showDetect} aria-controls="detected-games">
-                    {t('settings.games.detect')}
-                </Button>
-                <Button variant="primary" icon={Plus} onClick={() => pick.mutate()} loading={pick.isPending}>
-                    {t('settings.games.addFolder')}
-                </Button>
-            </div>
-
-            {showDetect ? (
-                <Card id="detected-games" className="animate-fade-in">
-                    <CardHeader title={t('settings.games.detected')} />
-                    <CardBody>
-                        <DetectedGames hideManaged />
-                    </CardBody>
-                </Card>
-            ) : null}
-
-            {games.isLoading ? (
-                <div className="flex flex-col gap-3">
-                    <Skeleton className="h-36 rounded-xl" />
-                    <Skeleton className="h-36 rounded-xl" />
-                </div>
-            ) : games.isError ? (
-                <ErrorState error={games.error} onRetry={() => void games.refetch()} />
-            ) : list.length === 0 ? (
-                <Card>
-                    <EmptyState
-                        icon={Plus}
-                        title={t('settings.games.empty')}
-                        description={t('settings.games.emptyHint')}
-                        action={
-                            <Button variant="primary" icon={Search} onClick={() => setShowDetect(true)}>
-                                {t('settings.games.detect')}
-                            </Button>
-                        }
+        <Panel asChild className="flex flex-col gap-3.5 px-5 py-[18px]">
+            <section aria-labelledby="managed-games-title">
+                <div className="flex flex-wrap items-center gap-3.5">
+                    <h2 id="managed-games-title" className="umh-h2 min-w-0 flex-1">
+                        {t('settings.games.title')}
+                    </h2>
+                    <BlockButton
+                        size="sm"
+                        title={showDetect ? t('settings.games.hideDetect') : t('settings.games.detect')}
+                        onClick={() => setShowDetect((v) => !v)}
+                        aria-expanded={showDetect}
+                        aria-controls="detected-games"
                     />
-                </Card>
-            ) : (
-                <ul className="flex flex-col gap-3">
-                    {list.map((game) => (
-                        <GameRow key={game.id} game={game} />
-                    ))}
-                </ul>
-            )}
-        </div>
+                    <BlockButton size="sm" variant="primary" title={t('settings.games.addFolder')} onClick={() => pick.mutate()} loading={pick.isPending} />
+                </div>
+                <p className="-mt-2 text-sm text-muted">{t('settings.games.description')}</p>
+
+                {showDetect ? (
+                    <div id="detected-games" className="flex animate-fade-in flex-col gap-2.5 border-t-3 border-edge pt-3.5">
+                        <h3 className="text-base font-extrabold text-heading">{t('settings.games.detected')}</h3>
+                        <DetectedGames hideManaged />
+                    </div>
+                ) : null}
+
+                {games.isLoading ? (
+                    <div className="flex flex-col gap-3.5">
+                        <Skeleton className="h-[60px]" />
+                        <Skeleton className="h-[60px]" />
+                    </div>
+                ) : games.isError ? (
+                    <ErrorState size="sm" error={games.error} onRetry={() => void games.refetch()} />
+                ) : list.length === 0 ? (
+                    <>
+                        <Rule />
+                        <EmptyState
+                            size="sm"
+                            title={t('settings.games.empty')}
+                            description={t('settings.games.emptyHint')}
+                            action={<BlockButton size="sm" variant="primary" title={t('settings.games.detect')} onClick={() => setShowDetect(true)} />}
+                        />
+                    </>
+                ) : (
+                    <ul className="flex flex-col gap-3.5">
+                        {list.map((game) => (
+                            <GameRow key={game.id} game={game} />
+                        ))}
+                    </ul>
+                )}
+            </section>
+        </Panel>
     );
+}
+
+function loaderFact(game: ManagedGame, t: TFunction): FactPart | null {
+    const { modloader } = game;
+    if (modloader.state === 'unsupported') return null;
+    if (modloader.state === 'installed') {
+        if (modloader.external) return t('settings.games.loaderExternal');
+        return modloader.installedVersion ? t('settings.games.loader', { version: modloader.installedVersion }) : t('settings.games.loaderInstalled');
+    }
+    return needsModloader(game) ? { em: t('settings.games.loaderNeeded') } : t('settings.games.loaderMissing');
 }
 
 function GameRow({ game }: { game: ManagedGame }) {
@@ -96,6 +106,15 @@ function GameRow({ game }: { game: ManagedGame }) {
     const setActive = useSetActiveGame();
     const reveal = useCommandMutation('app.reveal');
     const remove = useCommandMutation('games.remove', { successToast: t('settings.games.removed', { name: game.name }) });
+    const [configOpen, setConfigOpen] = useState(false);
+    const { modloader } = game;
+    const install = useCommandMutation('modloader.install', {
+        onSuccess: () =>
+            toast.info(t('settings.modloader.installStarted'), {
+                action: { label: t('activity.open'), onClick: () => useUiStore.getState().setActivityOpen(true) },
+            }),
+    });
+    const uninstall = useCommandMutation('modloader.uninstall', { successToast: t('settings.modloader.uninstalled') });
 
     const onRemove = async () => {
         const ok = await confirm({
@@ -107,92 +126,6 @@ function GameRow({ game }: { game: ManagedGame }) {
         if (ok) remove.mutate({ gameId: game.id });
     };
 
-    return (
-        <li>
-            <Card className={cn('overflow-hidden', isActive && 'border-primary/50')}>
-                <div className="flex gap-4 p-4">
-                    <div className="relative h-[74px] w-[132px] shrink-0 overflow-hidden rounded-lg border border-line">
-                        <GameArt gameKey={game.gameKey} name={game.name} muted={!game.valid} className="size-full" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-2">
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <h3 className="truncate text-base font-semibold">{game.name}</h3>
-                                    {isActive ? (
-                                        <Badge tone="primary" icon={Star}>
-                                            {t('common.active')}
-                                        </Badge>
-                                    ) : null}
-                                    {game.custom ? <Badge>{t('settings.games.custom')}</Badge> : null}
-                                </div>
-                                <p className="mt-0.5 text-xs text-fg-muted">
-                                    {gamePlatformLabel(game, t)} · {t('settings.games.mods', { count: game.installedModCount, enabled: game.enabledModCount })}
-                                </p>
-                            </div>
-                            {!isActive ? (
-                                <Button size="sm" onClick={() => setActive.mutate({ gameId: game.id })} loading={setActive.isPending}>
-                                    {t('settings.games.makeActive')}
-                                </Button>
-                            ) : null}
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <IconButton icon={MoreHorizontal} label={t('common.moreActions')} size="sm" />
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem icon={FolderOpen} disabled={!game.valid} onSelect={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })}>
-                                        {t('common.openFolder')}
-                                    </DropdownMenuItem>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem icon={Trash2} tone="danger" onSelect={() => void onRemove()}>
-                                        {t('settings.games.remove')}
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </div>
-                        <div className="mt-2 flex items-center gap-2 text-xs">
-                            <span className="shrink-0 text-fg-subtle">{t('settings.games.path')}</span>
-                            <span className={cn('selectable truncate font-mono text-2xs', game.valid ? 'text-fg-muted' : 'text-warning-ink line-through decoration-warning/50')} title={game.path}>
-                                {game.path}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                {!game.valid ? (
-                    <div role="alert" className="flex items-start gap-3 border-t border-warning/30 bg-warning/10 px-4 py-2.5">
-                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
-                        <div className="min-w-0 flex-1">
-                            <p className="text-sm font-medium text-warning-ink">{t('settings.games.invalidTitle')}</p>
-                            <p className="text-xs text-fg-muted">{t('settings.games.invalidBody')}</p>
-                        </div>
-                        <Button size="sm" variant="danger" icon={Trash2} onClick={() => void onRemove()} loading={remove.isPending}>
-                            {t('settings.games.remove')}
-                        </Button>
-                    </div>
-                ) : (
-                    <ModloaderRow game={game} />
-                )}
-            </Card>
-        </li>
-    );
-}
-
-function ModloaderRow({ game }: { game: ManagedGame }) {
-    const t = useT();
-    const [configOpen, setConfigOpen] = useState(false);
-    const { modloader } = game;
-    const install = useCommandMutation('modloader.install', {
-        onSuccess: () =>
-            toast.info(t('settings.modloader.installStarted'), {
-                action: { label: t('activity.open'), onClick: () => useUiStore.getState().setActivityOpen(true) },
-            }),
-    });
-    const uninstall = useCommandMutation('modloader.uninstall', { successToast: t('settings.modloader.uninstalled') });
-    const reveal = useCommandMutation('app.reveal');
-
-    if (modloader.state === 'unsupported') return null;
-    const installed = modloader.state === 'installed';
-
     const onUninstall = async () => {
         const ok = await confirm({
             title: t('settings.modloader.uninstallTitle', { name: game.name }),
@@ -203,37 +136,80 @@ function ModloaderRow({ game }: { game: ManagedGame }) {
         if (ok) uninstall.mutate({ gameId: game.id });
     };
 
+    const installed = modloader.state === 'installed';
+    const facts: FactPart[] = game.valid
+        ? [gamePlatformLabel(game, t), t('settings.games.mods', { count: game.installedModCount }), loaderFact(game, t)].filter((p): p is FactPart => p !== null)
+        : [gamePlatformLabel(game, t), { em: t('settings.games.invalidTitle') }];
+
     return (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-surface-0/40 px-4 py-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <Cog className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-                <span className="shrink-0 text-sm font-medium whitespace-nowrap">{t('settings.modloader.name')}</span>
-                <Badge tone={installed ? 'success' : modloader.required ? 'warning' : 'neutral'} dot>
-                    {t(`settings.modloader.states.${modloader.state}`)}
-                </Badge>
-                {installed && modloader.installedVersion ? <span className="text-xs text-fg-muted">{t('settings.modloader.version', { version: modloader.installedVersion })}</span> : null}
-                {modloader.channel && modloader.channel !== 'stable' ? <Badge>{t(`settings.modloader.channel.${modloader.channel}`)}</Badge> : null}
-                {modloader.external ? <span className="text-xs text-fg-muted">· {t('settings.modloader.external')}</span> : null}
-                {!installed ? <span className="truncate text-xs text-fg-muted">{modloader.required ? t('settings.modloader.requiredHint') : t('settings.modloader.optionalHint')}</span> : null}
+        <li className="flex items-center gap-3.5 border-t-3 border-edge pt-3.5">
+            <GameArt gameKey={game.gameKey} name={game.name} muted={!game.valid} className="h-[54px] w-[96px] shrink-0 rounded-[4px] border-2 border-edge" />
+            <div className="min-w-0 flex-1">
+                <h3 className="truncate text-[1.0625rem] font-extrabold text-heading">
+                    {game.name}
+                    {isActive ? <span className="text-sm font-bold text-acc-text"> · {t('settings.games.active')}</span> : null}
+                    {game.custom ? <span className="text-sm font-normal text-muted"> · {t('settings.games.custom')}</span> : null}
+                </h3>
+                <p
+                    className={cn('selectable truncate font-mono text-[0.8125rem]', game.valid ? 'text-muted' : 'text-warning-ink line-through')}
+                    title={game.path}
+                >
+                    {game.path}
+                </p>
+                <Facts parts={facts} className="text-sm" />
+                {!game.valid ? (
+                    <p role="alert" className="sr-only">
+                        {t('settings.games.invalidBody')}
+                    </p>
+                ) : null}
             </div>
-            <div className="flex items-center gap-1.5">
-                {installed ? (
-                    <>
-                        <Button size="sm" icon={SlidersHorizontal} onClick={() => setConfigOpen(true)}>
-                            {t('settings.modloader.configure')}
-                        </Button>
-                        <IconButton icon={FolderOpen} size="sm" label={t('common.openFolder')} onClick={() => reveal.mutate({ target: { kind: 'ue4ss', gameId: game.id } })} />
-                        <Button size="sm" variant="ghost" onClick={() => void onUninstall()} loading={uninstall.isPending} disabled={modloader.external}>
-                            {t('settings.modloader.uninstall')}
-                        </Button>
-                    </>
-                ) : (
-                    <Button size="sm" variant={modloader.required ? 'primary' : 'secondary'} icon={Download} onClick={() => install.mutate({ gameId: game.id })} loading={install.isPending}>
-                        {t('settings.modloader.install')}
-                    </Button>
-                )}
+            <div className="flex shrink-0 items-center gap-2.5">
+                {!game.valid ? (
+                    <BlockButton size="sm" variant="danger" title={t('settings.games.remove')} onClick={() => void onRemove()} loading={remove.isPending} />
+                ) : modloader.state === 'notInstalled' ? (
+                    <BlockButton
+                        size="sm"
+                        variant={modloader.required ? 'primary' : 'default'}
+                        title={t('settings.modloader.install')}
+                        onClick={() => install.mutate({ gameId: game.id })}
+                        loading={install.isPending}
+                    />
+                ) : null}
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <BlockButton size="sm" className="umh-blk-row" title={t('settings.games.manage')} aria-label={`${t('settings.games.manage')} ${game.name}`}>
+                            <Caret />
+                        </BlockButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        {!isActive ? (
+                            <DropdownMenuItem disabled={setActive.isPending} onSelect={() => setActive.mutate({ gameId: game.id })}>
+                                {t('settings.games.makeActive')}
+                            </DropdownMenuItem>
+                        ) : null}
+                        <DropdownMenuItem disabled={!game.valid} onSelect={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })}>
+                            {t('common.openFolder')}
+                        </DropdownMenuItem>
+                        {installed && game.valid ? (
+                            <>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem onSelect={() => setConfigOpen(true)}>{t('settings.modloader.configure')}</DropdownMenuItem>
+                                <DropdownMenuItem onSelect={() => reveal.mutate({ target: { kind: 'ue4ss', gameId: game.id } })}>
+                                    {t('settings.modloader.openFolder')}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem disabled={modloader.external || uninstall.isPending} onSelect={() => void onUninstall()}>
+                                    {t('settings.modloader.uninstallFull')}
+                                </DropdownMenuItem>
+                            </>
+                        ) : null}
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem tone="danger" onSelect={() => void onRemove()}>
+                            {t('settings.games.remove')}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
             {configOpen ? <Ue4ssSettingsDialog game={game} open={configOpen} onOpenChange={setConfigOpen} /> : null}
-        </div>
+        </li>
     );
 }

@@ -1,24 +1,18 @@
-import { useMemo, useState } from 'react';
-import { BookOpen, ChevronDown, Code2, Heart, Info, MessageCircle, ScrollText, Search, Shield, Users } from 'lucide-react';
+import { useId, useMemo, useState } from 'react';
+import { Search } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, CardBody, Input, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
-import type { IconComponent } from '@/components/ui';
+import { BlockButton, Button, Caret, Facts, FrameBox, Heading, Input, Panel, Rule, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
 import { SafeMarkdown, openExternal } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
-import { Page, PageHeader } from '@/components/shell/Page';
-import { useAppInfo, useCommandQuery, useGameCatalog } from '@/data';
+import { Page } from '@/components/shell/Page';
+import { useAppInfo, useCommandMutation, useCommandQuery, useGameCatalog, useUpdaterState } from '@/data';
 import { cn } from '@/lib/cn';
+import { formatPercent } from '@/lib/format';
 import { getChangelog, getDocument } from '@/content';
 import { useI18n } from '@/i18n';
 
-const TABS = [
-    { id: 'about', icon: Info },
-    { id: 'faq', icon: BookOpen },
-    { id: 'changelog', icon: ScrollText },
-    { id: 'privacy', icon: Shield },
-    { id: 'terms', icon: ScrollText },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+const TABS = ['about', 'faq', 'changelog', 'privacy', 'terms'] as const;
+type TabId = (typeof TABS)[number];
 
 export const LINKS = {
     discord: 'https://discord.gg/WyTdramBkm',
@@ -27,25 +21,34 @@ export const LINKS = {
     website: 'https://dekitarpg.com',
 } as const;
 
+/**
+ * Comfortable long-form styles on top of prose-umh (unlayered, hence the `!`): ruled version
+ * headings for the changelog, a title-sized first heading for the policies, airy lists.
+ */
+const DOC_PROSE = cn(
+    'max-w-[88ch]',
+    '[&_h3]:mt-9! [&_h3]:mb-3! [&_h3]:border-t-3 [&_h3]:border-edge [&_h3]:pt-7 [&_h3]:text-[1.5rem]! [&_h3:first-child]:mt-0! [&_h3:first-child]:border-t-0 [&_h3:first-child]:pt-0',
+    '[&_h4]:mt-8! [&_h4]:text-xl! [&_h4:first-child]:mt-0! [&_h4:first-child]:mb-3! [&_h4:first-child]:text-[2rem]! [&_h4:first-child]:font-black!',
+    '[&_li]:my-2! [&_li]:pl-1 [&_ul]:pl-6!',
+);
+
 export function AboutPage() {
     const { t, locale } = useI18n();
     const navigate = useNavigate();
     const params = useParams();
-    const tab: TabId = TABS.some((x) => x.id === params.tab) ? (params.tab as TabId) : 'about';
+    const tab: TabId = (TABS as readonly string[]).includes(params.tab ?? '') ? (params.tab as TabId) : 'about';
     const changelog = useMemo(() => getChangelog(), []);
 
     return (
         <Page>
-            <Tabs value={tab} onValueChange={(v) => navigate(`/about/${v}`, { replace: true })}>
-                <PageHeader title={t('about.title')} description={t('about.description')}>
-                    <TabsList>
-                        {TABS.map(({ id, icon }) => (
-                            <TabsTrigger key={id} value={id} icon={icon}>
-                                {t(`about.tabs.${id}`)}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </PageHeader>
+            <Tabs value={tab} onValueChange={(v) => navigate(`/about/${v}`, { replace: true })} className="gap-5">
+                <TabsList aria-label={t('about.tabsLabel')}>
+                    {TABS.map((id) => (
+                        <TabsTrigger key={id} value={id}>
+                            {t(`about.tabs.${id}`)}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
                 <TabsContent value="about">
                     <AboutTab />
                 </TabsContent>
@@ -53,110 +56,138 @@ export function AboutPage() {
                     <FaqTab />
                 </TabsContent>
                 <TabsContent value="changelog">
-                    <Card>
-                        <CardBody className="pt-4">
-                            <SafeMarkdown source={changelog} />
-                        </CardBody>
-                    </Card>
+                    <Panel className="px-6 py-7 sm:px-10">
+                        <SafeMarkdown source={changelog} className={DOC_PROSE} />
+                    </Panel>
                 </TabsContent>
                 <TabsContent value="privacy">
-                    <Card>
-                        <CardBody className="pt-4">
-                            <SafeMarkdown source={getDocument('privacy', locale)} />
-                        </CardBody>
-                    </Card>
+                    <Panel className="px-6 py-7 sm:px-10">
+                        <SafeMarkdown source={getDocument('privacy', locale)} className={DOC_PROSE} />
+                    </Panel>
                 </TabsContent>
                 <TabsContent value="terms">
-                    <Card>
-                        <CardBody className="pt-4">
-                            <SafeMarkdown source={getDocument('terms', locale)} />
-                        </CardBody>
-                    </Card>
+                    <Panel className="px-6 py-7 sm:px-10">
+                        <SafeMarkdown source={getDocument('terms', locale)} className={DOC_PROSE} />
+                    </Panel>
                 </TabsContent>
             </Tabs>
         </Page>
     );
 }
 
-function LinkButton({ href, icon, children, primary }: { href: string; icon: IconComponent; children: string; primary?: boolean }) {
-    const { t } = useI18n();
-    return (
-        <Button variant={primary ? 'primary' : 'secondary'} icon={icon} onClick={() => void openExternal(href)} title={`${t('common.opensInBrowser')}: ${href}`}>
-            {children}
-        </Button>
-    );
-}
-
 function AboutTab() {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const info = useAppInfo().data;
     const users = useCommandQuery('app.userCount').data;
-    const catalog = (useGameCatalog().data ?? []).filter((g) => !g.hidden && !g.custom);
-    return (
-        <div className="flex flex-col gap-4">
-            <Card className="overflow-hidden">
-                <div className="flex gap-5 p-5">
-                    <img src="logo.webp" alt="" className="size-20 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-3">
-                            <h2 className="text-2xl font-semibold tracking-tight">{t('app.name')}</h2>
-                            {info ? <span className="text-sm text-fg-muted tabular">{t('app.version', { version: info.version })}</span> : null}
-                        </div>
-                        <p className="mt-0.5 text-xs text-fg-subtle">{t('about.madeBy', { developer: t('app.developer') })}</p>
-                        <p className="mt-3 text-sm leading-relaxed text-fg-muted">{t('about.intro')}</p>
-                        {typeof users === 'number' ? (
-                            <p className="mt-3 flex items-center gap-2 text-sm">
-                                <Users className="size-4 text-primary-ink" aria-hidden />
-                                {t('about.users', { count: users })}
-                            </p>
-                        ) : null}
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            <LinkButton href={LINKS.discord} icon={MessageCircle} primary>
-                                {t('about.links.discord')}
-                            </LinkButton>
-                            <LinkButton href={LINKS.github} icon={Code2}>
-                                {t('about.links.github')}
-                            </LinkButton>
-                            <LinkButton href={LINKS.patreon} icon={Heart}>
-                                {t('about.links.patreon')}
-                            </LinkButton>
-                        </div>
-                    </div>
-                </div>
-            </Card>
+    const catalog = (useGameCatalog().data ?? []).filter((g) => !g.hidden && !g.custom).sort((a, b) => a.name.localeCompare(b.name));
+    const updater = useUpdaterState().data;
+    const check = useCommandMutation('updater.check');
 
-            <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
-                <Card>
-                    <CardBody className="pt-4">
-                        <h3 className="mb-3 text-base font-semibold">{t('about.features')}</h3>
-                        <ul className="flex flex-col gap-2 text-sm">
-                            {(['feature1', 'feature2', 'feature3', 'feature4', 'feature5'] as const).map((key) => (
-                                <li key={key} className="flex gap-2.5">
-                                    <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-primary-ink" aria-hidden />
-                                    {t(`about.${key}`)}
-                                </li>
-                            ))}
-                        </ul>
-                    </CardBody>
-                </Card>
-                <Card>
-                    <CardBody className="pt-4">
-                        <h3 className="mb-3 text-base font-semibold">{t('about.supportedGames')}</h3>
-                        <ul className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2">
-                            {catalog.map((g) => (
-                                <li key={g.key} className="overflow-hidden rounded-md border border-line bg-surface-2">
-                                    <GameArt gameKey={g.key} name={g.name} className="aspect-video w-full" />
-                                    <div className="truncate px-2 py-1 text-2xs font-medium" title={g.name}>
-                                        {g.name}
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    </CardBody>
-                </Card>
+    const phase = updater?.phase;
+    const updateLine = !updater
+        ? null
+        : phase === 'checking'
+          ? t('updater.checking')
+          : phase === 'upToDate'
+            ? t('updater.upToDate')
+            : phase === 'available'
+              ? t('updater.available', { version: updater.availableVersion ?? '' })
+              : phase === 'downloading'
+                ? t('updater.downloading', { percent: formatPercent(updater.progress ?? 0, locale) })
+                : phase === 'ready'
+                  ? t('updater.ready', { version: updater.availableVersion ?? '' })
+                  : phase === 'error'
+                    ? t('updater.error', { error: updater.error ?? t('common.unknown') })
+                    : phase === 'disabled'
+                      ? t('updater.disabled')
+                      : t('updater.idle');
+
+    return (
+        <Panel className="flex flex-col gap-6 px-6 py-7 sm:px-9">
+            <div className="flex items-start gap-5">
+                <img src="logo.webp" alt="" className="hidden size-[84px] shrink-0 sm:block" draggable={false} />
+                <div className="min-w-0 flex-1">
+                    <Heading>{t('app.name')}</Heading>
+                    <Facts
+                        className="mt-1.5"
+                        parts={[
+                            info ? { em: t('app.version', { version: info.version }) } : null,
+                            t('about.madeBy', { developer: t('app.developer') }),
+                            typeof users === 'number' ? t('about.users', { count: users }) : null,
+                        ]}
+                    />
+                    <p className="mt-4 text-lg font-bold text-heading">{t('about.tldr')}</p>
+                    <p className="mt-2 max-w-[78ch] leading-relaxed text-text">{t('about.intro')}</p>
+                    <p className="mt-2 max-w-[78ch] leading-relaxed text-text">
+                        {t('about.feedback')}{' '}
+                        <Button variant="link" onClick={() => void openExternal(LINKS.github)} title={`${t('common.opensInBrowser')}: ${LINKS.github}`}>
+                            {t('about.links.github')}
+                        </Button>
+                    </p>
+                </div>
             </div>
-            <p className="text-xs text-fg-subtle">{t('about.notice')}</p>
-        </div>
+
+            <div className="grid gap-[22px] sm:grid-cols-2">
+                <BlockButton
+                    variant="accent"
+                    title={t('about.discordTitle')}
+                    subtitle={t('about.discordSub')}
+                    onClick={() => void openExternal(LINKS.discord)}
+                    aria-description={`${t('common.opensInBrowser')}: ${LINKS.discord}`}
+                />
+                <BlockButton
+                    title={t('about.patreonTitle')}
+                    subtitle={t('about.patreonSub')}
+                    onClick={() => void openExternal(LINKS.patreon)}
+                    aria-description={`${t('common.opensInBrowser')}: ${LINKS.patreon}`}
+                />
+            </div>
+
+            <Rule />
+
+            <section aria-labelledby="about-games" className="flex flex-col gap-4">
+                <Heading level={2} id="about-games">
+                    {t('about.supportedGames')}
+                </Heading>
+                <ul className="flex flex-wrap gap-x-[22px] gap-y-4">
+                    {catalog.map((g) => (
+                        <li key={g.key} className="flex w-[148px] flex-col gap-2">
+                            <FrameBox className="aspect-video w-full">
+                                <GameArt gameKey={g.key} name={g.name} className="size-full" />
+                            </FrameBox>
+                            <span className="line-clamp-2 text-sm leading-snug font-bold text-heading">
+                                {g.name}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+                <p className="text-sm text-muted">{t('about.moreSoon')}</p>
+            </section>
+
+            <Rule />
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div className="min-w-0 flex-1">
+                    <div className="text-lg font-extrabold text-heading">{info ? t('about.running', { version: info.version }) : t('common.loading')}</div>
+                    {updateLine ? (
+                        <p className="text-sm text-muted" role="status">
+                            {updateLine}
+                        </p>
+                    ) : null}
+                </div>
+                <BlockButton
+                    size="sm"
+                    title={t('about.checkTitle')}
+                    subtitle={t('about.checkSub')}
+                    className="min-w-[220px]"
+                    loading={check.isPending || phase === 'checking'}
+                    disabled={phase === 'disabled' || phase === 'downloading'}
+                    onClick={() => check.mutate()}
+                />
+            </div>
+
+            <p className="text-xs text-muted">{t('about.notice')}</p>
+        </Panel>
     );
 }
 
@@ -164,34 +195,54 @@ const FAQ_IDS = ['what', 'setup', 'gamePath', 'apiKey', 'install', 'servers', 'l
 
 function FaqTab() {
     const { t } = useI18n();
+    const base = useId();
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState<string | null>(FAQ_IDS[0]);
     const q = query.trim().toLowerCase();
     const items = FAQ_IDS.map((id) => ({ id, q: t(`faq.${id}.q`), a: t(`faq.${id}.a`) })).filter((item) => !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q));
     return (
-        <div className="flex flex-col gap-3">
-            <Input icon={Search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('common.search')} aria-label={t('common.search')} containerClassName="max-w-sm" />
-            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface-1">
+        <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                <div className="min-w-0 flex-1">
+                    <Heading level={2}>{t('about.faqHead')}</Heading>
+                    <p className="mt-0.5 text-muted">{t('about.faqDesc')}</p>
+                </div>
+                <Input
+                    icon={Search}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t('common.search')}
+                    aria-label={t('common.search')}
+                    containerClassName="w-72 max-w-full"
+                />
+            </div>
+            {items.length === 0 ? <p className="umh-inset px-5 py-6 text-center text-muted">{t('about.faqNone')}</p> : null}
+            <div className="flex flex-col gap-3">
                 {items.map((item) => {
                     const expanded = open === item.id || !!q;
+                    const panelId = `${base}-${item.id}`;
                     return (
                         <div key={item.id}>
                             <h3>
                                 <button
                                     type="button"
                                     aria-expanded={expanded}
-                                    aria-controls={`faq-${item.id}`}
+                                    aria-controls={panelId}
                                     onClick={() => setOpen(open === item.id ? null : item.id)}
-                                    className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-medium hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+                                    className={cn(
+                                        'flex w-full items-center gap-4 border-3 border-edge px-5 py-3.5 text-left text-[1.0625rem] font-extrabold transition-[background-color,filter] duration-150',
+                                        'shadow-[inset_0_1px_0_rgb(255_255_255/var(--hi-a))] hover:brightness-110 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-acc-text',
+                                        expanded ? 'rounded-t-lg bg-pri text-on-pri' : 'rounded-lg bg-card text-heading',
+                                    )}
                                 >
                                     <span className="flex-1">{item.q}</span>
-                                    <ChevronDown className={cn('size-4 shrink-0 text-fg-subtle transition-transform', expanded && 'rotate-180')} aria-hidden />
+                                    <Caret open={expanded} className="opacity-80" />
                                 </button>
                             </h3>
                             {expanded ? (
-                                <p id={`faq-${item.id}`} className="selectable px-4 pb-4 text-sm leading-relaxed text-fg-muted">
-                                    {item.a}
-                                </p>
+                                <div id={panelId} className="rounded-b-lg border-3 border-t-0 border-edge bg-panel px-5 py-4">
+                                    <p className="selectable max-w-[80ch] leading-relaxed text-text">{item.a}</p>
+                                </div>
                             ) : null}
                         </div>
                     );

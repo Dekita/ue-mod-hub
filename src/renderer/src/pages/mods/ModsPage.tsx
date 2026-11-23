@@ -1,35 +1,51 @@
-import { useCallback, useRef, useState } from 'react';
-import type { DragEvent, ReactNode } from 'react';
-import { AlertTriangle, Compass, Download, FileUp, Gamepad2, HardDrive, ListChecks, Package, Plus, Settings2 } from 'lucide-react';
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { ManagedGame } from '@shared/types';
-import { Button, EmptyState, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@/components/ui';
-import { GameArt } from '@/components/game/GameArt';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { DragEvent } from 'react';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import type { ManagedGame, NexusFeed } from '@shared/types';
+import { BlockButton, EmptyState, Input, Panel, SegTabs, Skeleton, toast } from '@/components/ui';
 import { needsModloader } from '@/components/game/labels';
 import { isArchiveName } from '@/components/mods/archive-tree';
+import { BlockNav } from '@/components/mods/BlockNav';
 import { useInstallContext } from '@/components/mods/install-context';
 import { LocalInstallDialog } from '@/components/mods/LocalInstallDialog';
 import { ModDetailsDialog } from '@/components/mods/ModDetailsDialog';
-import { needsLoader } from './installed-logic';
-import { Page, PageHeader } from '@/components/shell/Page';
+import { parseModReference } from '@/components/mods/nexus';
+import { Page } from '@/components/shell/Page';
 import { skipToken, useActiveGame, useCommandMutation, useCommandQuery } from '@/data';
 import { useI18n } from '@/i18n';
-import { BrowseView } from './BrowseView';
+import { BrowseFeed, BrowseSearch, useDebounced } from './BrowseView';
 import { CacheView } from './CacheView';
 import { InstalledView } from './InstalledView';
 import { ListsView } from './ListsView';
+import { needsLoader } from './installed-logic';
 
 const TABS = ['installed', 'browse', 'lists', 'cache'] as const;
 type TabId = (typeof TABS)[number];
-
 const isTab = (value: string): value is TabId => (TABS as readonly string[]).includes(value);
+
+const FEEDS: readonly NexusFeed[] = ['trending', 'latestAdded', 'latestUpdated', 'tracked'];
+const isFeed = (value: string | null): value is NexusFeed => FEEDS.includes(value as NexusFeed);
+
+/** Cells of the one segmented strip, in the original app's order. */
+type Cell = 'installed' | 'cache' | 'latestAdded' | 'trending' | 'latestUpdated' | 'tracked' | 'lists';
+const CELL_PATHS: Record<Cell, string> = {
+    installed: '/mods/installed',
+    cache: '/mods/cache',
+    latestAdded: '/mods/browse?feed=latestAdded',
+    trending: '/mods/browse?feed=trending',
+    latestUpdated: '/mods/browse?feed=latestUpdated',
+    tracked: '/mods/browse?feed=tracked',
+    lists: '/mods/lists',
+};
 
 /**
  * Mods area for the active game. Routes:
- *   /mods                → Installed (or Browse when nothing is installed yet)
- *   /mods/<tab>          → installed | browse | lists | cache
- *   /mods/nexus/<modId>  → deep link to a mod's details (opens over Browse)
- *   ?mod=<modId>         → details dialog over the current tab (keeps the tab's scroll position)
+ *   /mods                     → Installed (or Trending when nothing is installed yet)
+ *   /mods/<tab>               → installed | browse | lists | cache
+ *   /mods/browse?feed=<feed>  → trending | latestAdded | latestUpdated | tracked
+ *   ?q=<text>                 → Nexus search results replace the grid
+ *   /mods/nexus/<modId>       → deep link to a mod's details (opens over Browse)
+ *   ?mod=<modId>              → details dialog over the current view (keeps its scroll position)
  */
 export function ModsPage() {
     const { t } = useI18n();
@@ -43,23 +59,16 @@ export function ModsPage() {
     if (!game) {
         return (
             <Page>
-                <PageHeader title={t('pages.mods.title')} description={t('pages.mods.description')} />
                 {isLoading ? (
-                    <Skeleton className="h-64 rounded-xl" />
+                    <Skeleton className="h-64 rounded-[10px]" />
                 ) : (
-                    <EmptyState
-                        icon={Gamepad2}
-                        title={t('pages.noGame')}
-                        description={t('pages.noGameHint')}
-                        action={
-                            <Button asChild variant="primary">
-                                <Link to="/settings/games">
-                                    <Plus className="size-4" aria-hidden />
-                                    {t('pages.addGame')}
-                                </Link>
-                            </Button>
-                        }
-                    />
+                    <Panel>
+                        <EmptyState
+                            title={t('pages.noGame')}
+                            description={t('pages.noGameHint')}
+                            action={<BlockNav to="/settings/games" variant="primary" size="sm" className="min-w-[220px]" title={t('pages.addGame')} subtitle={t('mods.page.addGameSub')} />}
+                        />
+                    </Panel>
                 )}
             </Page>
         );
@@ -77,6 +86,23 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
     const pick = useCommandMutation('mods.pickLocalArchive', { onSuccess: (path) => (path ? setArchivePath(path) : undefined) });
     const dropDepth = useRef(0);
     const [dragging, setDragging] = useState(false);
+
+    // Nexus search: the field writes ?q= (debounced, or at once on Find) so Back restores it.
+    const [input, setInput] = useState(() => params.get('q') ?? '');
+    const debounced = useDebounced(input.trim(), 350);
+    useEffect(() => {
+        setParams(
+            (prev) => {
+                if ((prev.get('q') ?? '') === debounced) return prev;
+                const next = new URLSearchParams(prev);
+                if (debounced) next.set('q', debounced);
+                else next.delete('q');
+                return next;
+            },
+            { replace: true },
+        );
+    }, [debounced, setParams]);
+    const query = input.trim() ? (params.get('q') ?? '') : '';
 
     const modParam = Number(params.get('mod'));
     const detailsId = Number.isInteger(modParam) && modParam > 0 ? modParam : null;
@@ -102,20 +128,13 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
     if (!game.valid) {
         return (
             <Page>
-                <Header game={game} />
-                <EmptyState
-                    icon={AlertTriangle}
-                    title={t('mods.invalidGame.title', { game: game.name })}
-                    description={t('mods.invalidGame.body')}
-                    action={
-                        <Button asChild variant="primary">
-                            <Link to="/settings/games">
-                                <Settings2 className="size-4" aria-hidden />
-                                {t('mods.invalidGame.action')}
-                            </Link>
-                        </Button>
-                    }
-                />
+                <Panel>
+                    <EmptyState
+                        title={t('mods.invalidGame.title', { game: game.name })}
+                        description={t('mods.invalidGame.body')}
+                        action={<BlockNav to="/settings/games" variant="primary" size="sm" className="min-w-[220px]" title={t('mods.invalidGame.action')} subtitle={t('mods.invalidGame.actionSub')} />}
+                    />
+                </Panel>
             </Page>
         );
     }
@@ -125,7 +144,27 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
     else if (splat === '' && mods.isSuccess) return <Navigate to={`/mods/${mods.data.length || !game.nexusSlug ? 'installed' : 'browse'}${params.size ? `?${params}` : ''}`} replace />;
     else tab = 'installed';
 
+    const feedParam = params.get('feed');
+    const feed: NexusFeed = isFeed(feedParam) ? feedParam : 'trending';
+    const searching = Boolean(game.nexusSlug) && query.length > 0;
+    const activeCell: Cell | '' = searching ? '' : tab === 'browse' ? feed : tab;
+    const modRef = game.nexusSlug ? parseModReference(input, game.nexusSlug) : null;
+
     const installFromFile = () => pick.mutate();
+    const goTo = (cell: Cell) => {
+        setInput('');
+        navigate(CELL_PATHS[cell]);
+    };
+    const find = () => {
+        if (modRef) return openDetails(modRef);
+        const text = input.trim();
+        if (!text) return;
+        setParams((prev) => {
+            const next = new URLSearchParams(prev);
+            next.set('q', text);
+            return next;
+        });
+    };
 
     const isFileDrag = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
     const onDragEnter = (e: DragEvent) => {
@@ -164,84 +203,108 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
     };
 
     const installedCount = mods.data?.length ?? 0;
-    const enabledCount = mods.data?.filter((m) => m.enabled).length ?? 0;
     const affected = (mods.data ?? []).filter(needsLoader).length;
+    const cells: { value: Cell; label: string }[] = [
+        { value: 'installed', label: mods.data ? `${t('mods.tabs.installed')} · ${installedCount}` : t('mods.tabs.installed') },
+        { value: 'cache', label: t('mods.tabs.cache') },
+        ...(game.nexusSlug
+            ? ([
+                  { value: 'latestAdded', label: t('mods.tabs.latest') },
+                  { value: 'trending', label: t('mods.tabs.trending') },
+                  { value: 'latestUpdated', label: t('mods.tabs.updated') },
+                  { value: 'tracked', label: t('mods.tabs.tracked') },
+              ] as const)
+            : []),
+        { value: 'lists', label: t('mods.tabs.lists') },
+    ];
 
     return (
         <div className="relative min-h-full" onDragEnter={onDragEnter} onDragLeave={onDragLeave} onDragOver={onDragOver} onDrop={onDrop}>
-            <Page width="wide">
-                <Tabs value={tab} onValueChange={(v) => navigate(`/mods/${v}`)}>
-                    <Header
-                        game={game}
-                        installed={mods.data ? { count: installedCount, enabled: enabledCount } : null}
-                        actions={
-                            <Button icon={FileUp} onClick={installFromFile} loading={pick.isPending}>
-                                {t('mods.installFromFile')}
-                            </Button>
-                        }
-                    >
-                        <TabsList>
-                            <TabsTrigger value="installed" icon={Package} adornment={mods.data ? <span className="text-xs text-fg-subtle tabular">{installedCount}</span> : null}>
-                                {t('mods.tabs.installed')}
-                            </TabsTrigger>
-                            <TabsTrigger value="browse" icon={Compass}>
-                                {t('mods.tabs.browse')}
-                            </TabsTrigger>
-                            <TabsTrigger value="lists" icon={ListChecks}>
-                                {t('mods.tabs.lists')}
-                            </TabsTrigger>
-                            <TabsTrigger value="cache" icon={HardDrive}>
-                                {t('mods.tabs.cache')}
-                            </TabsTrigger>
-                        </TabsList>
-                    </Header>
+            <Page className="gap-3.5 pt-[22px]">
+                <p className="text-right text-sm text-muted">
+                    {game.nexusSlug ? (
+                        <>
+                            {t('mods.page.powered')} <span className="font-bold text-acc-text">{t('app.nexus')}</span>
+                        </>
+                    ) : (
+                        t('mods.browse.noNexus', { game: game.name })
+                    )}
+                </p>
+                <div className="flex items-center gap-3.5">
+                    <BlockButton
+                        variant="primary"
+                        size="sm"
+                        className="w-[250px] shrink-0 max-[1100px]:w-[200px]"
+                        title={t('mods.page.addFromZip')}
+                        loading={pick.isPending}
+                        onClick={installFromFile}
+                    />
+                    {game.nexusSlug ? (
+                        <>
+                            <Input
+                                value={input}
+                                onChange={(e) => setInput(e.target.value.slice(0, 100))}
+                                placeholder={t('mods.browse.searchPlaceholder')}
+                                aria-label={t('mods.browse.searchLabel')}
+                                containerClassName="flex-1"
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') find();
+                                    if (e.key === 'Escape' && input) {
+                                        e.stopPropagation();
+                                        setInput('');
+                                    }
+                                }}
+                            />
+                            <BlockButton variant="primary" size="sm" className="w-24 shrink-0" title={t('mods.page.find')} disabled={!input.trim()} onClick={find} />
+                        </>
+                    ) : (
+                        <p className="min-w-0 flex-1 text-muted">{t('mods.browse.noNexusHint')}</p>
+                    )}
+                </div>
+                <SegTabs<Cell | ''> aria-label={t('mods.page.viewsLabel')} value={activeCell} onValueChange={(v) => (v ? goTo(v) : undefined)} items={cells} />
 
-                    {needsModloader(game) && (tab === 'installed' || tab === 'browse') ? (
-                        <div role="status" className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5">
-                            <AlertTriangle className="size-4 shrink-0 text-warning-ink" aria-hidden />
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm font-medium text-warning-ink">{t('mods.loader.title')}</p>
-                                <p className="text-xs text-fg-muted">
-                                    {t('mods.loader.body', { game: game.name })} {affected ? t('mods.loader.affected', { count: affected }) : null}
-                                </p>
-                            </div>
-                            <Button asChild size="sm" variant="primary">
-                                <Link to="/settings/games">
-                                    <Download className="size-3.5" aria-hidden />
-                                    {t('mods.loader.action')}
-                                </Link>
-                            </Button>
-                        </div>
-                    ) : null}
+                {modRef ? (
+                    <Panel className="flex flex-wrap items-center gap-4 py-3 pr-3 pl-5">
+                        <p className="min-w-0 flex-1">
+                            <span className="font-extrabold text-heading">{t('mods.browse.openById', { id: modRef })}</span>
+                            <span className="text-muted"> · {t('mods.browse.openByIdHint')}</span>
+                        </p>
+                        <BlockButton size="xs" variant="primary" title={t('mods.browse.openByIdAction')} onClick={() => openDetails(modRef)} />
+                    </Panel>
+                ) : null}
 
-                    <TabsContent value="installed">
-                        <InstalledView
-                            game={game}
-                            ctx={ctx}
-                            onOpenDetails={openDetails}
-                            onInstallFile={installFromFile}
-                            onBrowse={() => navigate('/mods/browse')}
-                            picking={pick.isPending}
-                        />
-                    </TabsContent>
-                    <TabsContent value="browse">
-                        <BrowseView ctx={ctx} onOpenDetails={openDetails} onInstallFile={installFromFile} />
-                    </TabsContent>
-                    <TabsContent value="lists">
+                {needsModloader(game) && (tab === 'installed' || tab === 'browse') && !searching ? (
+                    <Panel role="status" className="flex flex-wrap items-center gap-4 py-3 pr-3 pl-5">
+                        <p className="min-w-0 flex-1">
+                            <span className="font-extrabold text-warning-ink">{t('mods.loader.title')}</span>{' '}
+                            <span className="text-muted">
+                                {t('mods.loader.body', { game: game.name })} {affected ? t('mods.loader.affected', { count: affected }) : null}
+                            </span>
+                        </p>
+                        <BlockNav to="/settings/games" size="sm" variant="primary" title={t('mods.loader.action')} subtitle={t('mods.loader.actionSub')} />
+                    </Panel>
+                ) : null}
+
+                <div className="mt-2">
+                    {searching ? (
+                        <BrowseSearch key={query} ctx={ctx} query={query} onOpen={openDetails} />
+                    ) : tab === 'installed' ? (
+                        <InstalledView game={game} ctx={ctx} onOpenDetails={openDetails} onInstallFile={installFromFile} onBrowse={() => goTo('trending')} picking={pick.isPending} />
+                    ) : tab === 'browse' ? (
+                        <BrowseFeed key={feed} ctx={ctx} feed={feed} onOpen={openDetails} onInstallFile={installFromFile} />
+                    ) : tab === 'lists' ? (
                         <ListsView game={game} />
-                    </TabsContent>
-                    <TabsContent value="cache">
+                    ) : (
                         <CacheView game={game} />
-                    </TabsContent>
-                </Tabs>
+                    )}
+                </div>
             </Page>
 
             {dragging ? (
-                <div className="pointer-events-none fixed top-[var(--titlebar-h)] right-0 bottom-0 left-[var(--sidebar-w)] z-40 flex animate-fade-in items-center justify-center bg-surface-0/75 p-8 backdrop-blur-sm">
-                    <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-primary-ink/70 bg-surface-1/90 px-16 py-12 text-center shadow-lg">
-                        <FileUp className="size-10 text-primary-ink" aria-hidden />
-                        <p className="text-lg font-semibold text-fg">{t('mods.drop.title')}</p>
-                        <p className="text-sm text-fg-muted">{t('mods.drop.hint')}</p>
+                <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--titlebar-h)+var(--nav-h))] bottom-[var(--footer-h)] z-40 flex animate-fade-in bg-[color-mix(in_oklab,var(--c-body)_70%,transparent)] p-8">
+                    <div className="umh-panel flex flex-1 flex-col items-center justify-center gap-1 border-dashed text-center">
+                        <p className="umh-h1">{t('mods.drop.title')}</p>
+                        <p className="text-lg text-muted">{t('mods.drop.hint')}</p>
                     </div>
                 </div>
             ) : null}
@@ -249,29 +312,5 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
             <LocalInstallDialog game={game} archivePath={archivePath} onClose={() => setArchivePath(null)} />
             {detailsId !== null && game.nexusSlug ? <ModDetailsDialog key={detailsId} ctx={ctx} modId={detailsId} open onOpenChange={(open) => (open ? undefined : closeDetails())} /> : null}
         </div>
-    );
-}
-
-function Header({
-    game,
-    installed,
-    actions,
-    children,
-}: {
-    game: ManagedGame;
-    installed?: { count: number; enabled: number } | null;
-    actions?: ReactNode;
-    children?: ReactNode;
-}) {
-    const { t } = useI18n();
-    return (
-        <PageHeader
-            title={t('pages.mods.title')}
-            description={installed ? t('mods.summary', { game: game.name, count: installed.count, enabled: installed.enabled }) : game.name}
-            icon={<GameArt gameKey={game.gameKey} name={game.name} className="h-11 w-20 rounded-md border border-line" muted={!game.valid} />}
-            actions={actions}
-        >
-            {children}
-        </PageHeader>
     );
 }

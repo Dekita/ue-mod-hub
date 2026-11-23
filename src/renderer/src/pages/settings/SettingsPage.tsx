@@ -1,67 +1,67 @@
-import { Gamepad2, HardDrive, Info, KeyRound, Palette, RefreshCw, Wrench } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
-import { Page, PageHeader } from '@/components/shell/Page';
+import { Page } from '@/components/shell/Page';
 import { useT } from '@/i18n';
-import { AdvancedSection, AppSection, StorageSection, UpdatesSection } from './GeneralSections';
+import { AdvancedSection, AppSection, QuickOptions, StorageSection, UpdatesSection } from './GeneralSections';
 import { AppearanceSection } from './AppearanceSection';
 import { GamesSection } from './GamesSection';
 import { NexusSection } from './NexusSection';
 
-const TABS = [
-    { id: 'games', icon: Gamepad2 },
-    { id: 'nexus', icon: KeyRound },
-    { id: 'appearance', icon: Palette },
-    { id: 'app', icon: Info },
-    { id: 'updates', icon: RefreshCw },
-    { id: 'storage', icon: HardDrive },
-    { id: 'advanced', icon: Wrench },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+const TABS = ['games', 'appearance', 'app', 'storage'] as const;
+type TabId = (typeof TABS)[number];
 
-function isTab(value: string | undefined): value is TabId {
-    return TABS.some((tab) => tab.id === value);
+/** Older deep links (#/settings/nexus, /updates, /advanced) land on the tab that now holds them. */
+const ALIASES: Readonly<Record<string, TabId>> = { nexus: 'games', updates: 'app', advanced: 'app' };
+
+function toTab(value: string | undefined): TabId {
+    if (!value) return 'games';
+    if ((TABS as readonly string[]).includes(value)) return value as TabId;
+    return ALIASES[value] ?? 'games';
 }
 
-/** Settings with one tab per area; the tab is part of the URL (#/settings/nexus). */
+/** Settings: a segmented strip of sections (part of the URL, #/settings/app) over chunky panels. */
 export function SettingsPage() {
     const t = useT();
     const navigate = useNavigate();
     const params = useParams();
-    const tab: TabId = isTab(params.tab) ? params.tab : 'games';
+    const tab = toTab(params.tab);
 
     return (
-        <Page>
-            <Tabs value={tab} onValueChange={(value) => navigate(`/settings/${value}`, { replace: true })}>
-                <PageHeader title={t('settings.title')} description={t('settings.description')}>
-                    <TabsList>
-                        {TABS.map(({ id, icon }) => (
-                            <TabsTrigger key={id} value={id} icon={icon}>
-                                {t(`settings.tabs.${id}`)}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </PageHeader>
+        <Page className="gap-[18px] pt-[26px]">
+            <h1 className="sr-only">{t('settings.title')}</h1>
+            <Tabs value={tab} onValueChange={(value) => navigate(`/settings/${value}`, { replace: true })} className="gap-[18px]">
+                <TabsList aria-label={t('settings.sectionsLabel')}>
+                    {TABS.map((id) => (
+                        <TabsTrigger key={id} value={id}>
+                            {t(`settings.tabs.${id}`)}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
                 <TabsContent value="games">
-                    <GamesSection />
-                </TabsContent>
-                <TabsContent value="nexus">
-                    <NexusSection />
+                    <div className="grid items-start gap-[22px] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+                        <GamesSection />
+                        <div className="flex flex-col gap-[22px]">
+                            <NexusSection />
+                            <QuickOptions />
+                        </div>
+                    </div>
                 </TabsContent>
                 <TabsContent value="appearance">
                     <AppearanceSection />
                 </TabsContent>
                 <TabsContent value="app">
-                    <AppSection />
-                </TabsContent>
-                <TabsContent value="updates">
-                    <UpdatesSection />
+                    <div className="grid items-start gap-[22px] lg:grid-cols-2">
+                        <div className="flex flex-col gap-[22px]">
+                            <AppSection />
+                        </div>
+                        <div className="flex flex-col gap-[22px]">
+                            <UpdatesSection />
+                            <AdvancedSection />
+                        </div>
+                    </div>
                 </TabsContent>
                 <TabsContent value="storage">
                     <StorageSection />
-                </TabsContent>
-                <TabsContent value="advanced">
-                    <AdvancedSection />
                 </TabsContent>
             </Tabs>
         </Page>

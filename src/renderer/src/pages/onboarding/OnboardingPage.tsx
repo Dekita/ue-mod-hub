@@ -1,24 +1,21 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Check, Gamepad2, KeyRound, Link2, PartyPopper } from 'lucide-react';
+import type { FormEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, SettingRow, Switch } from '@/components/ui';
-import { DetectedGames } from '@/components/game/DetectedGames';
+import { Badge, BlockButton, ErrorState, Facts, FrameBox, Heading, Input, Panel, Rule, SettingRow, Skeleton, Switch } from '@/components/ui';
+import { openExternal } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
-import { NexusAccount } from '@/components/nexus/NexusAccount';
-import { NexusKeyForm } from '@/components/nexus/NexusKeyForm';
-import { useGames, useNexusState, useSettings, useUiStore, useUpdateSettings } from '@/data';
+import { gamePlatformLabel } from '@/components/game/labels';
+import { NEXUS_API_KEYS_URL } from '@/components/nexus/NexusKeyForm';
+import { useActiveGame, useCommandMutation, useCommandQuery, useGames, useNexusState, useSettings, useUiStore, useUpdateSettings } from '@/data';
+import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { GAME_ART_KEYS } from '@/theme/registry';
+import { backgroundUrl } from '@/theme/registry';
 import { useT } from '@/i18n';
 
-const STEPS = [
-    { id: 'games', icon: Gamepad2 },
-    { id: 'nexus', icon: KeyRound },
-    { id: 'links', icon: Link2 },
-    { id: 'done', icon: PartyPopper },
-] as const;
-type StepId = (typeof STEPS)[number]['id'];
+const STEPS = ['games', 'nexus', 'links', 'done'] as const;
+type StepId = (typeof STEPS)[number];
+/** "Step n of 3": the final "done" screen is not counted as a step. */
+const COUNTED = STEPS.length - 1;
 
 /** First-run guide: games → Nexus key → integrations → done. Every step except games is optional. */
 export function OnboardingPage() {
@@ -27,7 +24,7 @@ export function OnboardingPage() {
     const dismiss = useUiStore((s) => s.dismissOnboarding);
     const { update } = useUpdateSettings();
     const [step, setStep] = useState<StepId>('games');
-    const index = STEPS.findIndex((s) => s.id === step);
+    const index = STEPS.indexOf(step);
     const games = useGames().data ?? [];
 
     const finish = () => {
@@ -36,100 +33,74 @@ export function OnboardingPage() {
         update({ onboarded: true });
         navigate('/play', { replace: true });
     };
-    const go = (delta: number) => setStep(STEPS[Math.min(STEPS.length - 1, Math.max(0, index + delta))]!.id);
+    const go = (delta: number) => setStep(STEPS[Math.min(STEPS.length - 1, Math.max(0, index + delta))]!);
 
     return (
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <ArtColumn />
-            <div className="flex min-w-0 flex-1 flex-col">
-                <div className="flex shrink-0 items-center gap-4 border-b border-line px-8 py-3">
-                    <ol className="flex flex-1 items-center gap-1" aria-label={t('onboarding.stepOf', { current: index + 1, total: STEPS.length })}>
-                        {STEPS.map((s, i) => {
-                            const Icon = s.id === 'done' || i >= index ? s.icon : Check;
-                            return (
-                                <li key={s.id} className="flex items-center gap-1" aria-current={i === index ? 'step' : undefined}>
-                                    <span
-                                        className={cn(
-                                            'flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium',
-                                            i === index ? 'bg-primary text-on-primary' : i < index ? 'text-success-ink' : 'text-fg-subtle',
-                                        )}
-                                    >
-                                        <Icon className="size-3.5" aria-hidden />
-                                        {t(`onboarding.steps.${s.id}`)}
-                                    </span>
-                                    {i < STEPS.length - 1 ? <span className="h-px w-4 bg-line-strong" aria-hidden /> : null}
-                                </li>
-                            );
-                        })}
-                    </ol>
-                    {step !== 'done' ? (
-                        <Button variant="ghost" size="sm" onClick={finish}>
-                            {t('onboarding.skip')}
-                        </Button>
-                    ) : null}
-                </div>
-
-                <div className="min-h-0 flex-1 overflow-y-auto">
-                    <div className="mx-auto w-full max-w-[620px] px-8 py-8">
-                        {step === 'games' ? <GamesStep /> : null}
-                        {step === 'nexus' ? <NexusStep onSaved={() => go(1)} /> : null}
-                        {step === 'links' ? <LinksStep /> : null}
-                        {step === 'done' ? <DoneStep /> : null}
-                    </div>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-3 border-t border-line bg-surface-1/60 px-8 py-3">
-                    <span className="text-xs text-fg-subtle">{t('onboarding.stepOf', { current: index + 1, total: STEPS.length })}</span>
-                    {step === 'games' && games.length === 0 ? <span className="text-xs text-fg-muted">· {t('onboarding.games.needOne')}</span> : null}
-                    <div className="ml-auto flex gap-2">
-                        {index > 0 && step !== 'done' ? (
-                            <Button variant="ghost" icon={ArrowLeft} onClick={() => go(-1)}>
-                                {t('common.back')}
-                            </Button>
-                        ) : null}
-                        {step === 'done' ? (
-                            <Button variant="primary" size="lg" iconRight={ArrowRight} onClick={finish}>
-                                {t('onboarding.done.go')}
-                            </Button>
-                        ) : (
-                            <Button variant="primary" iconRight={ArrowRight} onClick={() => go(1)} disabled={step === 'games' && games.length === 0}>
-                                {t('common.next')}
-                            </Button>
-                        )}
-                    </div>
+            <OnboardingBackdrop />
+            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 py-6 [@media(max-height:720px)]:py-3">
+                <div className="flex max-h-full w-full max-w-[760px] flex-col">
+                    <Panel className="flex min-h-0 flex-col">
+                        <header className="flex shrink-0 items-start gap-5 px-8 pt-7 pb-5 [@media(max-height:720px)]:pt-4 [@media(max-height:720px)]:pb-3">
+                            <img src="logo.webp" alt="" className="mt-1 hidden size-16 shrink-0 sm:block [@media(max-height:720px)]:hidden" draggable={false} />
+                            <div className="min-w-0 flex-1">
+                                <Heading className="[@media(max-height:720px)]:text-[1.75rem]">{t('onboarding.title')}</Heading>
+                                <p className="mt-1 text-[0.9375rem] text-muted">{t('onboarding.tagline')}</p>
+                            </div>
+                        </header>
+                        <Rule />
+                        <section className="scroll-float flex min-h-0 flex-col gap-4 overflow-y-auto px-8 py-6 [@media(max-height:720px)]:py-4" aria-labelledby="onboarding-step-title">
+                            <div>
+                                <p className="text-sm font-bold text-acc-text">
+                                    {step === 'done' ? t('onboarding.allDone') : t('onboarding.stepOf', { current: index + 1, total: COUNTED })}
+                                </p>
+                                <Heading level={2} id="onboarding-step-title" className="mt-0.5">
+                                    {t(`onboarding.${step}.title`)}
+                                </Heading>
+                            </div>
+                            {step === 'games' ? <GamesStep /> : null}
+                            {step === 'nexus' ? <NexusStep onSaved={() => go(1)} /> : null}
+                            {step === 'links' ? <LinksStep /> : null}
+                            {step === 'done' ? <DoneStep /> : null}
+                        </section>
+                        <Rule />
+                        <footer className="shrink-0 px-8 pt-5 pb-7 [@media(max-height:720px)]:pt-4 [@media(max-height:720px)]:pb-5">
+                            {step === 'done' ? (
+                                <div className="flex justify-center">
+                                    <BlockButton variant="accent" size="lg" className="w-full max-w-[360px]" title={t('onboarding.goTitle')} subtitle={t('onboarding.goSub')} onClick={finish} />
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-3 gap-[22px]">
+                                    {index > 0 ? <BlockButton title={t('common.back')} subtitle={t('onboarding.backSub')} onClick={() => go(-1)} /> : <span aria-hidden />}
+                                    <BlockButton title={t('onboarding.skipTitle')} subtitle={t('onboarding.skipSub')} onClick={finish} />
+                                    <BlockButton
+                                        variant="accent"
+                                        title={t('common.next')}
+                                        subtitle={t(`onboarding.nextSub.${step}`)}
+                                        onClick={() => go(1)}
+                                        disabled={step === 'games' && games.length === 0}
+                                    />
+                                </div>
+                            )}
+                        </footer>
+                    </Panel>
                 </div>
             </div>
         </div>
     );
 }
 
-function ArtColumn() {
-    const t = useT();
-    const art = GAME_ART_KEYS.slice(0, 8);
+/** The dim game art behind the panel; falls back to a first game (or Palworld) before one is active. */
+function OnboardingBackdrop() {
+    const appearance = useSettings().data?.appearance;
+    const { game, games } = useActiveGame();
+    const fallbackKey = games[0]?.gameKey ?? 'palworld';
+    const url = backgroundUrl(appearance?.background ?? null, game?.gameKey ?? null) ?? backgroundUrl(`${fallbackKey}:1`, null) ?? backgroundUrl('palworld:1', null);
+    const amount = Math.min(1, Math.max(0, appearance?.backgroundOpacity ?? 0.35));
+    if (!url || amount === 0) return null;
     return (
-        <div className="relative hidden w-[300px] shrink-0 overflow-hidden border-r border-line bg-surface-0 min-[1000px]:block xl:w-[360px]" aria-hidden>
-            <div className="absolute inset-0 grid -rotate-6 scale-125 grid-cols-2 gap-2 opacity-60">
-                {art.map((key) => (
-                    <GameArt key={key} gameKey={key} name={key} className="aspect-video w-full rounded-md" />
-                ))}
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-surface-0 via-surface-0/80 to-surface-0/30" />
-            <div className="absolute inset-x-0 bottom-0 p-7">
-                <img src="logo.webp" alt="" className="mb-4 size-14" />
-                <div className="text-2xl font-semibold tracking-tight">{t('app.name')}</div>
-                <p className="mt-1 text-sm text-fg-muted">{t('app.tagline')}</p>
-            </div>
-        </div>
-    );
-}
-
-function StepHeading({ title, description }: { title: ReactNode; description: ReactNode }) {
-    return (
-        <div className="mb-6">
-            <h1 className="text-2xl font-semibold tracking-tight" tabIndex={-1}>
-                {title}
-            </h1>
-            <p className="mt-1.5 text-sm text-fg-muted">{description}</p>
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+            <img key={url} src={url} alt="" draggable={false} className="size-full scale-[1.02] animate-fade-in object-cover blur-[2px]" style={{ opacity: 0.04 + amount * 0.34 }} />
         </div>
     );
 }
@@ -137,17 +108,80 @@ function StepHeading({ title, description }: { title: ReactNode; description: Re
 function GamesStep() {
     const t = useT();
     const games = useGames().data ?? [];
+    const detect = useCommandQuery('games.detect');
+    const add = useCommandMutation('games.add', { successToast: (game) => t('settings.games.added', { name: game.name }) });
+    const pick = useCommandMutation('games.pickAndAdd', { successToast: (game) => (game ? t('settings.games.added', { name: game.name }) : null) });
+    const list = detect.data ?? [];
+
     return (
         <>
-            <p className="mb-1 text-sm font-medium text-primary-ink">{t('onboarding.title')}</p>
-            <StepHeading title={t('onboarding.games.title')} description={`${t('onboarding.subtitle')} ${t('onboarding.games.description')}`} />
-            {games.length ? (
-                <div className="mb-4 flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-sm text-success-ink" role="status">
-                    <Check className="size-4" aria-hidden />
-                    {t('onboarding.games.yourGames', { count: games.length })}
+            <p className="leading-relaxed text-text">{t('onboarding.games.description')}</p>
+            <div className="flex items-center gap-4">
+                <div className="min-w-0 flex-1" aria-live="polite">
+                    <Facts
+                        parts={[
+                            detect.isFetching ? t('onboarding.games.scanning') : detect.data ? t('onboarding.games.found', { count: list.length }) : null,
+                            games.length ? { em: t('onboarding.games.yourGames', { count: games.length }) } : null,
+                        ]}
+                    />
                 </div>
-            ) : null}
-            <DetectedGames />
+                <BlockButton size="xs" title={t('onboarding.games.rescan')} onClick={() => void detect.refetch()} disabled={detect.isFetching} />
+            </div>
+
+            {detect.isLoading ? (
+                <div className="flex flex-col gap-3">
+                    {[0, 1, 2].map((i) => (
+                        <Skeleton key={i} className="h-[60px]" />
+                    ))}
+                </div>
+            ) : detect.isError ? (
+                <ErrorState size="sm" error={detect.error} onRetry={() => void detect.refetch()} />
+            ) : list.length === 0 ? (
+                <p className="umh-inset px-5 py-4 text-muted">{t('onboarding.games.noneFound')}</p>
+            ) : (
+                <ul className="flex flex-col">
+                    {list.map((g, i) => {
+                        const adding = add.isPending && add.variables?.path === g.path;
+                        return (
+                            <li key={`${g.gameKey}:${g.path}`} className={cn('flex items-center gap-4 py-3', i > 0 && 'border-t-3 border-edge')}>
+                                <FrameBox className="aspect-video w-24 shrink-0">
+                                    <GameArt gameKey={g.gameKey} name={g.name} className="size-full" />
+                                </FrameBox>
+                                <div className="min-w-0 flex-1">
+                                    <div className="truncate text-[1.0625rem] font-extrabold text-heading">
+                                        {g.name} <span className="text-sm font-normal text-muted">· {gamePlatformLabel(g, t)}</span>
+                                    </div>
+                                    <div className="selectable truncate font-mono text-[13px] text-muted" title={g.path}>
+                                        {g.path}
+                                    </div>
+                                </div>
+                                {g.alreadyManaged ? (
+                                    <Badge variant="flag" tone="success" size="md">
+                                        {t('onboarding.games.added')}
+                                    </Badge>
+                                ) : (
+                                    <BlockButton
+                                        size="xs"
+                                        variant="primary"
+                                        title={t('onboarding.games.addGame')}
+                                        loading={adding}
+                                        disabled={add.isPending && !adding}
+                                        onClick={() => add.mutate({ path: g.path })}
+                                    />
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+
+            <div className="umh-inset flex flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
+                <p className="min-w-[220px] flex-1 text-sm text-muted">
+                    <strong className="font-bold text-text">{t('onboarding.games.cantSee')}</strong> {t('onboarding.games.addFolderHint')}
+                </p>
+                <BlockButton size="sm" title={t('onboarding.games.pickTitle')} subtitle={t('onboarding.games.pickSub')} onClick={() => pick.mutate()} loading={pick.isPending} />
+            </div>
+            {games.length === 0 ? <p className="text-sm text-muted">{t('onboarding.games.needOne')}</p> : null}
         </>
     );
 }
@@ -155,30 +189,98 @@ function GamesStep() {
 function NexusStep({ onSaved }: { onSaved: () => void }) {
     const t = useT();
     const nexus = useNexusState().data;
+    const account = nexus?.account;
     return (
         <>
-            <StepHeading title={t('onboarding.nexus.title')} description={t('onboarding.nexus.description')} />
-            <ul className="mb-6 flex flex-col gap-2">
-                {(['why1', 'why2', 'why3'] as const).map((key) => (
-                    <li key={key} className="flex gap-2.5 text-sm">
-                        <Check className="mt-0.5 size-4 shrink-0 text-success-ink" aria-hidden />
-                        <span>{t(`onboarding.nexus.${key}`)}</span>
-                    </li>
-                ))}
-            </ul>
-            <div className="rounded-xl border border-line bg-surface-1 p-4">
-                {nexus?.account ? (
-                    <NexusAccount state={nexus} />
-                ) : (
-                    <>
-                        <p className="mb-3 text-sm text-fg-muted">{t('onboarding.nexus.howTo')}</p>
-                        <NexusKeyForm onSaved={onSaved} />
-                    </>
-                )}
-            </div>
-            <p className="mt-3 text-xs text-fg-muted">{t('onboarding.nexus.privacy')}</p>
-            {!nexus?.account ? <p className="mt-1 text-xs text-fg-subtle">{t('onboarding.nexus.skipHint')}</p> : null}
+            <p className="leading-relaxed text-text">{t('onboarding.nexus.why')}</p>
+            {account ? (
+                <p className="umh-inset px-5 py-4 text-text" role="status">
+                    <strong className="font-extrabold text-heading">{t('onboarding.nexus.connected', { name: account.name })}</strong>{' '}
+                    {account.isPremium ? t('onboarding.nexus.connectedPremium') : t('onboarding.nexus.connectedFree')}
+                </p>
+            ) : (
+                <>
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                        <BlockButton size="sm" className="min-w-[220px]" title={t('onboarding.nexus.getKeyTitle')} subtitle={t('onboarding.nexus.getKeySub')} onClick={() => void openExternal(NEXUS_API_KEYS_URL)} />
+                        <p className="min-w-[220px] flex-1 text-sm text-muted">{t('onboarding.nexus.howTo')}</p>
+                    </div>
+                    <KeyForm onSaved={onSaved} />
+                    <p className="text-sm text-muted">{t('onboarding.nexus.skipHint')}</p>
+                </>
+            )}
         </>
+    );
+}
+
+/** Write-only key field: the key goes to main and the field is cleared; it is never shown again. */
+function KeyForm({ onSaved }: { onSaved: () => void }) {
+    const t = useT();
+    const [key, setKey] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const save = useCommandMutation('nexus.setApiKey', {
+        errorToast: false,
+        successToast: t('settings.nexus.saved'),
+        onSuccess: () => {
+            setKey('');
+            setError(null);
+            onSaved();
+        },
+        onError: (e) => setError(t('onboarding.nexus.keyError', { error: errorMessage(e) })),
+    });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+        const value = key.trim();
+        if (value.length < 8) {
+            setError(t('onboarding.nexus.tooShort'));
+            return;
+        }
+        save.mutate({ key: value });
+    };
+
+    return (
+        <form onSubmit={submit} className="flex flex-col gap-2" autoComplete="off">
+            <label htmlFor="onboarding-api-key" className="text-base font-bold text-heading">
+                {t('onboarding.nexus.keyLabel')}
+            </label>
+            <div className="flex gap-3">
+                <Input
+                    id="onboarding-api-key"
+                    type="password"
+                    value={key}
+                    onChange={(e) => {
+                        setKey(e.target.value);
+                        setError(null);
+                    }}
+                    placeholder={t('onboarding.nexus.keyPlaceholder')}
+                    invalid={!!error}
+                    aria-describedby="onboarding-api-key-result"
+                    spellCheck={false}
+                    autoComplete="off"
+                    containerClassName="flex-1"
+                    maxLength={512}
+                />
+                <BlockButton type="submit" size="sm" variant="primary" title={t('onboarding.nexus.saveKey')} loading={save.isPending} disabled={!key.trim()} />
+            </div>
+            <KeyResult id="onboarding-api-key-result" error={error} pending={save.isPending}>
+                {t('onboarding.nexus.keyHint')}
+            </KeyResult>
+        </form>
+    );
+}
+
+function KeyResult({ id, error, pending, children }: { id: string; error: string | null; pending: boolean; children: ReactNode }) {
+    const t = useT();
+    if (error)
+        return (
+            <p id={id} role="alert" className="text-sm font-semibold text-danger-ink">
+                {error}
+            </p>
+        );
+    return (
+        <p id={id} className="text-sm text-muted" aria-live="polite">
+            {pending ? t('onboarding.nexus.checking') : children}
+        </p>
     );
 }
 
@@ -188,14 +290,17 @@ function LinksStep() {
     const { update } = useUpdateSettings();
     return (
         <>
-            <StepHeading title={t('onboarding.links.title')} description={t('onboarding.links.description')} />
-            <div className="divide-y divide-line rounded-xl border border-line bg-surface-1 px-4">
+            <p className="leading-relaxed text-text">{t('onboarding.links.description')}</p>
+            <div className="flex flex-col">
                 <SettingRow
+                    className="py-3"
                     title={t('settings.integrations.nxm')}
                     description={t('settings.integrations.nxmDescription')}
                     control={(p) => <Switch {...p} checked={settings?.integrations.nxmLinks ?? false} onCheckedChange={(v) => update({ integrations: { nxmLinks: v } })} />}
                 />
+                <Rule />
                 <SettingRow
+                    className="py-3"
                     title={t('settings.integrations.discord')}
                     description={t('settings.integrations.discordDescription')}
                     control={(p) => <Switch {...p} checked={settings?.integrations.discordRpc ?? false} onCheckedChange={(v) => update({ integrations: { discordRpc: v } })} />}
@@ -209,18 +314,22 @@ function DoneStep() {
     const t = useT();
     const games = useGames().data ?? [];
     return (
-        <div className="text-center">
-            <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-2xl bg-success/15 text-success-ink">
-                <PartyPopper className="size-7" aria-hidden />
-            </div>
-            <StepHeading title={t('onboarding.done.title')} description={t('onboarding.done.description')} />
-            <div className="mx-auto grid max-w-md grid-cols-3 gap-2">
-                {games.slice(0, 6).map((g) => (
-                    <div key={g.id} className="overflow-hidden rounded-lg border border-line">
-                        <GameArt gameKey={g.gameKey} name={g.name} className="aspect-video w-full" />
-                    </div>
-                ))}
-            </div>
-        </div>
+        <>
+            <p className="leading-relaxed text-text">{t('onboarding.done.description')}</p>
+            {games.length ? (
+                <ul className="flex flex-wrap gap-x-[22px] gap-y-4 py-1">
+                    {games.slice(0, 6).map((g) => (
+                        <li key={g.id} className="flex w-[148px] flex-col gap-2">
+                            <FrameBox className="aspect-video w-full">
+                                <GameArt gameKey={g.gameKey} name={g.name} className="size-full" />
+                            </FrameBox>
+                            <span className="line-clamp-2 text-sm leading-snug font-bold text-heading">
+                                {g.name}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+        </>
     );
 }

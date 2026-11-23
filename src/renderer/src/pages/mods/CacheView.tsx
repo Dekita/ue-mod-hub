@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import { Eraser, FileArchive, FolderOpen, HardDrive, Settings2, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import type { CachedArchive, ManagedGame } from '@shared/types';
-import { Badge, Button, Card, EmptyState, ErrorState, IconButton, Skeleton, confirm } from '@/components/ui';
+import { BlockNav } from '@/components/mods/BlockNav';
+import { BlockButton, EmptyState, ErrorState, Facts, Heading, Panel, Skeleton, confirm } from '@/components/ui';
 import { PlainText } from '@/components/safe';
 import { queryKeys, useCommandMutation, useCommandQuery } from '@/data';
 import { cn } from '@/lib/cn';
@@ -10,7 +9,7 @@ import { formatBytes, formatDateTime, formatRelative } from '@/lib/format';
 import { useI18n } from '@/i18n';
 import { cacheSummary } from './cache-logic';
 
-/** Downloaded archives: size, what uses them, delete one, clear the unused ones. */
+/** "Downloaded": archives in the cache, their size, what uses them, delete one, clear the unused ones. */
 export function CacheView({ game }: { game: ManagedGame }) {
     const { t, locale } = useI18n();
     const cache = useCommandQuery('mods.cacheList');
@@ -29,7 +28,7 @@ export function CacheView({ game }: { game: ManagedGame }) {
             title: t('mods.cache.clearUnusedTitle', { count: summary.unused.length }),
             description: t('mods.cache.clearUnusedBody', { size: formatBytes(summary.unusedBytes, locale) }),
             body: (
-                <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto font-mono text-xs text-fg-muted">
+                <ul className="flex max-h-40 flex-col gap-0.5 overflow-y-auto font-mono text-[0.8125rem] text-muted">
                     {summary.unused.map((a) => (
                         <li key={a.id} className="truncate">
                             <PlainText text={a.fileName} />
@@ -45,66 +44,72 @@ export function CacheView({ game }: { game: ManagedGame }) {
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
                 <div className="min-w-[320px] flex-1">
-                    <h2 className="text-base font-semibold">{t('mods.cache.title')}</h2>
-                    <p className="mt-0.5 text-sm text-fg-muted">{t('mods.cache.description')}</p>
+                    <Heading level={2}>{t('mods.cache.title')}</Heading>
+                    <p className="mt-0.5 text-muted">{t('mods.cache.description')}</p>
                 </div>
-                <Button variant="ghost" asChild>
-                    <Link to="/settings/storage">
-                        <Settings2 className="size-4" aria-hidden />
-                        {t('mods.cache.settings')}
-                    </Link>
-                </Button>
-                <Button icon={FolderOpen} onClick={() => reveal.mutate({ target: { kind: 'cache' } })}>
-                    {t('mods.cache.openFolder')}
-                </Button>
-                <Button variant="danger" icon={Eraser} disabled={summary.unused.length === 0} loading={clear.isPending} onClick={() => void onClear()}>
-                    {summary.unused.length ? t('mods.cache.clearUnused', { size: formatBytes(summary.unusedBytes, locale) }) : t('mods.cache.clearUnusedNone')}
-                </Button>
+            </div>
+            <div className="grid grid-cols-3 gap-[22px] max-[1100px]:gap-3.5">
+                <BlockButton size="sm" title={t('mods.cache.openFolder')} subtitle={t('mods.cache.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'cache' } })} />
+                <BlockNav to="/settings/storage" size="sm" title={t('mods.cache.settings')} subtitle={t('mods.cache.settingsSub')} />
+                <BlockButton
+                    size="sm"
+                    variant="danger"
+                    title={t('mods.cache.clearUnusedNone')}
+                    subtitle={summary.unused.length ? t('mods.cache.clearUnusedSub', { size: formatBytes(summary.unusedBytes, locale) }) : t('mods.cache.nothingUnused')}
+                    disabled={summary.unused.length === 0}
+                    loading={clear.isPending}
+                    onClick={() => void onClear()}
+                />
             </div>
 
             {cache.isLoading ? (
-                <div className="flex flex-col gap-2">
-                    <Skeleton className="h-14 rounded-xl" />
-                    <Skeleton className="h-14 rounded-xl" />
-                    <Skeleton className="h-14 rounded-xl" />
-                </div>
+                <Skeleton className="h-48 rounded-[10px]" />
             ) : cache.isError ? (
-                <ErrorState error={cache.error} onRetry={() => void cache.refetch()} retrying={cache.isFetching} />
+                <Panel>
+                    <ErrorState error={cache.error} onRetry={() => void cache.refetch()} retrying={cache.isFetching} />
+                </Panel>
             ) : summary.archives.length === 0 ? (
-                <Card>
-                    <EmptyState icon={HardDrive} title={t('mods.cache.empty')} description={t('mods.cache.emptyHint')} />
-                </Card>
+                <Panel>
+                    <EmptyState title={t('mods.cache.empty')} description={t('mods.cache.emptyHint')} />
+                </Panel>
             ) : (
-                <Card className="overflow-hidden">
-                    <div className="flex items-center gap-3 border-b border-line bg-surface-0/40 px-4 py-2 text-xs text-fg-muted">
-                        <span className="flex-1 tabular">{t('mods.cache.total', { count: summary.archives.length, size: formatBytes(summary.totalBytes, locale) })}</span>
+                <Panel className="overflow-hidden">
+                    <div className="border-b-3 border-edge px-5 py-3">
+                        <Facts
+                            parts={[
+                                { em: t('mods.cache.total', { count: summary.archives.length, size: formatBytes(summary.totalBytes, locale) }) },
+                                summary.unused.length ? t('mods.cache.unusedCount', { count: summary.unused.length, size: formatBytes(summary.unusedBytes, locale) }) : null,
+                            ]}
+                        />
                     </div>
-                    <table className="w-full table-fixed text-sm">
+                    <table className="w-full table-fixed border-collapse text-left">
                         <colgroup>
                             <col />
-                            <col className="w-[30%]" />
+                            <col className="w-[28%]" />
                             <col className="w-24" />
                             <col className="w-32 max-[1100px]:w-0" />
-                            <col className="w-12" />
+                            <col className="w-[104px]" />
                         </colgroup>
-                        <thead className="sr-only">
-                            <tr>
-                                <th>{t('mods.cache.columns.file')}</th>
-                                <th>{t('mods.cache.columns.usedBy')}</th>
-                                <th>{t('mods.cache.columns.size')}</th>
-                                <th>{t('mods.cache.columns.modified')}</th>
-                                <th>{t('common.moreActions')}</th>
+                        <thead>
+                            <tr className="border-b-3 border-edge font-bold text-heading">
+                                <th className="py-2.5 pr-3 pl-5">{t('mods.cache.columns.file')}</th>
+                                <th className="py-2.5 pr-3">{t('mods.cache.columns.usedBy')}</th>
+                                <th className="py-2.5 pr-3 text-right">{t('mods.cache.columns.size')}</th>
+                                <th className="py-2.5 pr-3 max-[1100px]:hidden">{t('mods.cache.columns.modified')}</th>
+                                <th className="py-2.5 pr-5">
+                                    <span className="sr-only">{t('mods.cache.delete')}</span>
+                                </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-line">
+                        <tbody>
                             {summary.archives.map((archive) => (
                                 <CacheRow key={archive.id} archive={archive} game={game} names={names} />
                             ))}
                         </tbody>
                     </table>
-                </Card>
+                </Panel>
             )}
         </div>
     );
@@ -131,28 +136,25 @@ function CacheRow({ archive, game, names }: { archive: CachedArchive; game: Mana
     };
 
     return (
-        <tr className={cn('align-middle', remove.isPending && 'opacity-60')}>
-            <td className="py-2.5 pr-3 pl-4">
-                <div className="flex min-w-0 items-center gap-2.5">
-                    <FileArchive className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-                    <PlainText text={archive.fileName} className="selectable min-w-0 truncate font-mono text-xs" />
-                </div>
+        <tr className={cn('align-middle even:bg-card', remove.isPending && 'opacity-60')}>
+            <td className="py-2 pr-3 pl-5">
+                <PlainText text={archive.fileName} className="selectable block truncate font-mono text-[0.8125rem] text-text" />
             </td>
-            <td className="py-2.5 pr-3">
+            <td className="py-2 pr-3 text-sm">
                 {archive.inUseBy.length === 0 ? (
-                    <Badge>{t('mods.cache.unused')}</Badge>
+                    <span className="font-bold text-muted">{t('mods.cache.unused')}</span>
                 ) : sameGame ? (
-                    <PlainText text={users.join(', ')} lines={1} className="text-xs text-fg-muted" />
+                    <PlainText text={users.join(', ')} lines={1} className="text-text" />
                 ) : (
-                    <Badge tone="secondary">{t('mods.cache.otherGame')}</Badge>
+                    <span className="font-bold text-acc-text">{t('mods.cache.otherGame')}</span>
                 )}
             </td>
-            <td className="py-2.5 pr-3 text-right text-xs text-fg-muted tabular">{formatBytes(archive.sizeBytes, locale)}</td>
-            <td className="truncate py-2.5 pr-3 text-xs text-fg-subtle max-[1100px]:hidden" title={formatDateTime(archive.modifiedAt, locale)}>
+            <td className="py-2 pr-3 text-right text-sm text-muted tabular">{formatBytes(archive.sizeBytes, locale)}</td>
+            <td className="truncate py-2 pr-3 text-sm text-muted max-[1100px]:hidden" title={formatDateTime(archive.modifiedAt, locale)}>
                 {formatRelative(archive.modifiedAt, locale)}
             </td>
-            <td className="py-2.5 pr-3 text-right">
-                <IconButton icon={Trash2} variant="danger" size="sm" label={t('mods.cache.delete')} loading={remove.isPending} onClick={() => void onDelete()} />
+            <td className="py-2 pr-5 text-right">
+                <BlockButton size="xs" title={t('mods.cache.deleteShort')} aria-label={t('mods.cache.deleteNamed', { name: archive.fileName })} loading={remove.isPending} onClick={() => void onDelete()} />
             </td>
         </tr>
     );

@@ -746,3 +746,8 @@
 .prose-umh .umh-link:hover {
     text-decoration-color: currentColor;
 }
+
+/* Pages swap skeletons for content after load; without this the browser "anchors" the scroll position and leaves the page slightly scrolled. */
+#main-scroll {
+    overflow-anchor: none;
+}

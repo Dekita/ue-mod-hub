@@ -1,17 +1,14 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, KeyRound, ListChecks, Lock, LogIn, MessageCircle, Package, ServerCrash, Settings2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import type { ManagedGame, ModListPlan, ServerEntry } from '@shared/types';
-import { Badge, Button, Checkbox, Dialog, EmptyState, IconButton, Input, confirm, toast } from '@/components/ui';
-import type { IconComponent } from '@/components/ui';
+import { BlockButton, BlockLink, Button, Checkbox, Dialog, EmptyState, Facts, FrameBox, IconButton, Input, Rule, confirm, toast } from '@/components/ui';
 import { ExternalLink, PlainText, SafeMarkdown } from '@/components/safe';
 import { PlanDialog } from '@/components/mods/PlanDialog';
 import { useCommandMutation } from '@/data';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useI18n } from '@/i18n';
-import type { TFunction } from '@/i18n';
 import { ServerArt } from './ServerArt';
 import { isFull } from './server-filter';
 import { joinArgs, joinBlock, joinErrorKind } from './server-join';
@@ -34,14 +31,9 @@ export function ServerDetailsDialog({ game, server, open, onOpenChange, onRefres
             <Dialog open={open} onOpenChange={onOpenChange} title={t('servers.details.goneTitle')} size="sm">
                 <EmptyState
                     size="sm"
-                    icon={ServerCrash}
                     title={t('servers.details.goneTitle')}
                     description={t('servers.details.goneBody')}
-                    action={
-                        <Button size="sm" onClick={onRefresh}>
-                            {t('servers.refresh')}
-                        </Button>
-                    }
+                    action={<BlockButton size="sm" title={t('servers.refresh')} onClick={onRefresh} />}
                 />
             </Dialog>
         );
@@ -107,6 +99,10 @@ function ServerDetails({ game, server, open, onOpenChange }: { game: ManagedGame
         join.mutate(joinArgs(game.id, server.id, typed, remember));
     };
 
+    const players =
+        server.players === null ? t('common.unknown') : server.maxPlayers ? `${nf.format(server.players)} / ${nf.format(server.maxPlayers)}` : nf.format(server.players);
+    const joinSubtitle = block === 'needsPassword' ? t('servers.join.enterPasswordSub') : t('servers.join.joinSub', { game: game.name });
+
     return (
         <>
             <Dialog
@@ -114,170 +110,157 @@ function ServerDetails({ game, server, open, onOpenChange }: { game: ManagedGame
                 onOpenChange={onOpenChange}
                 size="lg"
                 dismissible={!join.isPending}
-                media={server.splashUrl ? <ServerArt server={server} className="aspect-[21/9] max-h-[min(180px,24vh)] w-full shrink-0" logoClassName="size-14" /> : undefined}
+                media={
+                    <FrameBox className="h-[min(240px,26vh)]">
+                        <ServerArt server={server} className="size-full" logoClassName="size-14" />
+                    </FrameBox>
+                }
                 title={<PlainText text={server.name} />}
-                description={<PlainText text={server.description} lines={3} />}
+                description={
+                    <Facts
+                        parts={[
+                            <>
+                                <em className={cn(isFull(server) && 'text-warning-ink')}>{players}</em> {t('servers.card.players', { count: server.players ?? 0 })}
+                            </>,
+                            server.gameVersion ? <PlainText text={server.gameVersion} /> : null,
+                            server.platform ? <PlainText text={server.platform} className="capitalize" /> : null,
+                            server.hasPassword ? (server.hasSavedPassword ? t('servers.card.saved') : t('servers.card.locked')) : null,
+                            server.requiredModCount || server.optionalModCount
+                                ? t('servers.card.mods', { count: server.requiredModCount, optional: server.optionalModCount })
+                                : t('servers.card.vanilla'),
+                        ]}
+                    />
+                }
+                footerClassName="grid grid-cols-[minmax(0,1fr)_200px] gap-3"
                 footer={
                     <>
-                        <JoinHint block={block} t={t} />
-                        <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={join.isPending}>
-                            {t('common.close')}
-                        </Button>
-                        <Button variant="primary" icon={LogIn} onClick={onJoin} disabled={!!block || planList.isPending} loading={join.isPending}>
-                            {t('servers.join.join')}
-                        </Button>
+                        <BlockButton
+                            variant="accent"
+                            title={t('servers.join.join')}
+                            subtitle={joinSubtitle}
+                            onClick={onJoin}
+                            disabled={!!block || planList.isPending}
+                            loading={join.isPending}
+                        />
+                        <BlockButton title={t('common.close')} onClick={() => onOpenChange(false)} disabled={join.isPending} />
                     </>
                 }
             >
-                <div className="flex flex-col gap-5">
-                    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                        <Fact label={t('servers.facts.players')} highlight={isFull(server) ? 'warning' : undefined}>
-                            {server.players === null ? t('common.unknown') : server.maxPlayers ? `${nf.format(server.players)} / ${nf.format(server.maxPlayers)}` : nf.format(server.players)}
-                        </Fact>
-                        <Fact label={t('servers.facts.version')}>{server.gameVersion ? <PlainText text={server.gameVersion} /> : t('common.unknown')}</Fact>
-                        <Fact label={t('servers.facts.platform')}>{server.platform ? <PlainText text={server.platform} className="capitalize" /> : t('common.unknown')}</Fact>
-                        <Fact label={t('servers.facts.access')}>
-                            {server.hasPassword ? (
-                                <span className="inline-flex items-center gap-1">
-                                    <Lock className="size-3.5" aria-hidden />
-                                    {t('servers.facts.password')}
-                                </span>
-                            ) : (
-                                t('servers.facts.open')
-                            )}
-                        </Fact>
-                    </dl>
-
-                    {server.discordInvite ? (
-                        <p className="flex items-center gap-2 text-sm">
-                            <MessageCircle className="size-4 shrink-0 text-fg-subtle" aria-hidden />
-                            <ExternalLink href={server.discordInvite}>{t('servers.details.discord')}</ExternalLink>
-                            <span className="text-xs text-fg-subtle">· {t('common.opensInBrowser')}</span>
-                        </p>
-                    ) : null}
+                <div className="flex flex-col gap-4">
+                    <PlainText as="p" text={server.description} className="text-base leading-[1.55] text-heading" />
 
                     {server.longDescription ? (
-                        <section aria-labelledby={`${passwordId}-about`}>
-                            <h3 id={`${passwordId}-about`} className="mb-1.5 text-2xs font-semibold tracking-wider text-fg-subtle uppercase">
-                                {t('servers.details.about')}
-                            </h3>
-                            <div className="max-h-56 overflow-y-auto rounded-lg border border-line bg-surface-0/40 px-3 py-2 text-sm">
-                                <SafeMarkdown source={server.longDescription} />
-                            </div>
+                        <section aria-label={t('servers.details.about')} className="text-base leading-[1.55]">
+                            <SafeMarkdown source={server.longDescription} />
                         </section>
                     ) : null}
 
-                    <section aria-labelledby={`${passwordId}-join`} className="flex flex-col gap-3">
-                        <h3 id={`${passwordId}-join`} className="text-2xs font-semibold tracking-wider text-fg-subtle uppercase">
+                    {server.discordInvite ? (
+                        <p className="text-sm text-muted">
+                            <ExternalLink href={server.discordInvite} className="font-bold">
+                                {t('servers.details.discord')}
+                            </ExternalLink>
+                            {' · '}
+                            {t('common.opensInBrowser')}
+                        </p>
+                    ) : null}
+
+                    <Rule />
+
+                    <section aria-labelledby={`${passwordId}-join`} className="flex flex-col gap-4">
+                        <h3 id={`${passwordId}-join`} className="sr-only">
                             {t('servers.join.title')}
                         </h3>
 
-                        {block === 'notFullGame' || block === 'invalidGame' ? (
-                            <BlockNotice kind={block} game={game} />
+                        {block === 'notFullGame' || block === 'invalidGame' ? <BlockNotice kind={block} game={game} /> : null}
+
+                        {needsMods ? (
+                            <Step title={t('servers.join.modsTitle')} done={reviewed}>
+                                <p className="text-sm text-muted">
+                                    {server.requiredModCount
+                                        ? t('servers.join.modsBody', { count: server.requiredModCount })
+                                        : t('servers.join.modsOptionalOnly', { count: server.optionalModCount })}
+                                </p>
+                                <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                                    <BlockButton
+                                        size="sm"
+                                        variant={reviewed ? 'default' : 'primary'}
+                                        title={reviewed ? t('servers.join.reviewAgain') : t('servers.join.review')}
+                                        loading={planList.isPending}
+                                        disabled={join.isPending || game.variant !== 'game' || !game.valid}
+                                        onClick={() => planList.mutate({ gameId: game.id, source: { kind: 'server', serverId: server.id, includeOptional } })}
+                                    />
+                                    {server.optionalModCount > 0 ? (
+                                        <label className="flex items-center gap-2.5 text-sm">
+                                            <Checkbox checked={includeOptional} onCheckedChange={(v) => setIncludeOptional(v === true)} />
+                                            {t('servers.join.includeOptional', { count: server.optionalModCount })}
+                                        </label>
+                                    ) : null}
+                                </div>
+                            </Step>
                         ) : null}
 
-                        <ol className="flex flex-col gap-2">
-                            {needsMods ? (
-                                <Step done={reviewed} icon={Package} title={t('servers.join.modsTitle')}>
-                                    <p className="text-xs text-fg-muted">
-                                        {server.requiredModCount
-                                            ? t('servers.join.modsBody', { count: server.requiredModCount })
-                                            : t('servers.join.modsOptionalOnly', { count: server.optionalModCount })}
-                                    </p>
-                                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                                        <Button
-                                            size="sm"
-                                            variant={reviewed ? 'secondary' : 'primary'}
-                                            icon={ListChecks}
-                                            loading={planList.isPending}
-                                            disabled={join.isPending || game.variant !== 'game' || !game.valid}
-                                            onClick={() => planList.mutate({ gameId: game.id, source: { kind: 'server', serverId: server.id, includeOptional } })}
-                                        >
-                                            {reviewed ? t('servers.join.reviewAgain') : t('servers.join.review')}
-                                        </Button>
-                                        {server.optionalModCount > 0 ? (
-                                            <label className="flex items-center gap-2 text-xs text-fg-muted">
-                                                <Checkbox checked={includeOptional} onCheckedChange={(v) => setIncludeOptional(v === true)} />
-                                                {t('servers.join.includeOptional', { count: server.optionalModCount })}
-                                            </label>
-                                        ) : null}
+                        {server.hasPassword ? (
+                            <Step title={t('servers.join.passwordTitle')} done={usingSaved || password.length > 0}>
+                                {usingSaved ? (
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <p className="min-w-0 flex-1 text-sm text-muted">{t('servers.join.savedPassword')}</p>
+                                        <BlockButton size="xs" title={t('servers.join.useOther')} onClick={() => setReplaceSaved(true)} />
+                                        <BlockButton size="xs" title={t('servers.join.forget')} onClick={() => void onForget()} loading={forget.isPending} />
                                     </div>
-                                </Step>
-                            ) : null}
-
-                            {server.hasPassword ? (
-                                <Step done={usingSaved || password.length > 0} icon={KeyRound} title={t('servers.join.passwordTitle')}>
-                                    {usingSaved ? (
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-fg-muted">
-                                                <CheckCircle2 className="size-3.5 shrink-0 text-success-ink" aria-hidden />
-                                                {t('servers.join.savedPassword')}
+                                ) : (
+                                    <div className="flex flex-col gap-2">
+                                        <label htmlFor={passwordId} className="sr-only">
+                                            {t('servers.join.passwordLabel')}
+                                        </label>
+                                        <Input
+                                            id={passwordId}
+                                            type={showPassword ? 'text' : 'password'}
+                                            value={password}
+                                            maxLength={256}
+                                            autoComplete="off"
+                                            spellCheck={false}
+                                            placeholder={t('servers.join.passwordPlaceholder')}
+                                            invalid={joinError?.kind === 'password'}
+                                            aria-describedby={joinError?.kind === 'password' ? `${passwordId}-err` : undefined}
+                                            onChange={(e) => {
+                                                setPassword(e.target.value);
+                                                if (joinError?.kind === 'password') setJoinError(null);
+                                            }}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') onJoin();
+                                            }}
+                                            containerClassName="max-w-md"
+                                            trailing={
+                                                <IconButton
+                                                    icon={showPassword ? EyeOff : Eye}
+                                                    size="xs"
+                                                    tooltip={false}
+                                                    label={showPassword ? t('servers.join.hidePassword') : t('servers.join.showPassword')}
+                                                    onClick={() => setShowPassword((v) => !v)}
+                                                />
+                                            }
+                                        />
+                                        {joinError?.kind === 'password' ? (
+                                            <p id={`${passwordId}-err`} role="alert" className="text-sm font-semibold text-danger-ink">
+                                                {t('servers.joinErrors.password')}
                                             </p>
-                                            <Button size="sm" variant="ghost" onClick={() => setReplaceSaved(true)}>
-                                                {t('servers.join.useOther')}
-                                            </Button>
-                                            <Button size="sm" variant="ghost" onClick={() => void onForget()} loading={forget.isPending}>
-                                                {t('servers.join.forget')}
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-col gap-2">
-                                            <label htmlFor={passwordId} className="sr-only">
-                                                {t('servers.join.passwordLabel')}
+                                        ) : null}
+                                        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                                            <label className="flex items-center gap-2.5 text-sm">
+                                                <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
+                                                {t('servers.join.remember')}
                                             </label>
-                                            <Input
-                                                id={passwordId}
-                                                type={showPassword ? 'text' : 'password'}
-                                                value={password}
-                                                maxLength={256}
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                placeholder={t('servers.join.passwordPlaceholder')}
-                                                invalid={joinError?.kind === 'password'}
-                                                aria-describedby={joinError?.kind === 'password' ? `${passwordId}-err` : undefined}
-                                                onChange={(e) => {
-                                                    setPassword(e.target.value);
-                                                    if (joinError?.kind === 'password') setJoinError(null);
-                                                }}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') onJoin();
-                                                }}
-                                                containerClassName="max-w-sm"
-                                                trailing={
-                                                    <IconButton
-                                                        icon={showPassword ? EyeOff : Eye}
-                                                        size="xs"
-                                                        tooltip={false}
-                                                        label={showPassword ? t('servers.join.hidePassword') : t('servers.join.showPassword')}
-                                                        onClick={() => setShowPassword((v) => !v)}
-                                                    />
-                                                }
-                                            />
-                                            {joinError?.kind === 'password' ? (
-                                                <p id={`${passwordId}-err`} role="alert" className="text-xs text-danger-ink">
-                                                    {t('servers.joinErrors.password')}
-                                                </p>
+                                            {server.hasSavedPassword ? (
+                                                <Button size="sm" variant="link" className="text-sm" onClick={() => setReplaceSaved(false)}>
+                                                    {t('servers.join.useSaved')}
+                                                </Button>
                                             ) : null}
-                                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                                                <label className="flex items-center gap-2 text-xs text-fg-muted">
-                                                    <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
-                                                    {t('servers.join.remember')}
-                                                </label>
-                                                {server.hasSavedPassword ? (
-                                                    <Button size="sm" variant="link" className="text-xs" onClick={() => setReplaceSaved(false)}>
-                                                        {t('servers.join.useSaved')}
-                                                    </Button>
-                                                ) : null}
-                                            </div>
                                         </div>
-                                    )}
-                                </Step>
-                            ) : null}
-
-                            <Step done={false} icon={LogIn} title={t('servers.join.joinTitle')}>
-                                <p className="text-xs text-fg-muted">{t('servers.join.joinBody', { game: game.name })}</p>
+                                    </div>
+                                )}
                             </Step>
-                        </ol>
+                        ) : null}
 
                         {joinError && joinError.kind !== 'password' ? <JoinErrorNotice error={joinError} game={game} /> : null}
                     </section>
@@ -295,52 +278,28 @@ function ServerDetails({ game, server, open, onOpenChange }: { game: ManagedGame
     );
 }
 
-function Fact({ label, children, highlight }: { label: string; children: ReactNode; highlight?: 'warning' }) {
+/** One join step: a heavy title (with "done!" once it's sorted) and its controls. */
+function Step({ title, done, children }: { title: string; done: boolean; children: ReactNode }) {
+    const { t } = useI18n();
     return (
-        <div className="min-w-0 rounded-lg border border-line bg-surface-0/40 px-3 py-2">
-            <dt className="text-2xs text-fg-subtle">{label}</dt>
-            <dd className={cn('truncate text-sm font-medium tabular', highlight === 'warning' ? 'text-warning-ink' : 'text-fg')}>{children}</dd>
+        <div>
+            <h4 className="text-lg font-extrabold text-heading">
+                {title}
+                {done ? <span className="ml-2 text-sm font-bold text-acc-text">{t('servers.join.done')}</span> : null}
+            </h4>
+            <div className="mt-1">{children}</div>
         </div>
     );
-}
-
-function Step({ done, icon: Icon, title, children }: { done: boolean; icon: IconComponent; title: string; children: ReactNode }) {
-    return (
-        <li className="flex gap-3 rounded-lg border border-line bg-surface-0/40 p-3">
-            <div
-                className={cn(
-                    'flex size-7 shrink-0 items-center justify-center rounded-full border',
-                    done ? 'border-success/40 bg-success/15 text-success-ink' : 'border-line bg-surface-2 text-fg-muted',
-                )}
-            >
-                {done ? <CheckCircle2 className="size-4" aria-hidden /> : <Icon className="size-4" aria-hidden />}
-            </div>
-            <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-fg">{title}</p>
-                <div className="mt-0.5">{children}</div>
-            </div>
-        </li>
-    );
-}
-
-function JoinHint({ block, t }: { block: ReturnType<typeof joinBlock>; t: TFunction }) {
-    if (block !== 'needsPassword') return null;
-    return <span className="mr-auto text-xs text-fg-muted">{t('servers.join.enterPassword')}</span>;
 }
 
 function BlockNotice({ kind, game }: { kind: 'notFullGame' | 'invalidGame'; game: ManagedGame }) {
     const { t } = useI18n();
     return (
-        <div role="note" className="flex items-start gap-2.5 rounded-lg border border-warning/35 bg-warning/10 px-3 py-2.5">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning-ink" aria-hidden />
-            <div className="min-w-0 flex-1 text-sm">
-                <p className="font-medium text-warning-ink">{kind === 'notFullGame' ? t('servers.joinErrors.notFullGame') : t('servers.joinErrors.invalidGame', { game: game.name })}</p>
-                {kind === 'invalidGame' ? (
-                    <Link to="/settings/games" className="text-xs umh-link">
-                        {t('play.openGameSettings')}
-                    </Link>
-                ) : null}
-            </div>
+        <div role="note" className="flex flex-wrap items-center gap-3">
+            <p className="min-w-0 flex-1 text-base font-bold text-warning-ink">
+                {kind === 'notFullGame' ? t('servers.joinErrors.notFullGame') : t('servers.joinErrors.invalidGame', { game: game.name })}
+            </p>
+            {kind === 'invalidGame' ? <BlockLink to="/settings/games" size="xs" title={t('play.openGameSettings')} /> : null}
         </div>
     );
 }
@@ -358,21 +317,12 @@ function JoinErrorNotice({ error, game }: { error: { kind: JoinErrorKind; messag
                   ? t('servers.joinErrors.busy')
                   : t('servers.joinErrors.generic');
     return (
-        <div role="alert" className="flex items-start gap-2.5 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-danger-ink" aria-hidden />
-            <div className="min-w-0 flex-1 text-sm">
-                <p className="font-medium text-danger-ink">{title}</p>
-                <p className="mt-0.5 text-xs break-words text-fg-muted selectable">{error.message}</p>
-                {error.kind === 'invalidGame' ? (
-                    <Button asChild size="sm" variant="link" className="mt-1 text-xs">
-                        <Link to="/settings/games">
-                            <Settings2 className="size-3.5" aria-hidden />
-                            {t('play.openGameSettings')}
-                        </Link>
-                    </Button>
-                ) : null}
+        <div role="alert" className="flex flex-wrap items-start gap-3">
+            <div className="min-w-0 flex-1">
+                <p className="text-base font-bold text-danger-ink">{title}</p>
+                <p className="selectable mt-0.5 text-sm break-words text-muted">{error.message}</p>
             </div>
-            {error.kind === 'gone' ? <Badge tone="danger">{t('servers.details.gone')}</Badge> : null}
+            {error.kind === 'invalidGame' ? <BlockLink to="/settings/games" size="xs" title={t('play.openGameSettings')} /> : null}
         </div>
     );
 }

@@ -1,29 +1,21 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpCircle, CalendarClock, CheckCircle2, Compass, Download, Eye, FileUp, Gauge, KeyRound, Search, SearchX, ThumbsUp, X } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NexusFeed, NexusMod } from '@shared/types';
-import { Badge, Button, EmptyState, ErrorState, IconButton, Input, Skeleton, Spinner, Tabs, TabsList, TabsTrigger } from '@/components/ui';
-import { PlainText } from '@/components/safe';
+import { BlockButton, EmptyState, ErrorState, Panel, Spinner } from '@/components/ui';
+import { BlockNav } from '@/components/mods/BlockNav';
 import { useAdultReveal } from '@/components/mods/install-context';
 import type { InstallContext } from '@/components/mods/install-context';
 import { isJobActive, useTrackedJob } from '@/components/mods/install-tracker';
-import { ModArt } from '@/components/mods/ModArt';
-import { parseModReference } from '@/components/mods/nexus';
+import { ModCard, ModCardGrid, ModCardSkeletons } from '@/components/mods/ModCard';
+import type { ModFlag } from '@/components/mods/ModCard';
 import { useProgressive } from '@/components/mods/useProgressive';
 import { invokeCommand, queryKeys, useCommandQuery } from '@/data';
 import { isApiError } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { formatCompact, formatNumber, formatRelative } from '@/lib/format';
+import { formatCompact, formatPercent } from '@/lib/format';
 import { useI18n } from '@/i18n';
 import { matchUpdates } from './installed-logic';
 
-const FEEDS: readonly NexusFeed[] = ['trending', 'latestAdded', 'latestUpdated', 'tracked'];
 const PAGE = 40;
-
-function isFeed(value: string | null): value is NexusFeed {
-    return FEEDS.includes(value as NexusFeed);
-}
 
 export function useDebounced<T>(value: T, ms: number): T {
     const [debounced, setDebounced] = useState(value);
@@ -34,172 +26,68 @@ export function useDebounced<T>(value: T, ms: number): T {
     return debounced;
 }
 
-export interface BrowseViewProps {
-    ctx: InstallContext;
-    onOpenDetails: (modId: number) => void;
-    onInstallFile: () => void;
-}
+// ───────────────────────────── states ─────────────────────────────
 
-export function BrowseView({ ctx, onOpenDetails, onInstallFile }: BrowseViewProps) {
+/** "Connect Nexus Mods / Takes 30 seconds!" — the one way out of a missing or rejected key. */
+function ConnectNexus({ description }: { description: string }) {
     const { t } = useI18n();
-    const { game } = ctx;
-    const [params, setParams] = useSearchParams();
-    const feedParam = params.get('feed');
-    const feed: NexusFeed = isFeed(feedParam) ? feedParam : 'trending';
-    const [input, setInput] = useState(() => params.get('q') ?? '');
-    const query = useDebounced(input.trim(), 350);
-
-    // Keep ?q= in the URL so Back / reopening the tab restores the search.
-    useEffect(() => {
-        setParams(
-            (prev) => {
-                const next = new URLSearchParams(prev);
-                if (query) next.set('q', query);
-                else next.delete('q');
-                return next;
-            },
-            { replace: true },
-        );
-    }, [query, setParams]);
-
-    const setFeed = (value: NexusFeed) => {
-        setInput('');
-        setParams(
-            (prev) => {
-                const next = new URLSearchParams(prev);
-                next.set('feed', value);
-                next.delete('q');
-                return next;
-            },
-            { replace: true },
-        );
-    };
-
-    if (!game.nexusSlug) {
-        return (
-            <EmptyState
-                icon={Compass}
-                title={t('mods.browse.noNexus', { game: game.name })}
-                description={t('mods.browse.noNexusHint')}
-                action={
-                    <Button variant="primary" icon={FileUp} onClick={onInstallFile}>
-                        {t('mods.installFromFile')}
-                    </Button>
-                }
-            />
-        );
-    }
-
-    const searching = query.length > 0;
-    const modRef = parseModReference(input, game.nexusSlug);
-
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-                <Input
-                    icon={Search}
-                    value={input}
-                    onChange={(e) => setInput(e.target.value.slice(0, 100))}
-                    placeholder={t('mods.browse.searchPlaceholder')}
-                    aria-label={t('mods.browse.searchLabel')}
-                    containerClassName="min-w-56 flex-1 max-w-xl"
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && modRef) onOpenDetails(modRef);
-                        if (e.key === 'Escape' && input) {
-                            e.stopPropagation();
-                            setInput('');
-                        }
-                    }}
-                    trailing={input ? <IconButton icon={X} size="xs" label={t('common.clear')} tooltip={false} onClick={() => setInput('')} /> : null}
-                />
-                <Tabs value={searching ? '' : feed} onValueChange={(v) => setFeed(v as NexusFeed)} variant="pills">
-                    <TabsList aria-label={t('mods.browse.feedLabel')}>
-                        {FEEDS.map((f) => (
-                            <TabsTrigger key={f} value={f}>
-                                {t(`mods.browse.feeds.${f}`)}
-                            </TabsTrigger>
-                        ))}
-                    </TabsList>
-                </Tabs>
-            </div>
-
-            {modRef ? (
-                <button
-                    type="button"
-                    onClick={() => onOpenDetails(modRef)}
-                    className="flex items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-left transition-colors hover:bg-primary/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                >
-                    <ArrowRight className="size-4 text-primary-ink" aria-hidden />
-                    <span className="flex-1">
-                        <span className="block text-sm font-semibold text-fg">{t('mods.browse.openById', { id: modRef })}</span>
-                        <span className="block text-xs text-fg-muted">{t('mods.browse.openByIdHint')}</span>
-                    </span>
-                </button>
-            ) : null}
-
-            {searching ? (
-                <SearchResults key={query} ctx={ctx} query={query} onOpen={onOpenDetails} />
-            ) : !ctx.hasKey ? (
-                <EmptyState
-                    icon={KeyRound}
-                    title={t('mods.browse.noKey')}
-                    description={t('mods.browse.noKeyHint')}
-                    action={
-                        <Button asChild variant="primary">
-                            <Link to="/settings/nexus">
-                                <KeyRound className="size-4" aria-hidden />
-                                {t('mods.browse.connect')}
-                            </Link>
-                        </Button>
-                    }
-                />
-            ) : (
-                <FeedResults key={feed} ctx={ctx} feed={feed} onOpen={onOpenDetails} />
-            )}
-        </div>
+        <Panel>
+            <EmptyState
+                title={t('mods.browse.noKey')}
+                description={description}
+                action={<BlockNav to="/settings/nexus" variant="primary" size="sm" className="min-w-[220px]" title={t('mods.browse.connect')} subtitle={t('mods.browse.connectSub')} />}
+            />
+        </Panel>
     );
 }
-
-// ───────────────────────────── results ─────────────────────────────
 
 function NexusErrorState({ error, onRetry, retrying }: { error: unknown; onRetry: () => void; retrying: boolean }) {
     const { t } = useI18n();
-    if (isApiError(error) && (error.code === 'NEXUS_NO_KEY' || error.code === 'NEXUS_KEY_INVALID')) {
+    if (isApiError(error) && (error.code === 'NEXUS_NO_KEY' || error.code === 'NEXUS_KEY_INVALID')) return <ConnectNexus description={error.message} />;
+    if (isApiError(error) && error.code === 'NEXUS_RATE_LIMITED') {
         return (
-            <EmptyState
-                icon={KeyRound}
-                title={t('mods.browse.noKey')}
-                description={error.message}
-                action={
-                    <Button asChild variant="primary">
-                        <Link to="/settings/nexus">{t('mods.browse.connect')}</Link>
-                    </Button>
-                }
-            />
+            <Panel>
+                <EmptyState
+                    title={t('mods.browse.rateLimited')}
+                    description={t('mods.browse.rateLimitedHint')}
+                    action={<BlockButton size="sm" title={t('common.retry')} subtitle={t('mods.browse.retrySub')} onClick={onRetry} loading={retrying} />}
+                />
+            </Panel>
         );
     }
-    if (isApiError(error) && error.code === 'NEXUS_RATE_LIMITED') {
-        return <EmptyState icon={Gauge} title={t('mods.browse.rateLimited')} description={t('mods.browse.rateLimitedHint')} action={<Button onClick={onRetry} loading={retrying}>{t('common.retry')}</Button>} />;
-    }
-    return <ErrorState error={error} onRetry={onRetry} retrying={retrying} />;
+    return (
+        <Panel>
+            <ErrorState error={error} onRetry={onRetry} retrying={retrying} />
+        </Panel>
+    );
 }
 
-function GridSkeleton({ count = 8 }: { count?: number }) {
-    return (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3" aria-busy>
-            {Array.from({ length: count }, (_, i) => (
-                <div key={i} className="overflow-hidden rounded-xl border border-line bg-surface-1">
-                    <Skeleton className="aspect-video rounded-none" />
-                    <div className="flex flex-col gap-2 p-3">
-                        <Skeleton className="h-4 w-4/5" />
-                        <Skeleton className="h-3 w-1/3" />
-                        <Skeleton className="h-3 w-full" />
-                        <Skeleton className="h-3 w-2/3" />
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
+// ───────────────────────────── feeds ─────────────────────────────
+
+export interface BrowseFeedProps {
+    ctx: InstallContext;
+    feed: NexusFeed;
+    onOpen: (modId: number) => void;
+    onInstallFile: () => void;
+}
+
+/** Latest / Trending / Updated / Tracked from Nexus Mods. */
+export function BrowseFeed({ ctx, feed, onOpen, onInstallFile }: BrowseFeedProps) {
+    const { t } = useI18n();
+    if (!ctx.game.nexusSlug) {
+        return (
+            <Panel>
+                <EmptyState
+                    title={t('mods.browse.noNexus', { game: ctx.game.name })}
+                    description={t('mods.browse.noNexusHint')}
+                    action={<BlockButton variant="primary" size="sm" title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} />}
+                />
+            </Panel>
+        );
+    }
+    if (!ctx.hasKey) return <ConnectNexus description={t('mods.browse.noKeyHint')} />;
+    return <FeedResults ctx={ctx} feed={feed} onOpen={onOpen} />;
 }
 
 function FeedResults({ ctx, feed, onOpen }: { ctx: InstallContext; feed: NexusFeed; onOpen: (modId: number) => void }) {
@@ -207,13 +95,13 @@ function FeedResults({ ctx, feed, onOpen }: { ctx: InstallContext; feed: NexusFe
     const result = useCommandQuery('nexus.feed', { gameId: ctx.game.id, feed });
     const mods = useMemo(() => dedupe(result.data ?? []), [result.data]);
     const { limit, sentinelRef } = useProgressive(mods.length, PAGE, feed);
-    if (result.isLoading) return <GridSkeleton />;
+    if (result.isLoading) return <ModCardSkeletons />;
     if (result.isError) return <NexusErrorState error={result.error} onRetry={() => void result.refetch()} retrying={result.isFetching} />;
     if (mods.length === 0) {
-        return feed === 'tracked' ? (
-            <EmptyState icon={Compass} title={t('mods.browse.emptyTracked')} description={t('mods.browse.emptyTrackedHint')} />
-        ) : (
-            <EmptyState icon={Compass} title={t('mods.browse.emptyFeed')} />
+        return (
+            <Panel>
+                {feed === 'tracked' ? <EmptyState title={t('mods.browse.emptyTracked')} description={t('mods.browse.emptyTrackedHint')} /> : <EmptyState title={t('mods.browse.emptyFeed')} />}
+            </Panel>
         );
     }
     return (
@@ -221,14 +109,17 @@ function FeedResults({ ctx, feed, onOpen }: { ctx: InstallContext; feed: NexusFe
             <ModGrid ctx={ctx} mods={mods.slice(0, limit)} onOpen={onOpen} />
             {limit < mods.length ? (
                 <div ref={sentinelRef} className="flex justify-center py-4">
-                    <Spinner className="text-fg-subtle" />
+                    <Spinner className="text-muted" />
                 </div>
             ) : null}
         </>
     );
 }
 
-function SearchResults({ ctx, query, onOpen }: { ctx: InstallContext; query: string; onOpen: (modId: number) => void }) {
+// ───────────────────────────── search ─────────────────────────────
+
+/** Nexus search results; they replace the grid while a query is active. */
+export function BrowseSearch({ ctx, query, onOpen }: { ctx: InstallContext; query: string; onOpen: (modId: number) => void }) {
     const { t } = useI18n();
     const gameId = ctx.game.id;
     const search = useInfiniteQuery({
@@ -260,23 +151,27 @@ function SearchResults({ ctx, query, onOpen }: { ctx: InstallContext; query: str
         [hasNextPage, isFetchingNextPage, fetchNextPage],
     );
 
-    if (search.isLoading) return <GridSkeleton />;
+    if (search.isLoading) return <ModCardSkeletons />;
     if (search.isError && mods.length === 0) return <NexusErrorState error={search.error} onRetry={() => void search.refetch()} retrying={search.isFetching} />;
-    if (mods.length === 0) return <EmptyState icon={SearchX} title={t('mods.browse.noResults')} description={t('mods.browse.noResultsHint')} />;
+    if (mods.length === 0) {
+        return (
+            <Panel>
+                <EmptyState title={t('mods.browse.noResults')} description={t('mods.browse.noResultsHint')} />
+            </Panel>
+        );
+    }
     return (
-        <>
-            <p className="-mt-1 text-xs text-fg-muted" aria-live="polite">
+        <div className="flex flex-col gap-3.5">
+            <p className="text-sm text-muted" aria-live="polite">
                 {t('mods.browse.results', { count: total, query })}
             </p>
             <ModGrid ctx={ctx} mods={mods} onOpen={onOpen} />
             {hasNextPage ? (
                 <div ref={sentinelRef} className="flex justify-center py-4">
-                    <Button onClick={() => void fetchNextPage()} loading={isFetchingNextPage}>
-                        {t('mods.browse.loadMore')}
-                    </Button>
+                    <BlockButton size="sm" title={t('mods.browse.loadMore')} onClick={() => void fetchNextPage()} loading={isFetchingNextPage} />
                 </div>
             ) : null}
-        </>
+        </div>
     );
 }
 
@@ -294,111 +189,64 @@ function ModGrid({ ctx, mods, onOpen }: { ctx: InstallContext; mods: NexusMod[];
     const checked = useCommandQuery('mods.checkUpdates', { gameId: ctx.game.id }, { enabled: false }).data;
     const updates = useMemo(() => matchUpdates([...ctx.installed.values()], checked), [ctx.installed, checked]);
     return (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+        <ModCardGrid>
             {mods.map((mod) => {
                 const installed = ctx.installed.get(mod.modId);
-                const status = installed ? (installed.key && updates.has(installed.key) ? 'update' : 'installed') : null;
+                const update = installed?.key ? updates.get(installed.key) : undefined;
                 return (
-                    <ModCard
+                    <BrowseCard
                         key={mod.modId}
                         gameId={ctx.game.id}
                         mod={mod}
-                        status={status}
+                        installedVersion={installed ? installed.version : null}
+                        installedEnabled={installed?.enabled ?? true}
+                        updateVersion={update?.latestVersion ?? null}
                         revealed={revealed.has(mod.modId)}
                         onOpen={onOpen}
                         onReveal={reveal}
                     />
                 );
             })}
-        </ul>
+        </ModCardGrid>
     );
 }
 
-interface ModCardProps {
+interface BrowseCardProps {
     gameId: string;
     mod: NexusMod;
-    status: 'installed' | 'update' | null;
+    /** Installed version, or null when the mod is not installed. */
+    installedVersion: string | null;
+    installedEnabled: boolean;
+    updateVersion: string | null;
     revealed: boolean;
     onOpen: (modId: number) => void;
     onReveal: (modId: number) => void;
 }
 
-const ModCard = memo(function ModCard({ gameId, mod, status, revealed, onOpen, onReveal }: ModCardProps) {
+const BrowseCard = memo(function BrowseCard({ gameId, mod, installedVersion, installedEnabled, updateVersion, revealed, onOpen, onReveal }: BrowseCardProps) {
     const { t, locale } = useI18n();
     const job = useTrackedJob(gameId, mod.modId, null);
-    const installing = isJobActive(job);
     const hidden = mod.adult && !revealed;
+    let flag: ModFlag | null = null;
+    const progress = typeof job?.progress === 'number' ? job.progress : null;
+    if (isJobActive(job)) flag = { tone: 'busy', label: progress !== null ? t('mods.card.installingPercent', { percent: formatPercent(progress, locale) }) : t('mods.card.installing'), progress };
+    else if (updateVersion) flag = { tone: 'update', label: t('mods.card.update', { version: updateVersion }) };
+    else if (installedVersion !== null && !installedEnabled) flag = { tone: 'off', label: t('mods.card.off') };
+    else if (installedVersion !== null) flag = { tone: 'installed', label: installedVersion ? t('mods.card.installedVersion', { version: installedVersion }) : t('mods.card.installed') };
+    else if (!mod.available) flag = { tone: 'off', label: t('mods.card.unavailable') };
+    else if (mod.adult) flag = { tone: 'off', label: t('mods.card.adult') };
     return (
-        <li
-            className={cn(
-                'group relative flex flex-col overflow-hidden rounded-xl border bg-surface-1 transition-colors hover:border-line-strong hover:bg-surface-2',
-                'has-[[data-open]:focus-visible]:outline-2 has-[[data-open]:focus-visible]:outline-offset-2 has-[[data-open]:focus-visible]:outline-focus',
-                status === 'installed' ? 'border-success/35' : status === 'update' ? 'border-info/45' : 'border-line',
-                !mod.available && 'opacity-60',
-            )}
-        >
-            <div className="relative aspect-video">
-                <ModArt url={mod.pictureUrl} blurred={hidden} className="size-full" />
-                <div className="pointer-events-none absolute top-2 left-2 flex flex-wrap gap-1">
-                    {installing ? (
-                        <Badge tone="primary" className="bg-surface-1/90 backdrop-blur">
-                            <Spinner size="xs" />
-                            {t('mods.browse.installing')}
-                        </Badge>
-                    ) : status === 'update' ? (
-                        <Badge tone="info" icon={ArrowUpCircle} className="bg-surface-1/90 backdrop-blur">
-                            {t('mods.browse.updateAvailable')}
-                        </Badge>
-                    ) : status === 'installed' ? (
-                        <Badge tone="success" icon={CheckCircle2} className="bg-surface-1/90 backdrop-blur">
-                            {t('mods.browse.installed')}
-                        </Badge>
-                    ) : null}
-                    {mod.adult ? (
-                        <Badge tone="warning" className="bg-surface-1/90 backdrop-blur">
-                            {t('mods.browse.adult')}
-                        </Badge>
-                    ) : null}
-                    {!mod.available ? <Badge className="bg-surface-1/90">{t('mods.browse.unavailable')}</Badge> : null}
-                </div>
-                {hidden ? (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center">
-                        <Button size="sm" icon={Eye} onClick={() => onReveal(mod.modId)}>
-                            {t('mods.browse.reveal')}
-                        </Button>
-                    </div>
-                ) : null}
-            </div>
-            <div className="flex flex-1 flex-col gap-1 p-3">
-                <h3 className="text-sm leading-snug font-semibold text-fg">
-                    <button
-                        type="button"
-                        data-open
-                        onClick={() => onOpen(mod.modId)}
-                        className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
-                    >
-                        <PlainText text={mod.name} lines={2} />
-                    </button>
-                </h3>
-                <PlainText as="p" text={t('mods.browse.by', { author: mod.author || mod.uploaderName })} lines={1} className="text-xs text-fg-subtle" />
-                <PlainText as="p" text={mod.summary} lines={2} className="text-xs text-fg-muted" />
-                <div className="mt-auto flex items-center gap-3 pt-2 text-2xs text-fg-subtle tabular">
-                    <span className="flex items-center gap-1" title={`${t('mods.browse.downloads')}: ${formatNumber(mod.downloads, locale)}`}>
-                        <Download className="size-3" aria-hidden />
-                        <span className="sr-only">{t('mods.browse.downloads')}</span>
-                        {formatCompact(mod.downloads, locale)}
-                    </span>
-                    <span className="flex items-center gap-1" title={`${t('mods.browse.endorsements')}: ${formatNumber(mod.endorsements, locale)}`}>
-                        <ThumbsUp className="size-3" aria-hidden />
-                        <span className="sr-only">{t('mods.browse.endorsements')}</span>
-                        {formatCompact(mod.endorsements, locale)}
-                    </span>
-                    <span className="ml-auto flex min-w-0 items-center gap-1 truncate">
-                        <CalendarClock className="size-3 shrink-0" aria-hidden />
-                        <span className="truncate">{t('mods.browse.updated', { time: formatRelative(mod.updatedAt, locale) })}</span>
-                    </span>
-                </div>
-            </div>
-        </li>
+        <ModCard
+            pictureUrl={mod.pictureUrl}
+            name={mod.name}
+            by={mod.author || mod.uploaderName}
+            summary={mod.summary}
+            meta={t('mods.card.meta', { downloads: formatCompact(mod.downloads, locale), endorsements: formatCompact(mod.endorsements, locale) })}
+            flag={flag}
+            hidden={hidden}
+            muted={!mod.available}
+            onReveal={() => onReveal(mod.modId)}
+            onOpen={() => onOpen(mod.modId)}
+        />
     );
 });

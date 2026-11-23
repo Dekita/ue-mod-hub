@@ -3,6 +3,8 @@ export { Badge } from './Badge';
 export type { BadgeProps, Tone } from './Badge';
 export { BlockButton, Button, blockClasses, buttonClasses } from './Button';
 export type { BlockButtonProps, BlockSize, BlockVariant, ButtonProps, ButtonSize, ButtonVariant, IconComponent } from './Button';
+export { BlockLink } from './BlockLink';
+export type { BlockLinkProps } from './BlockLink';
 export { Card, CardBody, CardFooter, CardHeader } from './Card';
 export { Caret } from './Caret';
 export { Checkbox } from './Checkbox';

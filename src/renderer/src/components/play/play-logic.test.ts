@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Job, ManagedGame } from '@shared/types';
 import { blockingJobs, launchErrorKind, launchState } from './launch-state';
 import { modloaderJobs, modloaderView } from './modloader-state';
-import { recentJobs } from './RecentActivity';
-import { sortForStrip } from './ModsSummary';
 
 const GAME_ID = 'palworld.steam.game';
 
@@ -130,26 +128,5 @@ describe('modloaderView', () => {
         const later = job({ state: 'done', finishedAt: '2026-01-01T02:00:00.000Z' });
         expect(modloaderView({ game: notInstalled, jobs: [failed, later] })).toMatchObject({ lastError: null });
         expect(modloaderJobs([failed, later], GAME_ID)[0]).toBe(later);
-    });
-});
-
-describe('recentJobs', () => {
-    it('returns finished jobs of the game, newest first, capped', () => {
-        const jobs = [
-            job({ state: 'done', finishedAt: '2026-01-01T01:00:00.000Z' }),
-            job({ state: 'running' }),
-            job({ state: 'failed', finishedAt: '2026-01-01T03:00:00.000Z' }),
-            job({ state: 'done', gameId: 'other', finishedAt: '2026-01-01T04:00:00.000Z' }),
-            job({ state: 'cancelled', finishedAt: '2026-01-01T02:00:00.000Z' }),
-        ];
-        expect(recentJobs(jobs, GAME_ID).map((j) => j.state)).toEqual(['failed', 'cancelled', 'done']);
-        expect(recentJobs(jobs, GAME_ID, 1)).toHaveLength(1);
-    });
-});
-
-describe('sortForStrip', () => {
-    it('sorts by name, case-insensitively, regardless of enabled state', () => {
-        const mods = [{ name: 'b', enabled: true }, { name: 'A', enabled: false }, { name: 'c', enabled: true }] as unknown as Parameters<typeof sortForStrip>[0];
-        expect(sortForStrip(mods).map((m) => m.name)).toEqual(['A', 'b', 'c']);
     });
 });

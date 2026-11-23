@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Server } from 'lucide-react';
 import type { ServerEntry } from '@shared/types';
+import { GameArt } from '@/components/game/GameArt';
 import { cn } from '@/lib/cn';
 import { safeImageUrl } from '@/lib/safe-url';
 
@@ -22,16 +22,14 @@ function UntrustedImage({ url, className }: { url: string | null; className?: st
     );
 }
 
-/** Splash image of a server (untrusted URL, https only) with its logo, or a neutral fallback. Fills its box. */
-export function ServerArt({ server, className, logoClassName }: { server: Pick<ServerEntry, 'splashUrl' | 'logoUrl'>; className?: string; logoClassName?: string }) {
+/** Splash image of a server (untrusted URL, https only) with its logo, over the game's key art (shown when the server has none). Fills its box. */
+export function ServerArt({ server, className, logoClassName }: { server: Pick<ServerEntry, 'splashUrl' | 'logoUrl' | 'gameKey'>; className?: string; logoClassName?: string }) {
     return (
-        <div className={cn('relative overflow-hidden bg-linear-to-br from-surface-3 to-surface-2', className)}>
-            <div className="absolute inset-0 flex items-center justify-center text-fg-subtle/60">
-                <Server className="size-8" aria-hidden />
-            </div>
+        <div className={cn('relative overflow-hidden bg-edge', className)}>
+            <GameArt gameKey={server.gameKey} name={server.gameKey} className="absolute inset-0 size-full opacity-60" />
             <UntrustedImage url={server.splashUrl} className="absolute inset-0 size-full object-cover" />
             {server.logoUrl ? (
-                <div className={cn('absolute bottom-2 left-2 overflow-hidden rounded-md border border-white/20 bg-black/40 shadow-sm', logoClassName ?? 'size-10')}>
+                <div className={cn('absolute bottom-2 left-2 overflow-hidden rounded-md border-3 border-edge2 bg-inset', logoClassName ?? 'size-10')}>
                     <UntrustedImage url={server.logoUrl} className="size-full object-cover" />
                 </div>
             ) : null}

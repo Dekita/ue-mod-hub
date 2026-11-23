@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { CalendarClock, CheckCircle2, Download, Eye, ExternalLink as ExternalLinkIcon, Info, RefreshCw, ThumbsUp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { NexusFile } from '@shared/types';
-import { Badge, Button, Dialog, ErrorState, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@/components/ui';
+import { Badge, BlockButton, Dialog, ErrorState, Facts, FrameBox, Inset, Rule, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@/components/ui';
 import { PlainText, SafeBBCode, openExternal } from '@/components/safe';
 import { queryKeys, useCommandMutation, useCommandQuery } from '@/data';
-import { cn } from '@/lib/cn';
-import { formatBytes, formatCompact, formatDate, formatNumber } from '@/lib/format';
+import { formatBytes, formatCompact, formatDate, formatRelative } from '@/lib/format';
 import { useI18n } from '@/i18n';
+import { BlockNav } from './BlockNav';
 import { useAdultReveal } from './install-context';
 import type { InstallContext } from './install-context';
+import { ManageInstalled } from './ManageInstalled';
 import { ModArt } from './ModArt';
-import { NexusInstallButton } from './NexusInstallButton';
-import { groupFiles, htmlToText, nexusModUrl } from './nexus';
+import { NexusInstallButton, useNexusFileInstall } from './NexusInstallButton';
+import { groupFiles, htmlToText, nexusModUrl, primaryFile } from './nexus';
 
 export interface ModDetailsDialogProps {
     ctx: InstallContext;
@@ -23,7 +23,12 @@ export interface ModDetailsDialogProps {
     onOpenChange: (open: boolean) => void;
 }
 
-/** Nexus mod details: header, description (SafeBBCode), files by category with install buttons, changelog. */
+type DetailsTab = 'description' | 'files' | 'changelog' | 'manage';
+
+/**
+ * Nexus mod details (the mockup modal): title + facts line, framed picture, Details / Files /
+ * Changelog (+ Manage when installed), and the main-file install block in the footer.
+ */
 export function ModDetailsDialog({ ctx, modId, open, onOpenChange }: ModDetailsDialogProps) {
     const { t, locale } = useI18n();
     const { game } = ctx;
@@ -31,7 +36,7 @@ export function ModDetailsDialog({ ctx, modId, open, onOpenChange }: ModDetailsD
     const args = { gameId: game.id, modId };
     const mod = useCommandQuery('nexus.mod', args);
     const files = useCommandQuery('nexus.files', args);
-    const [tab, setTab] = useState<'description' | 'files' | 'changelog'>('description');
+    const [tab, setTab] = useState<DetailsTab>('description');
     const revealed = useAdultReveal((s) => s.revealed.has(modId));
     const reveal = useAdultReveal((s) => s.reveal);
 
@@ -43,10 +48,7 @@ export function ModDetailsDialog({ ctx, modId, open, onOpenChange }: ModDetailsD
     });
     const refreshing = refreshMod.isPending || refreshFiles.isPending;
     const onRefresh = async () => {
-        const results = await Promise.allSettled([
-            refreshMod.mutateAsync({ ...args, refresh: true }),
-            refreshFiles.mutateAsync({ ...args, refresh: true }),
-        ]);
+        const results = await Promise.allSettled([refreshMod.mutateAsync({ ...args, refresh: true }), refreshFiles.mutateAsync({ ...args, refresh: true })]);
         if (results.every((r) => r.status === 'fulfilled')) toast.success(t('mods.details.refreshed'));
     };
 
@@ -55,93 +57,78 @@ export function ModDetailsDialog({ ctx, modId, open, onOpenChange }: ModDetailsD
     const installed = ctx.installed.get(modId);
     const installedFile = installed ? files.data?.find((f) => f.fileId === installed.nexus?.fileId) : undefined;
     const pageUrl = game.nexusSlug ? nexusModUrl(game.nexusSlug, modId) : null;
-    const groups = groupFiles(files.data ?? []);
-    const changelogs = (files.data ?? [])
-        .filter((f) => htmlToText(f.changelogHtml))
-        .sort((a, b) => (b.uploadedAt ?? '').localeCompare(a.uploadedAt ?? ''));
-    const premiumHint = ctx.hasKey && !ctx.isPremium;
+    const ordered = groupFiles(files.data ?? []).flatMap((g) => g.files);
+    const main = primaryFile(files.data ?? []);
+    const changelogs = (files.data ?? []).filter((f) => htmlToText(f.changelogHtml)).sort((a, b) => (b.uploadedAt ?? '').localeCompare(a.uploadedAt ?? ''));
+    const activeTab: DetailsTab = tab === 'manage' && !installed ? 'description' : tab;
 
     return (
-        <Dialog
-            open={open}
-            onOpenChange={onOpenChange}
-            size="xl"
-            className="h-[min(860px,100%)]"
-            media={
-                <div className="relative h-36 shrink-0 overflow-hidden border-b border-line [@media(max-height:760px)]:h-20">
-                    {mod.isLoading ? <Skeleton className="size-full rounded-none" /> : <ModArt url={data?.pictureUrl} blurred={hidden} eager className="size-full" />}
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-surface-1 via-surface-1/30 to-transparent" />
-                    {hidden ? (
-                        <Button size="sm" icon={Eye} className="absolute top-3 right-12" onClick={() => reveal(modId)}>
-                            {t('mods.details.showAnyway')}
-                        </Button>
-                    ) : null}
-                </div>
-            }
-            title={mod.isLoading ? <Skeleton className="h-6 w-64" /> : <PlainText text={data?.name ?? `#${modId}`} lines={2} />}
-            description={
-                data ? (
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <PlainText text={t('mods.details.by', { author: data.author || data.uploaderName })} />
-                        <Badge>{t('mods.details.version', { version: data.version || '?' })}</Badge>
-                        {data.adult ? <Badge tone="warning">{t('mods.browse.adult')}</Badge> : null}
-                    </span>
-                ) : undefined
-            }
-            bodyClassName="pb-5"
-        >
-            {mod.isError ? (
-                <ErrorState title={t('mods.details.notFound')} error={mod.error} onRetry={() => void mod.refetch()} retrying={mod.isFetching} />
-            ) : (
-                <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                        <dl className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                            <Stat icon={Download} label={t('mods.details.downloads')} value={data ? formatCompact(data.downloads, locale) : null} title={data ? formatNumber(data.downloads, locale) : undefined} />
-                            <Stat icon={ThumbsUp} label={t('mods.details.endorsements')} value={data ? formatCompact(data.endorsements, locale) : null} title={data ? formatNumber(data.endorsements, locale) : undefined} />
-                            <Stat icon={CalendarClock} label={t('mods.details.updated')} value={data ? formatDate(data.updatedAt, locale) : null} />
-                        </dl>
-                        <div className="ml-auto flex items-center gap-1.5">
-                            <Button size="sm" variant="ghost" icon={RefreshCw} loading={refreshing} onClick={() => void onRefresh()}>
-                                {t('mods.details.refresh')}
-                            </Button>
-                            {pageUrl ? (
-                                <Button size="sm" iconRight={ExternalLinkIcon} onClick={() => void openExternal(pageUrl)}>
-                                    {t('mods.details.openNexus')}
-                                </Button>
+        <Tabs value={activeTab} onValueChange={(v) => setTab(v as DetailsTab)}>
+            <Dialog
+                open={open}
+                onOpenChange={onOpenChange}
+                size="lg"
+                className="h-[min(880px,100%)]"
+                title={mod.isLoading ? <Skeleton className="h-7 w-72" /> : <PlainText text={data?.name ?? `#${modId}`} lines={2} />}
+                description={
+                    data ? (
+                        <Facts
+                            parts={[
+                                <PlainText key="by" text={t('mods.details.by', { author: data.author || data.uploaderName })} />,
+                                data.version ? t('mods.details.version', { version: data.version }) : null,
+                                <>
+                                    <em>{formatCompact(data.downloads, locale)}</em> {t('mods.details.downloadsWord')}
+                                </>,
+                                <>
+                                    <em>{formatCompact(data.endorsements, locale)}</em> {t('mods.details.endorsementsWord')}
+                                </>,
+                                data.updatedAt ? t('mods.details.updatedAgo', { time: formatRelative(data.updatedAt, locale) }) : null,
+                                data.adult ? t('mods.browse.adult') : null,
+                            ]}
+                        />
+                    ) : undefined
+                }
+                media={
+                    <>
+                        {mod.isLoading ? (
+                            <Skeleton className="h-[clamp(96px,30vh,300px)] [@media(max-height:760px)]:h-24 rounded-lg" />
+                        ) : (
+                            <FrameBox className="relative h-[clamp(96px,30vh,300px)] [@media(max-height:760px)]:h-24">
+                                <ModArt url={data?.pictureUrl} blurred={hidden} eager className="size-full" />
+                                {hidden ? (
+                                    <div className="absolute inset-0 grid place-items-center">
+                                        <BlockButton size="xs" title={t('mods.card.reveal')} onClick={() => reveal(modId)} />
+                                    </div>
+                                ) : null}
+                            </FrameBox>
+                        )}
+                        <div className="pt-3.5">
+                            <TabsList aria-label={t('mods.details.tabsLabel')}>
+                                <TabsTrigger value="description">{t('mods.details.tabs.description')}</TabsTrigger>
+                                <TabsTrigger value="files" adornment={files.data ? files.data.length : null}>
+                                    {t('mods.details.tabs.files')}
+                                </TabsTrigger>
+                                <TabsTrigger value="changelog">{t('mods.details.tabs.changelog')}</TabsTrigger>
+                                {installed ? <TabsTrigger value="manage">{t('mods.details.tabs.manage')}</TabsTrigger> : null}
+                            </TabsList>
+                        </div>
+                    </>
+                }
+                footerClassName="block"
+                footer={<DetailsFooter ctx={ctx} modId={modId} main={main} filesLoading={files.isLoading} pageUrl={pageUrl} />}
+            >
+                {mod.isError ? (
+                    <ErrorState title={t('mods.details.notFound')} error={mod.error} onRetry={() => void mod.refetch()} retrying={mod.isFetching} />
+                ) : (
+                    <>
+                        <TabsContent value="description" className="flex flex-col gap-3.5">
+                            {installed ? (
+                                <p className="text-[0.9375rem] text-muted">
+                                    <em className="font-bold text-acc-text not-italic">{t(installed.enabled ? 'mods.details.youHave' : 'mods.details.youHaveOff')}</em>{' '}
+                                    {installedFile ? <PlainText text={`${installedFile.name} · v${installedFile.version}`} /> : `v${installed.version}`}
+                                </p>
                             ) : null}
-                        </div>
-                    </div>
-
-                    {installed ? (
-                        <div className="flex items-center gap-2.5 rounded-lg border border-success/35 bg-success/10 px-3 py-2 text-sm">
-                            <CheckCircle2 className="size-4 shrink-0 text-success-ink" aria-hidden />
-                            <span className="min-w-0 flex-1 truncate">
-                                {t(installed.enabled ? 'mods.details.installedAs' : 'mods.details.installedDisabled', {
-                                    file: installedFile ? `${installedFile.name} · v${installedFile.version}` : `v${installed.version}`,
-                                })}
-                            </span>
-                            <Link to="/mods/installed" onClick={() => onOpenChange(false)} className="shrink-0 text-xs font-medium text-primary-ink hover:underline">
-                                {t('mods.tabs.installed')}
-                            </Link>
-                        </div>
-                    ) : null}
-
-                    {data && !data.available ? (
-                        <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning-ink">
-                            {t('mods.details.unavailable')}
-                        </div>
-                    ) : null}
-
-                    <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} variant="pills">
-                        <TabsList className="self-start">
-                            <TabsTrigger value="description">{t('mods.details.tabs.description')}</TabsTrigger>
-                            <TabsTrigger value="files" adornment={files.data ? <span className="text-xs text-fg-subtle tabular">{files.data.length}</span> : null}>
-                                {t('mods.details.tabs.files')}
-                            </TabsTrigger>
-                            <TabsTrigger value="changelog">{t('mods.details.tabs.changelog')}</TabsTrigger>
-                        </TabsList>
-
-                        <TabsContent value="description" className="pt-4">
+                            {data && !data.available ? <p className="font-bold text-warning-ink">{t('mods.details.unavailable')}</p> : null}
                             {mod.isLoading ? (
                                 <div className="flex flex-col gap-2">
                                     <Skeleton className="h-4 w-3/4" />
@@ -150,139 +137,168 @@ export function ModDetailsDialog({ ctx, modId, open, onOpenChange }: ModDetailsD
                                     <Skeleton className="h-4 w-2/3" />
                                 </div>
                             ) : hidden ? (
-                                <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface-2 p-6 text-center">
-                                    <p className="text-sm text-fg-muted">{t('mods.details.adultHidden')}</p>
-                                    <Button size="sm" icon={Eye} onClick={() => reveal(modId)}>
-                                        {t('mods.details.showAnyway')}
-                                    </Button>
-                                </div>
+                                <Inset className="flex flex-col items-center gap-3 px-6 py-6 text-center">
+                                    <p className="text-muted">{t('mods.details.adultHidden')}</p>
+                                    <BlockButton size="xs" title={t('mods.details.showAnyway')} onClick={() => reveal(modId)} />
+                                </Inset>
                             ) : data?.description ? (
                                 <SafeBBCode source={data.description} />
                             ) : data?.summary ? (
-                                <PlainText as="p" text={data.summary} preserveLines className="text-sm text-fg-muted" />
+                                <PlainText as="p" text={data.summary} preserveLines className="text-text" />
                             ) : (
-                                <p className="text-sm text-fg-muted">{t('mods.details.noDescription')}</p>
+                                <p className="text-muted">{t('mods.details.noDescription')}</p>
                             )}
+                            <div className="flex justify-end pt-1">
+                                <BlockButton size="xs" variant="ghost" title={t('mods.details.refresh')} loading={refreshing} onClick={() => void onRefresh()} />
+                            </div>
                         </TabsContent>
 
-                        <TabsContent value="files" className="pt-4">
-                            {premiumHint ? <PremiumNote ctx={ctx} /> : !ctx.hasKey ? <Note>{t('mods.install.noKey')}</Note> : null}
+                        <TabsContent value="files" className="flex flex-col gap-3">
+                            <FreeAccountNote ctx={ctx} />
                             {files.isLoading ? (
-                                <div className="flex flex-col gap-2">
-                                    <Skeleton className="h-16 rounded-lg" />
-                                    <Skeleton className="h-16 rounded-lg" />
+                                <div className="flex flex-col gap-3">
+                                    <Skeleton className="h-14 rounded-lg" />
+                                    <Skeleton className="h-14 rounded-lg" />
                                 </div>
                             ) : files.isError ? (
                                 <ErrorState size="sm" error={files.error} onRetry={() => void files.refetch()} />
-                            ) : groups.length === 0 ? (
-                                <p className="text-sm text-fg-muted">{t('mods.details.noFiles')}</p>
+                            ) : ordered.length === 0 ? (
+                                <p className="text-muted">{t('mods.details.noFiles')}</p>
                             ) : (
-                                <div className="flex flex-col gap-4">
-                                    {groups.map((group) => (
-                                        <section key={group.category} aria-labelledby={`files-${group.category}`}>
-                                            <h3 id={`files-${group.category}`} className="mb-1.5 text-2xs font-semibold tracking-wider text-fg-subtle uppercase">
-                                                {t(`mods.details.categories.${group.category === 'other' ? 'otherFiles' : group.category}`)}
-                                            </h3>
-                                            <ul className="flex flex-col gap-1.5">
-                                                {group.files.map((file) => (
-                                                    <FileRow key={file.fileId} ctx={ctx} modId={modId} file={file} />
-                                                ))}
-                                            </ul>
-                                        </section>
+                                <ul className="flex flex-col">
+                                    {ordered.map((file, i) => (
+                                        <FileRow key={file.fileId} ctx={ctx} modId={modId} file={file} first={i === 0} />
                                     ))}
-                                </div>
+                                </ul>
                             )}
                         </TabsContent>
 
-                        <TabsContent value="changelog" className="pt-4">
+                        <TabsContent value="changelog">
                             {files.isLoading ? (
                                 <Skeleton className="h-20 rounded-lg" />
                             ) : changelogs.length === 0 ? (
-                                <p className="text-sm text-fg-muted">{t('mods.details.noChangelog')}</p>
+                                <p className="text-muted">{t('mods.details.noChangelog')}</p>
                             ) : (
-                                <ol className="flex flex-col gap-3">
-                                    {changelogs.map((file) => (
-                                        <li key={file.fileId} className="rounded-lg border border-line bg-surface-2/60 p-3">
-                                            <div className="flex items-center gap-2 text-sm font-semibold">
-                                                <Badge tone="info">{t('mods.details.version', { version: file.version || '?' })}</Badge>
-                                                <PlainText text={file.name} className="truncate" />
-                                                <span className="ml-auto shrink-0 text-xs font-normal text-fg-subtle">{formatDate(file.uploadedAt, locale)}</span>
+                                <ol className="flex flex-col gap-3.5">
+                                    {changelogs.map((file, i) => (
+                                        <li key={file.fileId} className="flex flex-col gap-1.5">
+                                            {i > 0 ? <Rule className="mb-2" /> : null}
+                                            <div className="flex items-baseline gap-3">
+                                                <span className="font-extrabold text-heading tabular">{t('mods.details.version', { version: file.version || '?' })}</span>
+                                                <PlainText text={file.name} className="min-w-0 flex-1 truncate text-muted" />
+                                                <span className="shrink-0 text-sm text-muted">{formatDate(file.uploadedAt, locale)}</span>
                                             </div>
-                                            <PlainText as="p" text={htmlToText(file.changelogHtml)} preserveLines className="selectable mt-2 text-sm leading-relaxed text-fg-muted" />
+                                            <PlainText as="p" text={htmlToText(file.changelogHtml)} preserveLines className="selectable leading-relaxed text-text" />
                                         </li>
                                     ))}
                                 </ol>
                             )}
                         </TabsContent>
-                    </Tabs>
-                </div>
-            )}
-        </Dialog>
+
+                        {installed ? (
+                            <TabsContent value="manage">
+                                <ManageInstalled gameId={game.id} nexusSlug={game.nexusSlug} mod={installed} onReinstall={() => setTab('files')} />
+                            </TabsContent>
+                        ) : null}
+                    </>
+                )}
+            </Dialog>
+        </Tabs>
     );
 }
 
-function Stat({ icon: Icon, label, value, title }: { icon: typeof Download; label: string; value: string | null; title?: string }) {
-    return (
-        <div className="flex items-center gap-1.5" title={title}>
-            <Icon className="size-3.5 text-fg-subtle" aria-hidden />
-            <dt className="sr-only">{label}</dt>
-            <dd className="font-medium tabular">{value ?? <Skeleton className="h-4 w-10" />}</dd>
-        </div>
-    );
+/** Missing key: one line above the file rows (the free-account line sits above the footer block). */
+function FreeAccountNote({ ctx }: { ctx: InstallContext }) {
+    const { t } = useI18n();
+    if (!ctx.hasKey) return <p className="text-sm text-muted">{t('mods.install.noKey')}</p>;
+    return null;
 }
 
-function Note({ children, className }: { children: ReactNode; className?: string }) {
-    return (
-        <div className={cn('mb-3 flex items-start gap-2.5 rounded-lg border border-info/35 bg-info/10 px-3 py-2.5 text-sm', className)}>
-            <Info className="mt-0.5 size-4 shrink-0 text-info-ink" aria-hidden />
-            <div className="min-w-0 flex-1">{children}</div>
-        </div>
-    );
-}
-
-/** Explains the free-account flow: "Mod manager download" on nexusmods.com opens the nxm:// prompt here. */
+/** Explains the free-account flow: "Mod Manager Download" on nexusmods.com opens the nxm:// prompt here. */
 export function PremiumNote({ ctx, className }: { ctx: InstallContext; className?: string }) {
     const { t } = useI18n();
     return (
-        <Note className={className}>
-            <p className="font-medium text-fg">{t('mods.install.premiumTitle')}</p>
-            <p className="mt-0.5 text-xs text-fg-muted">{t('mods.install.premiumBody')}</p>
+        <p className={className ?? 'text-sm text-muted'}>
+            <span className="font-bold text-heading">{t('mods.install.premiumTitle')}</span> {t('mods.install.premiumBody')}
             {!ctx.nxmLinks ? (
-                <p className="mt-1.5 text-xs text-warning-ink">
-                    {t('mods.install.nxmOff')}{' '}
-                    <Link to="/settings/app" className="font-medium text-primary-ink hover:underline">
+                <>
+                    {' '}
+                    <span className="text-warning-ink">{t('mods.install.nxmOff')}</span>{' '}
+                    <Link to="/settings/app" className="font-bold text-acc-text hover:underline">
                         {t('mods.install.nxmOffAction')}
                     </Link>
-                </p>
+                </>
             ) : null}
-        </Note>
+        </p>
     );
 }
 
-function FileRow({ ctx, modId, file }: { ctx: InstallContext; modId: number; file: NexusFile }) {
+function DetailsFooter({ ctx, modId, main, filesLoading, pageUrl }: { ctx: InstallContext; modId: number; main: NexusFile | null; filesLoading: boolean; pageUrl: string | null }) {
+    const { t, locale } = useI18n();
+    const state = useNexusFileInstall(ctx, modId, main?.fileId ?? null);
+    const fileLine = main ? t('mods.details.mainFileSub', { file: main.name, version: main.version ? `v${main.version}` : '', size: formatBytes(main.sizeBytes, locale) }) : '';
+
+    let accent: ReactNode;
+    if (!ctx.hasKey) {
+        accent = <BlockNav to="/settings/nexus" variant="accent" title={t('mods.browse.connect')} subtitle={t('mods.browse.connectSub')} />;
+    } else if (filesLoading) {
+        accent = <BlockButton variant="accent" loading title={t('mods.details.installMain')} subtitle={t('mods.details.lookingForFiles')} />;
+    } else if (!main || state.mode === 'none') {
+        accent = <BlockButton variant="accent" disabled title={t('mods.details.installMain')} subtitle={t('mods.details.noMainFile')} />;
+    } else if (state.mode === 'busy') {
+        accent = <BlockButton variant="accent" loading title={<span className="tabular">{state.busyLabel}</span>} subtitle={fileLine} />;
+    } else if (state.mode === 'browser') {
+        accent = (
+            <BlockButton
+                variant="accent"
+                title={t('mods.install.mmDownload')}
+                subtitle={state.premiumFailed ? t('mods.install.premiumFailedSub') : t('mods.install.mmDownloadSub')}
+                onClick={state.run}
+            />
+        );
+    } else {
+        const title = state.isInstalledFile ? t('mods.details.reinstallMain') : state.isOtherFileInstalled ? t('mods.details.updateMain') : t('mods.details.installMain');
+        accent = <BlockButton variant={state.isInstalledFile ? 'default' : 'accent'} title={title} subtitle={fileLine} onClick={state.run} />;
+    }
+
+    return (
+        <div className="flex w-full flex-col gap-2.5">
+            {ctx.hasKey && !ctx.isPremium && state.mode === 'browser' ? <PremiumNote ctx={ctx} className="px-2 text-sm text-muted" /> : null}
+            <div className="grid grid-cols-[minmax(0,1fr)_220px] gap-3 max-[700px]:grid-cols-1">
+                {accent}
+                {pageUrl ? <BlockButton title={t('mods.details.openNexus')} subtitle={t('mods.details.openNexusSub')} onClick={() => void openExternal(pageUrl)} /> : null}
+            </div>
+        </div>
+    );
+}
+
+function FileRow({ ctx, modId, file, first }: { ctx: InstallContext; modId: number; file: NexusFile; first: boolean }) {
     const { t, locale } = useI18n();
     const installed = ctx.installed.get(modId)?.nexus?.fileId === file.fileId;
     const cached = ctx.cached.has(`${modId}:${file.fileId}`);
     return (
-        <li className={cn('flex items-start gap-3 rounded-lg border bg-surface-2/60 px-3 py-2.5', installed ? 'border-success/40' : 'border-line')}>
+        <li className={first ? 'flex items-center gap-4 pb-3' : 'flex items-center gap-4 border-t-3 border-edge py-3'}>
             <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                    <PlainText text={file.name} className="text-sm font-medium text-fg" />
-                    {file.version ? <Badge>{t('mods.details.version', { version: file.version })}</Badge> : null}
-                    {installed ? (
-                        <Badge tone="success" icon={CheckCircle2}>
-                            {t('mods.details.installedBadge')}
-                        </Badge>
-                    ) : null}
-                    {file.isPrimary ? <Badge tone="primary">{t('mods.details.primary')}</Badge> : null}
-                </div>
-                <p className="mt-0.5 text-xs text-fg-subtle tabular">
-                    {formatBytes(file.sizeBytes, locale)} · {t('mods.details.uploaded', { date: formatDate(file.uploadedAt, locale) })}
-                    {cached && !installed ? <span title={t('mods.install.cachedHint')}> · {t('mods.install.cached')}</span> : null}
-                </p>
-                {file.description ? <PlainText as="p" text={file.description} lines={2} className="mt-1 text-xs text-fg-muted" /> : null}
+                <PlainText text={file.name} className="block truncate font-bold text-heading" />
+                <Facts
+                    className="text-sm"
+                    parts={[
+                        file.version ? t('mods.details.version', { version: file.version }) : null,
+                        formatBytes(file.sizeBytes, locale),
+                        formatDate(file.uploadedAt, locale),
+                        t(`mods.details.categories.${file.category === 'other' ? 'otherFiles' : file.category}`),
+                        file.isPrimary ? t('mods.details.primary') : null,
+                        cached && !installed ? { em: t('mods.install.cached') } : null,
+                    ]}
+                />
+                {file.description ? <PlainText as="p" text={file.description} lines={2} className="mt-0.5 text-sm text-muted" /> : null}
             </div>
-            <NexusInstallButton ctx={ctx} modId={modId} fileId={file.fileId} primary={file.category === 'main' && !installed} />
+            {installed ? (
+                <Badge variant="flag" tone="secondary" size="md">
+                    {t('mods.details.installedBadge')}
+                </Badge>
+            ) : null}
+            <NexusInstallButton ctx={ctx} modId={modId} fileId={file.fileId} size="xs" variant={file.category === 'main' && !installed ? 'primary' : 'default'} className="min-w-[96px] shrink-0" />
         </li>
     );
 }

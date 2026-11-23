@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Job } from '@shared/types';
-import { TooltipProvider } from '@/components/ui';
 import { act, cleanup, render } from '@/test/render';
 import { ModloaderPanelView } from './ModloaderPanel';
 import type { ModloaderPanelViewProps } from './ModloaderPanel';
@@ -34,11 +33,11 @@ function renderPanel(view: ModloaderView, overrides: Partial<ModloaderPanelViewP
         onShowActivity: vi.fn(),
     };
     const { container } = render(
-        <TooltipProvider>
-            <ModloaderPanelView game={{ name: 'Palworld', valid: true }} view={view} {...handlers} {...overrides} />
-        </TooltipProvider>,
+        <ModloaderPanelView game={{ name: 'Palworld', valid: true }} view={view} {...handlers} {...overrides} />,
     );
-    const button = (label: string) => [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+    // Block buttons carry a title line and an optional subtitle; match on the title.
+    const button = (label: string) =>
+        [...container.querySelectorAll('button')].find((b) => (b.querySelector('.umh-blk-title')?.textContent ?? b.textContent)?.trim() === label);
     return { container, handlers, button };
 }
 

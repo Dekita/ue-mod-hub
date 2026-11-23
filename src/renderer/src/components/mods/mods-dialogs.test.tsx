@@ -159,7 +159,8 @@ describe('LocalInstallDialog', () => {
         });
         await flush();
         expect(invoke).toHaveBeenCalledWith('mods.previewLocal', { gameId: game.id, archivePath: preview.archivePath, target: 'pakMods' });
-        await act(async () => button(/^Install$/).click());
+        // The accent block reads "Install Mod" with "Into Pak mods (~mods)!" under it.
+        await act(async () => button(/^Install Mod/).click());
         await flush();
         expect(invoke).toHaveBeenCalledWith('mods.installLocal', { gameId: game.id, archivePath: preview.archivePath, name: 'CoolMod', target: 'pakMods' });
         expect(onClose).toHaveBeenCalled();

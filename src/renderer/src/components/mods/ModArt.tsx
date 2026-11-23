@@ -1,5 +1,4 @@
 import { memo, useState } from 'react';
-import { Package } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { safeImageUrl } from '@/lib/safe-url';
 
@@ -15,13 +14,13 @@ export interface ModArtProps {
     eager?: boolean;
 }
 
-/** Mod picture: lazy-loaded, never sends a referrer, falls back to a neutral tile. Fills its box. */
+/** Mod picture: lazy-loaded, never sends a referrer, falls back to a dark inset tile. Fills its box. */
 export const ModArt = memo(function ModArt({ url, className, blurred, muted, eager }: ModArtProps) {
     const safe = url ? safeImageUrl(url) : null;
     const [failed, setFailed] = useState<string | null>(null);
     const show = safe && failed !== safe;
     return (
-        <div className={cn('relative overflow-hidden bg-surface-3', className)}>
+        <div className={cn('relative overflow-hidden bg-inset', className)}>
             {show ? (
                 <img
                     src={safe}
@@ -38,9 +37,7 @@ export const ModArt = memo(function ModArt({ url, className, blurred, muted, eag
                     )}
                 />
             ) : (
-                <div aria-hidden className={cn('flex size-full items-center justify-center bg-gradient-to-br from-surface-3 to-surface-2 text-fg-subtle', muted && 'opacity-60')}>
-                    <Package className="size-[40%] max-h-8 max-w-8" />
-                </div>
+                <div aria-hidden className={cn('size-full bg-[repeating-linear-gradient(135deg,transparent_0_14px,var(--c-edge)_14px_17px)] opacity-60', muted && 'opacity-30')} />
             )}
         </div>
     );
