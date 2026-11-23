@@ -21,12 +21,13 @@ ipcRenderer.on(IPC_EVENT_CHANNEL, (_event, name: string, payload: unknown) => {
 const api: PreloadApi = {
     async invoke(command: string, args?: unknown) {
         // main validates the command name and its arguments against the contract
-        const response = (await ipcRenderer.invoke(IPC_INVOKE_CHANNEL, command, args)) as IpcResponse<unknown>;
-        if (response.ok) return response.value;
-        const error = new Error(response.error.message) as Error & { code: string };
-        error.name = 'AppError';
-        error.code = response.error.code;
-        throw error;
+        try {
+            return (await ipcRenderer.invoke(IPC_INVOKE_CHANNEL, command, args)) as IpcResponse<unknown>;
+        } catch (error) {
+            // transport failure (handler crashed outside the router, window closing…)
+            const message = error instanceof Error ? error.message : String(error);
+            return { ok: false, error: { code: 'INTERNAL', message } } satisfies IpcResponse<unknown>;
+        }
     },
     on(event: string, listener: (payload: never) => void) {
         if (!events.has(event)) throw new Error(`Unknown event: ${event}`);

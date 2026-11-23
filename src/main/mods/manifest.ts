@@ -3,7 +3,7 @@
  * Validated on read, written atomically. On first use the old app's `palhub.config.json` is
  * imported (read-only; the legacy file is never modified).
  */
-import { readFile, rename } from 'node:fs/promises';
+import { readFile, rename, stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { z } from 'zod';
 import { installTargetSchema } from '@shared/contract';
@@ -110,8 +110,11 @@ export async function readManifest(gameRoot: string, layout: InstallLayout, logg
         await rename(path, aside).catch(() => undefined);
         return emptyManifest();
     }
-    const legacy = await readJson(join(gameRoot, LEGACY_CONFIG_FILE));
+    const legacyPath = join(gameRoot, LEGACY_CONFIG_FILE);
+    const legacy = await readJson(legacyPath);
     if (!legacy.found || legacy.value === undefined) return emptyManifest();
+    // The old app recorded no install time; its config file's age is the closest stable stand-in.
+    now = await stat(legacyPath).then((info) => info.mtime, () => now);
     return importLegacyConfig(legacy.value, gameRoot, layout, now);
 }
 

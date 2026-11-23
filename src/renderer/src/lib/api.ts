@@ -21,7 +21,13 @@ export function call<K extends CommandName>(
     command: K,
     ...args: CommandArgs<K> extends void ? [] : [CommandArgs<K>]
 ): Promise<CommandResult<K>> {
-    return window.api.invoke(command, ...args);
+    return window.api.invoke(command, ...args).then((response) => {
+        if (response.ok) return response.value;
+        const error = new Error(response.error.message) as ApiError;
+        error.name = 'ApiError';
+        error.code = response.error.code;
+        throw error;
+    });
 }
 
 /** Subscribes to a main-process event; returns the unsubscribe function. */

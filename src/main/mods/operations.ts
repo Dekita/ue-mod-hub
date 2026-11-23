@@ -2,6 +2,7 @@
 import { lstat } from 'node:fs/promises';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { AppError } from '@shared/errors';
+import { cleanVersion } from '@shared/text';
 import type { InstallTarget, InstalledMod, JobRef, LocalArchivePreview, ModUpdate, VerifyReport } from '@shared/types';
 import type { JobContext } from '../core';
 import type { ModsContext } from './context';
@@ -23,7 +24,7 @@ export function toInstalledMod(record: ModRecord, archiveAvailable: boolean): In
         key: record.key,
         source: record.source,
         name: record.name,
-        version: record.version,
+        version: cleanVersion(record.version),
         enabled: record.enabled,
         target: record.target,
         nexus: record.nexus,
@@ -55,10 +56,50 @@ async function findRecord(ctx: GameContext, key: string): Promise<ModRecord> {
     return record;
 }
 
+/** Artwork/summary looked up for mods that have none recorded (imports from the old app). null = looked up, nothing found. */
+const artwork = new Map<string, { pictureUrl: string | null; summary: string | null } | null>();
+const artworkLookups = new Set<string>();
+
+/** Fetches missing artwork in the background (Nexus results are cached for a day) and announces it once. */
+function lookUpArtwork(m: ModsContext, gameId: string, slug: string, modIds: number[]): void {
+    if (modIds.length === 0 || artworkLookups.has(gameId) || !m.core.nexus.state().hasKey) return;
+    artworkLookups.add(gameId);
+    void (async () => {
+        let found = false;
+        for (const modId of modIds) {
+            try {
+                const mod = await m.core.nexus.getMod(slug, modId);
+                artwork.set(`${slug}:${modId}`, { pictureUrl: mod.pictureUrl, summary: mod.summary || null });
+                found ||= mod.pictureUrl !== null;
+            } catch (error) {
+                const code = AppError.from(error).code;
+                // hidden/removed mods will never have artwork; anything else may work next time
+                if (code === 'NOT_FOUND' || code === 'NEXUS_ERROR') artwork.set(`${slug}:${modId}`, null);
+                else break;
+            }
+        }
+        if (found) m.core.events.emit('mods.changed', { gameId });
+    })().finally(() => artworkLookups.delete(gameId));
+}
+
 export async function listMods(m: ModsContext, gameId: string): Promise<InstalledMod[]> {
-    const { ctx } = await m.resolveGame(gameId);
+    const { game, ctx } = await m.resolveGame(gameId);
     const manifest = await loadManifest(ctx);
     const mods = await Promise.all(manifest.mods.map(async (r) => toInstalledMod(r, r.archive ? await m.cache.exists(r.archive.ref) : false)));
+    const slug = game.nexusSlug;
+    if (slug) {
+        const missing: number[] = [];
+        for (const mod of mods) {
+            if (mod.pictureUrl || !mod.nexus) continue;
+            const known = artwork.get(`${slug}:${mod.nexus.modId}`);
+            if (known === undefined) missing.push(mod.nexus.modId);
+            else if (known) {
+                mod.pictureUrl = known.pictureUrl;
+                mod.summary ??= known.summary;
+            }
+        }
+        lookUpArtwork(m, gameId, slug, missing);
+    }
     return mods.sort((a, b) => a.name.localeCompare(b.name));
 }
 

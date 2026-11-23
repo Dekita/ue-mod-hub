@@ -1,3 +1,4 @@
+import { cleanSummary, cleanVersion } from '@shared/text';
 import type { NexusAccount, NexusFile, NexusMod } from '@shared/types';
 import type { RawFile, RawMod, RawUser } from './schemas';
 
@@ -41,10 +42,10 @@ export function mapMod(raw: RawMod, gameSlug: string): NexusMod {
         modId: raw.mod_id,
         gameSlug,
         name: raw.name ?? `Mod ${raw.mod_id}`,
-        summary: raw.summary ?? '',
+        summary: cleanSummary(raw.summary),
         description: raw.description ?? null,
         pictureUrl: httpsOrNull(raw.picture_url),
-        version: raw.version ?? '',
+        version: cleanVersion(raw.version),
         author: raw.author ?? '',
         uploaderName: raw.uploaded_by ?? raw.author ?? '',
         uploaderProfileUrl: httpsOrNull(raw.uploaded_users_profile_url),
@@ -80,7 +81,7 @@ export function mapFile(raw: RawFile): NexusFile {
         fileId: raw.file_id,
         name: raw.name ?? raw.file_name ?? `File ${raw.file_id}`,
         fileName: raw.file_name ?? '',
-        version: raw.version ?? raw.mod_version ?? '',
+        version: cleanVersion(raw.version ?? raw.mod_version),
         category: CATEGORIES[(raw.category_name ?? '').toUpperCase()] ?? 'other',
         isPrimary: raw.is_primary === true,
         sizeBytes: sizeBytes(raw),

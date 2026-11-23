@@ -651,8 +651,13 @@ export function installMockApi(): void {
         invoke: (async (command: CommandName, args?: unknown) => {
             await sleep(latency + 60 + Math.random() * 180);
             const handler = handlers[command] as (a: unknown) => unknown;
-            if (!handler) throw new MockError('INVALID_ARGS', `Unknown command ${command}`);
-            return clone(await handler(args));
+            try {
+                if (!handler) throw new MockError('INVALID_ARGS', `Unknown command ${command}`);
+                return { ok: true, value: clone(await handler(args)) };
+            } catch (error) {
+                const code = error instanceof MockError ? error.code : 'INTERNAL';
+                return { ok: false, error: { code, message: error instanceof Error ? error.message : String(error) } };
+            }
         }) as PreloadApi['invoke'],
         on: (event, listener) => {
             const set = listeners.get(event) ?? new Set();

@@ -11,6 +11,7 @@
  */
 import { z } from 'zod';
 import type { EVENT_NAMES as EventNamesList } from './channels';
+import type { IpcResponse } from './errors';
 import type {
     AppInfo,
     CachedArchive,
@@ -328,7 +329,15 @@ export { EVENT_NAMES, IPC_EVENT_CHANNEL, IPC_INVOKE_CHANNEL } from './channels';
 
 /** The API object exposed on `window.api` by the preload script. */
 export interface PreloadApi {
-    invoke<K extends CommandName>(command: K, ...args: CommandArgs<K> extends void ? [] : [CommandArgs<K>]): Promise<CommandResult<K>>;
+    /**
+     * Resolves with the wire response and never rejects for command failures: Electron's context
+     * bridge only carries an Error's message, so an error code thrown here would be lost.
+     * Use `call()` from the renderer's lib/api.ts, which unwraps this and throws a typed ApiError.
+     */
+    invoke<K extends CommandName>(
+        command: K,
+        ...args: CommandArgs<K> extends void ? [] : [CommandArgs<K>]
+    ): Promise<IpcResponse<CommandResult<K>>>;
     /** Subscribes to an event; returns the unsubscribe function. */
     on<E extends EventName>(event: E, listener: (payload: AppEvents[E]) => void): () => void;
     /** Absolute path of a File dropped onto the window (drag & drop of mod archives). */

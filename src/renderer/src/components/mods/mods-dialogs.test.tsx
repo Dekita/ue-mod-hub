@@ -70,7 +70,9 @@ const invoke = vi.fn(async (command: string, args?: { target?: string }) => {
 
 beforeEach(() => {
     invoke.mockClear();
-    (window as unknown as { api: unknown }).api = { invoke, on: () => () => undefined, pathForFile: () => '' };
+    // the preload bridge resolves with the wire response; `call()` unwraps it
+    const bridge = async (command: string, args?: { target?: string }) => ({ ok: true, value: await invoke(command, args) });
+    (window as unknown as { api: unknown }).api = { invoke: bridge, on: () => () => undefined, pathForFile: () => '' };
 });
 afterEach(cleanup);
 
