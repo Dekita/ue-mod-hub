@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GAME_CATALOG } from '@shared/catalog';
+import { GAME_CATALOG } from './testing/builtin-catalog';
 import { buildGamePaths, detectCustomLayout, matchCatalog, validateTarget } from './validate';
 import { makeTempDir, writeTree } from './testing/fake-core';
 

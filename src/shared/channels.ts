@@ -8,6 +8,7 @@ export const IPC_EVENT_CHANNEL = 'umh:event';
 export const EVENT_NAMES = [
     'settings.changed',
     'games.changed',
+    'catalog.changed',
     'mods.changed',
     'jobs.updated',
     'jobs.removed',

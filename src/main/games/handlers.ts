@@ -9,6 +9,7 @@ export function registerGamesHandlers(ipc: IpcRouter, core: Core): void {
 
     ipc.handle('games.catalog', () => games().catalog());
     ipc.handle('games.list', () => games().list());
+    ipc.handle('games.reloadCatalog', () => games().reloadCatalog());
     ipc.handle('games.detect', () => games().detect());
     ipc.handle('games.add', ({ path, custom }) => games().add({ path, custom }));
     ipc.handle('games.pickAndAdd', async (_args, ctx) => {

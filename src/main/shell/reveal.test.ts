@@ -17,6 +17,7 @@ function deps(existing: string[]) {
     return {
         logFile: join('C:', 'data', 'app.log'),
         cacheDir: () => join('C:', 'cache'),
+        gameConfigsDir: join('C:', 'data', 'games'),
         resolveGame: async (id: string) => {
             if (id !== game.id) throw new AppError('GAME_NOT_FOUND', 'nope');
             return game;
@@ -31,6 +32,7 @@ describe('planReveal', () => {
         const d = deps([join('C:', 'data', 'app.log'), root, paths.pakMods, paths.ue4ssRoot]);
         expect(await planReveal({ kind: 'appLog' }, d)).toEqual({ mode: 'file', path: d.logFile });
         expect(await planReveal({ kind: 'cache' }, d)).toEqual({ mode: 'folder', path: join('C:', 'cache') });
+        expect(await planReveal({ kind: 'gameConfigs' }, d)).toEqual({ mode: 'folder', path: join('C:', 'data', 'games') });
         expect(await planReveal({ kind: 'game', gameId: game.id }, d)).toEqual({ mode: 'folder', path: root });
         expect(await planReveal({ kind: 'pakMods', gameId: game.id }, d)).toEqual({ mode: 'folder', path: paths.pakMods });
         expect(await planReveal({ kind: 'ue4ss', gameId: game.id }, d)).toEqual({ mode: 'folder', path: paths.ue4ssRoot });

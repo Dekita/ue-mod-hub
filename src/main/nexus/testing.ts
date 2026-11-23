@@ -61,7 +61,7 @@ export function fakeCore(stateDir: string, options: { key?: string | null; games
         secrets,
         events,
         logger: nullLogger,
-        paths: { userData: stateDir, logFile: '', stateDir, tempDir: stateDir, resourcesDir: stateDir, defaultCacheDir: stateDir },
+        paths: { userData: stateDir, logFile: '', stateDir, tempDir: stateDir, resourcesDir: stateDir, gameConfigsDir: stateDir, defaultCacheDir: stateDir },
         games: {
             list: async () => games,
             resolve: async () => {

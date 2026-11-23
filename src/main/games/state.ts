@@ -1,6 +1,5 @@
 import { join } from 'node:path';
 import { z } from 'zod';
-import { GAME_CATALOG } from '@shared/catalog';
 import type { Platform, Variant } from '@shared/types';
 import { managedGameId } from '../base/ids';
 import { readJsonFile, writeJsonFileAtomic } from './json-file';
@@ -50,11 +49,11 @@ export interface LoadedGames {
  * `{ active: "<key>.<platform>.<variant>", <key>: { <platform>: { <variant>: "<path>" } } }`.
  * A corrupt file is not overwritten by migration; it yields an empty list until the next save.
  */
-export async function loadGameRecords(stateDir: string, legacyStore: () => Record<string, unknown> | null): Promise<LoadedGames> {
+export async function loadGameRecords(stateDir: string, knownKeys: ReadonlySet<string>, legacyStore: () => Record<string, unknown> | null): Promise<LoadedGames> {
     const result = await readJsonFile(gamesStateFile(stateDir), stateSchema);
     if (result.kind === 'ok') return { games: dedupe(result.value.games), migratedActiveId: null, fresh: false };
     if (result.kind === 'invalid') return { games: [], migratedActiveId: null, fresh: false };
-    const migrated = migrateLegacyGames(legacyStore()?.['games']);
+    const migrated = migrateLegacyGames(legacyStore()?.['games'], knownKeys);
     return { ...migrated, fresh: true };
 }
 
@@ -65,9 +64,8 @@ function dedupe(games: GameRecord[]): GameRecord[] {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
-export function migrateLegacyGames(legacy: unknown): { games: GameRecord[]; migratedActiveId: string | null } {
+export function migrateLegacyGames(legacy: unknown, known: ReadonlySet<string>): { games: GameRecord[]; migratedActiveId: string | null } {
     if (!isRecord(legacy)) return { games: [], migratedActiveId: null };
-    const known = new Set(GAME_CATALOG.map((game) => game.key));
     const games: GameRecord[] = [];
     for (const [gameKey, platforms] of Object.entries(legacy)) {
         if (gameKey === 'active' || !known.has(gameKey) || !isRecord(platforms)) continue;

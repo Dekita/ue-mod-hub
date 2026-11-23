@@ -85,6 +85,7 @@ const revealTargetSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('game'), gameId }),
     z.strictObject({ kind: z.literal('pakMods'), gameId }),
     z.strictObject({ kind: z.literal('ue4ss'), gameId }),
+    z.strictObject({ kind: z.literal('gameConfigs') }),
 ]);
 
 const logSourceSchema = z.enum(['app', 'ue4ss']) satisfies z.ZodType<LogSource>;
@@ -120,6 +121,8 @@ export const commandArgs = {
     // games
     'games.catalog': none,
     'games.list': none,
+    /** Re-reads every game config (built-in and the user's folder) from disk. */
+    'games.reloadCatalog': none,
     /** Scans store libraries for catalog games. */
     'games.detect': none,
     /** Adds a game by install folder. `custom` allows unknown Unreal games. */
@@ -227,6 +230,7 @@ export interface CommandResults {
 
     'games.catalog': GameDefinition[];
     'games.list': ManagedGame[];
+    'games.reloadCatalog': GameDefinition[];
     'games.detect': DetectedGame[];
     'games.add': ManagedGame;
     'games.pickAndAdd': ManagedGame | null;
@@ -307,6 +311,8 @@ export const COMMAND_NAMES = Object.keys(commandArgs) as CommandName[];
 export interface AppEvents {
     'settings.changed': Settings;
     'games.changed': ManagedGame[];
+    /** Game configs were reloaded. */
+    'catalog.changed': GameDefinition[];
     /** Installed mods of a game changed. */
     'mods.changed': { gameId: string };
     'jobs.updated': Job;

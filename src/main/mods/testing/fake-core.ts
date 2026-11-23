@@ -114,7 +114,17 @@ export async function createFakeEnv(): Promise<FakeEnv> {
         gameKey: 'palworld',
         name: 'Palworld',
         nexusSlug: 'palworld',
-        definition: { key: 'palworld', name: 'Palworld', nexusSlug: 'palworld', variants: {} },
+        definition: {
+            key: 'palworld',
+            name: 'Palworld',
+            nexusSlug: 'palworld',
+            variants: {},
+            description: null,
+            source: 'builtin',
+            art: { card: null, backgrounds: [] },
+            defaultThemeId: null,
+            themeVars: null,
+        },
         target: { appId: null, projectRoot: 'Pal', exe: 'Palworld' },
         platform: 'steam',
         variant: 'game',
@@ -186,7 +196,7 @@ export async function createFakeEnv(): Promise<FakeEnv> {
 
     const settings = { cacheDir } as Settings;
     const core = {
-        paths: { userData: dir, logFile: join(dir, 'app.log'), stateDir: join(dir, 'state'), tempDir, resourcesDir: dir, defaultCacheDir: cacheDir },
+        paths: { userData: dir, logFile: join(dir, 'app.log'), stateDir: join(dir, 'state'), tempDir, resourcesDir: dir, gameConfigsDir: join(dir, 'games'), defaultCacheDir: cacheDir },
         logger: nullLogger,
         events: bus,
         jobs,

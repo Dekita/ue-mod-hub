@@ -4,6 +4,8 @@ import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { AppError } from '@shared/errors';
 import type { Logger } from '../core';
+import { GAME_ART_HOST, appSchemeRouter } from './app-scheme';
+import type { AppRequestHandler } from './app-scheme';
 
 export const APP_SCHEME = 'app';
 export const APP_ORIGIN = `${APP_SCHEME}://renderer`;
@@ -19,17 +21,26 @@ export function registerAppScheme(): void {
     ]);
 }
 
-/** Serves the built renderer from `rendererDir` on app://renderer/, refusing anything outside it. */
-export function serveRenderer(rendererDir: string): void {
+/** Serves the built renderer from `rendererDir`, refusing anything outside it. */
+export function rendererFileHandler(rendererDir: string): AppRequestHandler {
     const root = resolve(rendererDir);
-    protocol.handle(APP_SCHEME, async (request) => {
+    return async (request) => {
         const url = new URL(request.url);
-        if (url.host !== 'renderer') return new Response('Not found', { status: 404 });
         const relative = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
         const target = resolve(root, relative);
         if (target !== root && !target.startsWith(root + sep)) return new Response('Forbidden', { status: 403 });
         return net.fetch(pathToFileURL(target).toString());
-    });
+    };
+}
+
+/**
+ * The single app:// handler: `renderer` (the built UI; packaged runs only, pass null in dev)
+ * and `game-art` (always). Call once, after app `ready`.
+ */
+export function registerAppProtocol(options: { rendererDir: string | null; gameArt: AppRequestHandler }): void {
+    const hosts: Record<string, AppRequestHandler> = { [GAME_ART_HOST]: options.gameArt };
+    if (options.rendererDir) hosts['renderer'] = rendererFileHandler(options.rendererDir);
+    protocol.handle(APP_SCHEME, appSchemeRouter(hosts));
 }
 
 export function rendererUrl(devServerUrl: string | undefined): string {
@@ -45,7 +56,7 @@ function contentSecurityPolicy(devServerUrl: string | undefined): string {
         // Vite's dev client needs inline scripts for React refresh; production allows none.
         `script-src 'self'${dev ? ` 'unsafe-inline'${devHttp}` : ''}`,
         `style-src 'self' 'unsafe-inline'`,
-        `img-src 'self' data: https:`,
+        `img-src 'self' ${APP_SCHEME}: data: https:`,
         `font-src 'self' data:`,
         `media-src 'self'`,
         `connect-src 'self'${devHttp}${devWs}`,

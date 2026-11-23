@@ -1,0 +1,34 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "MGS: Delta",
+    "description": "A remake of the 2004 game METAL GEAR SOLID 3: SNAKE EATER, with the same gripping story and engrossing world, now with all new graphics and 3D audio.",
+    "nexusSlug": "metalgearsoliddeltasnakeeater",
+    "appNexusModId": 43,
+    "defaultTheme": "delta",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "2417610",
+                    "projectRoot": "MGSDelta",
+                    "exe": "MGSDelta"
+                }
+            },
+            "modloader": {
+                "channel": "experimental",
+                "required": false,
+                "patches": {
+                    "MGSDelta/Binaries/Win64/ue4ss/UE4SS_Signatures/GUObjectArray.lua": "https://raw.githubusercontent.com/mattdavida/MGS-Delta-UE4SS-Fix/refs/heads/main/UE4SS_Signatures/GUObjectArray.lua"
+                }
+            }
+        }
+    }
+}

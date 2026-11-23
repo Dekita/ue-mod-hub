@@ -1,13 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GAME_CATALOG } from '@shared/catalog';
+import { GAME_CATALOG } from './testing/builtin-catalog';
 import { AppError } from '@shared/errors';
 import type { ModloaderStatus } from '@shared/types';
 import { createGamesManager } from './service';
 import type { GamesDeps, GamesManager } from './service';
 import { detectEpicGames, detectInstalledGames, detectSteamGames } from './detect';
 import { nullLogger } from '../base/logger';
+import { createCatalogStore, staticCatalogStore } from './catalog/store';
 import { createFakeCore, makeTempDir, writeTree } from './testing/fake-core';
 import type { FakeCore } from './testing/fake-core';
 
@@ -33,6 +34,7 @@ beforeEach(() => {
         runningImages: async () => deps.running,
         detect: async () => [],
         vanillaPollMs: 5,
+        catalog: staticCatalogStore(GAME_CATALOG),
     };
     games = createGamesManager(fake.core, deps);
     fake.core.games = games;
@@ -76,7 +78,6 @@ describe('games manager', () => {
         await games.add({ path: root });
         await expect(games.resolve('nope.steam.game')).rejects.toMatchObject({ code: 'GAME_NOT_FOUND' });
         writeFileSync(join(root, 'Palworld.exe.bak'), '');
-        const { rmSync } = await import('node:fs');
         rmSync(join(root, 'Palworld.exe'));
         await expect(games.resolve('palworld.steam.game')).rejects.toMatchObject({ code: 'GAME_INVALID' });
         fake.core.mods.counts = async () => {
@@ -242,7 +243,49 @@ describe('detection', () => {
     it('marks detected games that are already managed', async () => {
         const root = palworld();
         await games.add({ path: root });
-        deps.detect = async (catalog) => [{ definition: catalog[0]!, platform: 'steam', variant: 'game', path: root }];
+        deps.detect = async (catalog) => [{ definition: catalog.find((g) => g.key === 'palworld')!, platform: 'steam', variant: 'game', path: root }];
         expect(await games.detect()).toEqual([{ gameKey: 'palworld', name: 'Palworld', platform: 'steam', variant: 'game', path: root, alreadyManaged: true }]);
+    });
+});
+
+describe('catalog reload', () => {
+    const fooConfig = (name: string) =>
+        JSON.stringify({ name, nexusSlug: 'foo', variants: { game: { platforms: { steam: { projectRoot: 'Foo', exe: 'Foo' } } } } });
+
+    it('rescans, emits catalog.changed and games.changed, and marks games whose definition vanished as invalid', async () => {
+        const builtinRoot = join(temp.dir, 'builtin-games');
+        const userRoot = fake.core.paths.gameConfigsDir;
+        writeTree(join(builtinRoot, 'foo'), { 'game.json': fooConfig('Foo'), 'card.webp': 'x' });
+        games.dispose();
+        games = createGamesManager(fake.core, { ...deps, catalog: createCatalogStore({ builtinRoot, userRoot }, nullLogger) });
+        fake.core.games = games;
+        expect(games.catalog().map((g) => g.name)).toEqual(['Foo']);
+        expect(games.artFile('foo', 'card.webp')?.path).toBe(join(builtinRoot, 'foo', 'card.webp'));
+
+        writeTree(temp.dir, { 'Foo/Foo.exe': '', 'Foo/Foo/Content/Paks/a.pak': '', 'Foo/Foo/Binaries/Win64/x.dll': '' });
+        const added = await games.add({ path: join(temp.dir, 'Foo') });
+        expect(added).toMatchObject({ id: 'foo.steam.game', name: 'Foo', valid: true });
+
+        writeTree(join(userRoot, 'foo'), { 'game.json': fooConfig('My Foo') });
+        fake.emitted.length = 0;
+        const reloaded = await games.reloadCatalog();
+        expect(reloaded).toMatchObject([{ key: 'foo', name: 'My Foo', source: 'user' }]);
+        expect(fake.emitted.map((e) => e.event)).toEqual(['catalog.changed', 'games.changed']);
+        expect((await games.list())[0]).toMatchObject({ name: 'My Foo', valid: true });
+
+        rmSync(join(builtinRoot, 'foo'), { recursive: true });
+        writeFileSync(join(userRoot, 'foo', 'game.json'), '{ nope');
+        await expect(games.reloadCatalog()).rejects.toMatchObject({ code: 'INVALID_ARGS', message: expect.stringContaining('foo/game.json: is not valid JSON') });
+        expect(games.catalog()).toEqual([]);
+        expect(games.catalogProblems()).toHaveLength(1);
+        expect((await games.list())[0]).toMatchObject({ id: 'foo.steam.game', name: 'foo', valid: false });
+        await expect(games.resolve('foo.steam.game')).rejects.toMatchObject({ code: 'GAME_INVALID' });
+    });
+
+    it('gives custom games defaults for the catalog-only fields', async () => {
+        writeTree(temp.dir, { 'Bar/Bar.exe': '', 'Bar/Bar/Binaries/Win64/x.dll': '', 'Bar/Bar/Content/Paks/a.pak': '' });
+        const added = await games.add({ path: join(temp.dir, 'Bar'), custom: { name: 'Bar', nexusSlug: null } });
+        const resolved = await games.resolve(added.id);
+        expect(resolved.definition).toMatchObject({ custom: true, source: 'user', description: null, art: { card: null, backgrounds: [] }, defaultThemeId: null, themeVars: null });
     });
 });

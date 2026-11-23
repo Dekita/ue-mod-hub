@@ -1,0 +1,27 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Final Fantasy VII Remake Integrade",
+    "description": "Final Fantasy VII Remake Intergrade is a modern reimagining of the iconic RPG that not only defined an entire genre, but also changed the way we tell stories in video games.",
+    "nexusSlug": "finalfantasy7remake",
+    "defaultTheme": "ff7",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "1462040",
+                    "projectRoot": "End",
+                    "exe": "ff7remake",
+                    "launchViaStore": true
+                }
+            }
+        }
+    }
+}

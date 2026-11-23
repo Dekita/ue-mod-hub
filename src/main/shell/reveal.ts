@@ -14,6 +14,8 @@ export interface RevealPlan {
 export interface RevealDeps {
     logFile: string;
     cacheDir: () => string;
+    /** The user's game-configs folder. */
+    gameConfigsDir: string;
     resolveGame: (gameId: string) => Promise<ResolvedGame>;
     exists?: (path: string) => boolean;
     ensureDir?: (path: string) => void;
@@ -38,8 +40,9 @@ export async function planReveal(target: RevealTarget, deps: RevealDeps): Promis
         case 'appLog':
             if (!exists(deps.logFile)) throw new AppError('NOT_FOUND', 'The app log does not exist yet');
             return { mode: 'file', path: deps.logFile };
-        case 'cache': {
-            const dir = deps.cacheDir();
+        case 'cache':
+        case 'gameConfigs': {
+            const dir = target.kind === 'cache' ? deps.cacheDir() : deps.gameConfigsDir;
             (deps.ensureDir ?? ((p: string) => mkdirSync(p, { recursive: true })))(dir);
             return { mode: 'folder', path: dir };
         }

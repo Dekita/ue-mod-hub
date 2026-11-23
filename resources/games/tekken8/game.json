@@ -1,0 +1,31 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Tekken 8",
+    "description": "Tekken 8 is the latest installment in the popular fighting game series, featuring a diverse cast of characters, stunning visuals, and fast-paced gameplay.",
+    "nexusSlug": "tekken8",
+    "defaultTheme": "ikon",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "2385860",
+                    "projectRoot": "Polaris",
+                    "exe": "Polaris-Win64-Shipping"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": false
+            }
+        }
+    }
+}

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { GAME_CATALOG } from '@shared/catalog';
+import { GAME_CATALOG } from '../games/testing/builtin-catalog';
 import type { GameDefinition, ModloaderSpec, Platform, Variant } from '@shared/types';
 import type { ResolvedGame } from '../core';
 import { buildGamePaths, targetFor } from '../games/validate';

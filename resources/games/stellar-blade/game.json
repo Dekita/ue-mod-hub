@@ -1,0 +1,59 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Stellar Blade",
+    "description": "Stellar Blade is a stylish action-adventure game set in a post-apocalyptic sci-fi world, featuring fast-paced combat, cinematic storytelling, and breathtaking visuals.",
+    "nexusSlug": "stellarblade",
+    "appNexusModId": 206,
+    "defaultTheme": "stellar",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "demo": {
+            "platforms": {
+                "steam": {
+                    "appId": "3564860",
+                    "projectRoot": "SB",
+                    "exe": "SB",
+                    "pathPattern": "/StellarBladeDemo",
+                    "launchViaStore": true
+                }
+            },
+            "modloader": {
+                "channel": "custom",
+                "url": "https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip",
+                "required": false,
+                "stripArchiveRoot": true,
+                "settings": {
+                    "General.bUseUObjectArrayCache": true,
+                    "General.EnableHotReloadSystem": 0
+                }
+            }
+        },
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "3489700",
+                    "projectRoot": "SB",
+                    "exe": "SB",
+                    "launchViaStore": true
+                }
+            },
+            "modloader": {
+                "channel": "custom",
+                "url": "https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip",
+                "required": false,
+                "stripArchiveRoot": true,
+                "settings": {
+                    "General.bUseUObjectArrayCache": true,
+                    "General.EnableHotReloadSystem": 0
+                }
+            }
+        }
+    }
+}

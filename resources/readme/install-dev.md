@@ -46,6 +46,13 @@ yarn dist
 ```
 <hr class="mt-1">
 
+#### Game configs
+
+Supported games are not in the code: each one is a folder in `resources/games/<gameKey>/` with a `game.json`,
+its art and an optional `theme.css`. Users can add or override games the same way in the app's data folder.
+See [resources/games/README.md](../games/README.md) for the format.
+<hr class="mt-1">
+
 #### Project layout
 
 | Path | What lives there |
@@ -54,4 +61,5 @@ yarn dist
 | `src/main` | Main process: mods engine, games, mod loader, Nexus, settings, app shell |
 | `src/preload` | The sandboxed bridge exposed to the interface as `window.api` |
 | `src/renderer` | The React interface |
+| `resources/games` | Built-in game definitions, art and theme files |
 <hr class="mt-1">

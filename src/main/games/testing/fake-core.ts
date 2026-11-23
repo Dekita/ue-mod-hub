@@ -83,6 +83,7 @@ export function createFakeCore(base: string): FakeCore {
             stateDir: join(base, 'userData', 'state'),
             tempDir: join(base, 'userData', 'temp'),
             resourcesDir: join(base, 'resources'),
+            gameConfigsDir: join(base, 'userData', 'games'),
             defaultCacheDir: join(base, 'cache'),
         },
         logger: nullLogger,

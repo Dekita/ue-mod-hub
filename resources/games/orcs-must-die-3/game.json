@@ -1,0 +1,31 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Orcs Must Die! 3",
+    "description": "Orcs Must Die! 3 is a high-octane tower defense and third-person action hybrid where players face relentless waves of orcs using traps, weapons, and magic.",
+    "nexusSlug": "orcsmustdie3",
+    "defaultTheme": "4",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "1029890",
+                    "projectRoot": "OMD",
+                    "exe": "Orcs Must Die! 3"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": false
+            }
+        }
+    }
+}

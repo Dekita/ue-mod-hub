@@ -1,0 +1,27 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Lockdown Protocol",
+    "description": "Lockdown Protocol is a top-down shooter with fast-paced combat, challenging enemies, and a retro-inspired art style.",
+    "nexusSlug": "lockdownprotocol",
+    "defaultTheme": "5",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": []
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "1683320",
+                    "projectRoot": "LockdownProtocol",
+                    "exe": "LockdownProtocol"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": false
+            }
+        }
+    }
+}

@@ -1,0 +1,121 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://github.com/dekita/ue-mod-hub/resources/games/game.schema.json",
+    "title": "UE Mod Hub game config",
+    "description": "games/<gameKey>/game.json - one Unreal Engine game. The folder name is the game key.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "variants"],
+    "properties": {
+        "$schema": { "type": "string", "description": "Path to this schema, for editor completion: \"../game.schema.json\"." },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Display name, e.g. \"Palworld\"." },
+        "description": { "type": "string", "maxLength": 1000, "description": "Short blurb shown on the Play page (plain text)." },
+        "nexusSlug": {
+            "type": ["string", "null"],
+            "pattern": "^[a-z0-9]{1,80}$",
+            "description": "Nexus Mods game domain (nexusmods.com/<slug>), e.g. \"palworld\". Leave out or null when the game has no Nexus page."
+        },
+        "appNexusModId": { "type": "integer", "minimum": 1, "description": "Nexus mod id of UE Mod Hub's own page for this game, if any." },
+        "hidden": { "type": "boolean", "description": "Hide the game from the catalog (it can still be managed)." },
+        "defaultTheme": {
+            "type": "string",
+            "pattern": "^[\\w-]{1,40}$",
+            "description": "Built-in theme id that \"Match my game\" uses when the folder has no theme file, e.g. \"pals\"."
+        },
+        "theme": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_\\-. ]{0,99}\\.[cC][sS][sS]$",
+            "description": "Theme file in this folder (default: theme.css when it exists)."
+        },
+        "art": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Images in this folder. Leave out to use card.* and bg*.* automatically.",
+            "properties": {
+                "card": {
+                    "oneOf": [{ "$ref": "#/definitions/imageFile" }, { "type": "null" }],
+                    "description": "Key art for the game card, e.g. \"card.webp\". null for none."
+                },
+                "backgrounds": {
+                    "type": "array",
+                    "maxItems": 9,
+                    "items": { "$ref": "#/definitions/imageFile" },
+                    "description": "Backdrop images, in order, e.g. [\"bg1.webp\", \"bg2.webp\"]."
+                }
+            }
+        },
+        "variants": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "The full game, its demo and/or its dedicated server.",
+            "properties": {
+                "game": { "$ref": "#/definitions/variant" },
+                "demo": { "$ref": "#/definitions/variant" },
+                "server": { "$ref": "#/definitions/variant" }
+            }
+        }
+    },
+    "definitions": {
+        "imageFile": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_\\-. ]{0,99}\\.([wW][eE][bB][pP]|[pP][nN][gG]|[jJ][pP][eE]?[gG])$",
+            "description": "A webp/png/jpg/jpeg file in this folder (no sub-folders), at most 12 MB."
+        },
+        "variant": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["platforms"],
+            "properties": {
+                "platforms": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                        "steam": { "$ref": "#/definitions/target" },
+                        "epic": { "$ref": "#/definitions/target" },
+                        "xbox": { "$ref": "#/definitions/target" }
+                    }
+                },
+                "modloader": { "$ref": "#/definitions/modloader" }
+            }
+        },
+        "target": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["projectRoot", "exe"],
+            "properties": {
+                "appId": { "type": ["string", "null"], "pattern": "^\\d{1,12}$", "description": "Store app id (Steam app id), e.g. \"1623730\"." },
+                "projectRoot": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Unreal project folder inside the install folder, e.g. \"Pal\"." },
+                "exe": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Game exe relative to the install folder, without \".exe\"." },
+                "pathPattern": { "type": "string", "description": "Regular expression the install path must match (tells a demo from the full game)." },
+                "launchViaStore": { "type": "boolean", "description": "Launch through the store (steam://rungameid/<appId>) instead of the exe. Needs appId." }
+            }
+        },
+        "modloader": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["channel", "required"],
+            "description": "UE4SS for this variant.",
+            "properties": {
+                "kind": { "const": "ue4ss" },
+                "channel": { "enum": ["stable", "experimental", "custom"], "description": "stable: a release tag (version). experimental: the latest experimental build. custom: a download url." },
+                "version": { "type": "string", "pattern": "^v\\d[\\w.-]*$", "description": "Release tag for the stable channel, e.g. \"v3.0.1\"." },
+                "url": { "type": "string", "pattern": "^https://", "description": "https download link for the custom channel." },
+                "required": { "type": "boolean", "description": "Mods for this game generally need UE4SS." },
+                "stripArchiveRoot": { "type": "boolean", "description": "The archive has one wrapping folder that must be removed." },
+                "patches": {
+                    "type": "object",
+                    "additionalProperties": { "type": "string", "pattern": "^https://" },
+                    "description": "Files to overwrite after install: path relative to the install folder -> https link."
+                },
+                "settings": {
+                    "type": "object",
+                    "propertyNames": { "pattern": "^[\\w ]+\\.[\\w ]+$" },
+                    "additionalProperties": { "type": ["string", "number", "boolean"] },
+                    "description": "UE4SS-settings.ini values set after install, keyed \"Section.Key\"."
+                }
+            }
+        }
+    }
+}

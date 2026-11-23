@@ -1,0 +1,31 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Hogwarts Legacy",
+    "description": "Hogwarts Legacy is an immersive, open-world action RPG set in the magical world first introduced in the Harry Potter book series.",
+    "nexusSlug": "hogwartslegacy",
+    "defaultTheme": "hogleg",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "1554650",
+                    "projectRoot": "Phoenix",
+                    "exe": "HogwartsLegacy"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": false
+            }
+        }
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Orcs Must Die! Deathtrap",
+    "description": "Deathtrap is a grim tower defense and action-RPG hybrid set in the same universe as Orcs Must Die, blending tactical trap placement with real-time combat and character progression.",
+    "nexusSlug": "orcsmustdiedeathtrap",
+    "defaultTheme": "4",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "2273980",
+                    "projectRoot": "OMD",
+                    "exe": "OMD-Win64-Shipping"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": false
+            }
+        }
+    }
+}

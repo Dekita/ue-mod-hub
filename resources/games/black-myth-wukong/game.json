@@ -1,0 +1,31 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Black Myth: Wukong",
+    "description": "Black Myth: Wukong is an action-adventure game based on the classic Chinese novel Journey to the West.",
+    "nexusSlug": "blackmythwukong",
+    "defaultTheme": "khakii",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "2358720",
+                    "projectRoot": "b1",
+                    "exe": "b1"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": false
+            }
+        }
+    }
+}

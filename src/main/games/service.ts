@@ -1,11 +1,13 @@
 import { resolve as resolvePath } from 'node:path';
-import { GAME_CATALOG } from '@shared/catalog';
 import { AppError } from '@shared/errors';
 import type { DetectedGame, GameDefinition, ManagedGame, ModloaderSpec, ModloaderStatus, PlatformTarget } from '@shared/types';
 import type { Core, GamesService, ResolvedGame } from '../core';
 import { readLegacyStore } from '../base/legacy-store';
 import { managedGameId } from '../base/ids';
 import type { FoundInstall } from './detect';
+import type { ArtFile } from './catalog/loader';
+import { summarizeProblems } from './catalog/loader';
+import type { CatalogStore } from './catalog/store';
 import { gameImageNames, launchPlan } from './launch';
 import { loadGameRecords, saveGameRecords } from './state';
 import type { CustomGameData, GameRecord } from './state';
@@ -17,13 +19,20 @@ export interface GamesDeps {
     spawnExe(exe: string, cwd: string): Promise<void>;
     runningImages(): Promise<Set<string> | null>;
     detect(catalog: readonly GameDefinition[]): Promise<FoundInstall[]>;
-    catalog?: readonly GameDefinition[];
+    /** Where game definitions come from (the per-game folders). */
+    catalog: CatalogStore;
     vanillaPollMs?: number;
 }
 
 /** GamesService plus the commands only the games handlers use. */
 export interface GamesManager extends GamesService {
     catalog(): GameDefinition[];
+    /** Rescans the game-config folders, emits catalog.changed + games.changed. Throws INVALID_ARGS (after loading the valid ones) when some configs are bad. */
+    reloadCatalog(): Promise<GameDefinition[]>;
+    /** Problems found by the last catalog load. */
+    catalogProblems(): string[];
+    /** Image the app://game-art route may serve. */
+    artFile(gameKey: string, fileName: string): ArtFile | null;
     detect(): Promise<DetectedGame[]>;
     add(args: { path: string; custom?: { name: string; nexusSlug: string | null } }): Promise<ManagedGame>;
     remove(gameId: string): Promise<void>;
@@ -42,6 +51,11 @@ export function customDefinition(record: GameRecord, custom: CustomGameData): Ga
         name: custom.name,
         nexusSlug: custom.nexusSlug,
         custom: true,
+        description: null,
+        source: 'user',
+        art: { card: null, backgrounds: [] },
+        defaultThemeId: null,
+        themeVars: null,
         variants: {
             [record.variant]: {
                 platforms: { [record.platform]: { appId: null, projectRoot: custom.projectRoot, exe: custom.exe } },
@@ -65,7 +79,8 @@ const samePath = (a: string, b: string): boolean => resolvePath(a).toLowerCase()
 
 export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
     const log = core.logger.child('games');
-    const catalog = deps.catalog ?? GAME_CATALOG;
+    const store = deps.catalog;
+    const catalog = (): GameDefinition[] => store.current().games;
     let records: GameRecord[] | null = null;
     let loading: Promise<GameRecord[]> | null = null;
     let writeQueue: Promise<unknown> = Promise.resolve();
@@ -83,7 +98,8 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
     const load = async (force = false): Promise<GameRecord[]> => {
         if (records && !force) return records;
         loading ??= (async () => {
-            const loaded = await loadGameRecords(core.paths.stateDir, () => readLegacyStore(core.paths.userData, '[dek.ue.appdata]'));
+            const knownKeys = new Set(catalog().map((game) => game.key));
+            const loaded = await loadGameRecords(core.paths.stateDir, knownKeys, () => readLegacyStore(core.paths.userData, '[dek.ue.appdata]'));
             records = loaded.games;
             if (loaded.fresh) {
                 await saveGameRecords(core.paths.stateDir, records);
@@ -116,7 +132,7 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
 
     const definitionFor = (record: GameRecord): GameDefinition | null => {
         if (record.custom) return customDefinition(record, record.custom);
-        return catalog.find((game) => game.key === record.gameKey) ?? null;
+        return catalog().find((game) => game.key === record.gameKey) ?? null;
     };
 
     const recordTarget = (record: GameRecord, definition: GameDefinition | null): PlatformTarget | null =>
@@ -268,11 +284,24 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
             await emitChanged();
         },
 
-        catalog: () => [...catalog],
+        catalog: () => [...catalog()],
+
+        async reloadCatalog() {
+            const loaded = store.reload();
+            core.events.emit('catalog.changed', [...loaded.games]);
+            // Managed games may resolve differently now (or not at all: they then show as invalid).
+            await emitChanged();
+            if (loaded.problems.length > 0) throw new AppError('INVALID_ARGS', summarizeProblems(loaded.problems));
+            return [...loaded.games];
+        },
+
+        catalogProblems: () => store.current().problems.map((p) => p.message),
+
+        artFile: (gameKey, fileName) => store.artFile(gameKey, fileName),
 
         async detect() {
             const current = await load();
-            const found = await deps.detect(catalog);
+            const found = await deps.detect(catalog());
             const seen = new Set<string>();
             const detected: DetectedGame[] = [];
             for (const install of found) {
@@ -296,7 +325,7 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
             const root = resolvePath(path.trim());
             if (!(await isDirectory(root))) throw new AppError('GAME_INVALID', `Folder not found: ${root}`);
             const added = await mutate(async (current) => {
-                const match = await matchCatalog(root, catalog);
+                const match = await matchCatalog(root, catalog());
                 let record: GameRecord;
                 if (match) {
                     record = { id: managedGameId(match.definition.key, match.platform, match.variant), gameKey: match.definition.key, platform: match.platform, variant: match.variant, path: root };

@@ -223,6 +223,7 @@ export function registerShellHandlers(ipc: IpcRouter, core: Core): void {
         const plan = await planReveal(target, {
             logFile: core.paths.logFile,
             cacheDir: () => core.settings.get().cacheDir,
+            gameConfigsDir: core.paths.gameConfigsDir,
             resolveGame: (gameId) => core.games.resolve(gameId),
         });
         if (plan.mode === 'file') {

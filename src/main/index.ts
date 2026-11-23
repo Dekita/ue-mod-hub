@@ -5,10 +5,10 @@ import { createEventBus } from './base/events';
 import { createJobsService } from './base/jobs';
 import { createLogger } from './base/logger';
 import { configureUserData, resolveAppPaths } from './base/paths';
-import { hardenSession, isTrustedSender, lockDownWebContents, registerAppScheme, serveRenderer } from './base/security';
+import { hardenSession, isTrustedSender, lockDownWebContents, registerAppProtocol, registerAppScheme } from './base/security';
 import { IpcRouter } from './ipc';
 import { createArchiveService } from './archive';
-import { createGamesService, registerGamesHandlers } from './games';
+import { createGamesService, gamesManagerOf, registerGamesHandlers, serveGameArt } from './games';
 import { registerLogsHandlers } from './logs';
 import { createModloaderService, registerModloaderHandlers } from './modloader';
 import { createModsService, registerModsHandlers } from './mods';
@@ -60,7 +60,10 @@ if (!hasLock) {
 
         hardenSession(devServerUrl);
         lockDownWebContents(app, devServerUrl, logger.child('security'));
-        if (!devServerUrl) serveRenderer(join(__dirname, '../renderer'));
+        registerAppProtocol({
+            rendererDir: devServerUrl ? null : join(__dirname, '../renderer'),
+            gameArt: (request) => serveGameArt(request, (key, name) => gamesManagerOf(core).artFile(key, name)),
+        });
 
         const ipc = new IpcRouter(
             logger.child('ipc'),

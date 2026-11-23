@@ -27,6 +27,9 @@ asarUnpack:
 extraResources:
   - from: resources/app-mods
     to: app-mods
+  # Built-in game configs, art and themes (see resources/games/README.md).
+  - from: resources/games
+    to: games
   - from: resources/images
     to: images
     filter:

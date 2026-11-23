@@ -1,0 +1,59 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Palworld",
+    "description": "Palworld is a game where you can catch your own party of creatures, have them build and farm at your base, while you explore and enjoy the game world with your friends.",
+    "nexusSlug": "palworld",
+    "appNexusModId": 2017,
+    "defaultTheme": "pals",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "1623730",
+                    "projectRoot": "Pal",
+                    "exe": "Palworld"
+                },
+                "xbox": {
+                    "projectRoot": "Pal",
+                    "exe": "gamelaunchhelper"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": true,
+                "settings": {
+                    "General.bUseUObjectArrayCache": false
+                }
+            }
+        },
+        "server": {
+            "platforms": {
+                "steam": {
+                    "appId": "2394010",
+                    "projectRoot": "Pal",
+                    "exe": "PalServer"
+                }
+            },
+            "modloader": {
+                "channel": "stable",
+                "version": "v3.0.1",
+                "required": true,
+                "settings": {
+                    "General.bUseUObjectArrayCache": false
+                },
+                "patches": {
+                    "Pal/Binaries/Win64/Mods/BPModLoaderMod/Scripts/main.lua": "https://raw.githubusercontent.com/Okaetsu/RE-UE4SS/refs/heads/logicmod-temp-fix/assets/Mods/BPModLoaderMod/Scripts/main.lua"
+                }
+            }
+        }
+    }
+}

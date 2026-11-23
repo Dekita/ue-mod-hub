@@ -16,9 +16,11 @@ export function resolveAppPaths(app: App): AppPaths {
         stateDir: join(userData, 'state'),
         tempDir: join(userData, 'temp'),
         resourcesDir: app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'),
+        gameConfigsDir: join(userData, 'games'),
         defaultCacheDir: join(app.getPath('documents'), 'ModHubCache'),
     };
     mkdirSync(paths.stateDir, { recursive: true });
     mkdirSync(paths.tempDir, { recursive: true });
+    mkdirSync(paths.gameConfigsDir, { recursive: true });
     return paths;
 }

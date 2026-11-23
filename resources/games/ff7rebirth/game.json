@@ -1,0 +1,28 @@
+{
+    "$schema": "../game.schema.json",
+    "name": "Final Fantasy VII Rebirth",
+    "description": "FF7 Rebirth is the bold continuation of the legendary RPG’s reimagining, expanding its world, deepening its story, and redefining what it means to embark on an epic journey.",
+    "nexusSlug": "finalfantasy7rebirth",
+    "appNexusModId": 69,
+    "defaultTheme": "mako",
+    "art": {
+        "card": "card.webp",
+        "backgrounds": [
+            "bg1.webp",
+            "bg2.webp",
+            "bg3.webp"
+        ]
+    },
+    "variants": {
+        "game": {
+            "platforms": {
+                "steam": {
+                    "appId": "2909400",
+                    "projectRoot": "End",
+                    "exe": "ff7rebirth",
+                    "launchViaStore": true
+                }
+            }
+        }
+    }
+}

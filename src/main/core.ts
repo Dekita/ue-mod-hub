@@ -50,6 +50,8 @@ export interface AppPaths {
     tempDir: string;
     /** Bundled read-only resources (app-mods etc.): process.resourcesPath when packaged, <repo>/resources in dev. */
     resourcesDir: string;
+    /** The user's game-config folder (<userData>/games): per-game folders that add or override game definitions. */
+    gameConfigsDir: string;
     /** Default mod archive cache: <documents>/ModHubCache. */
     defaultCacheDir: string;
 }
