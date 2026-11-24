@@ -2,670 +2,150 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "properties": {
-        "$schema": {
-            "$ref": "#/definitions/__schema0"
-        },
-        "name": {
-            "$ref": "#/definitions/__schema2"
-        },
-        "description": {
-            "$ref": "#/definitions/__schema3"
-        },
-        "nexusSlug": {
-            "$ref": "#/definitions/__schema5"
-        },
-        "appNexusModId": {
-            "$ref": "#/definitions/__schema7"
-        },
-        "defaultTheme": {
-            "$ref": "#/definitions/__schema9"
-        },
+        "$schema": { "description": "Path to this schema, for editor completion: \"../game.schema.json\".", "type": "string" },
+        "name": { "type": "string", "description": "Display name, e.g. \"Palworld\"." },
+        "description": { "description": "Short blurb shown on the Play page (plain text).", "type": "string" },
+        "nexusSlug": { "description": "Nexus Mods game domain (nexusmods.com/<slug>), e.g. \"palworld\". Leave out or null when the game has no Nexus page.", "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "appNexusModId": { "description": "Nexus mod id of UE Mod Hub's own page for this game, if any.", "type": "integer" },
+        "defaultTheme": { "description": "Built-in theme id that \"Match my game\" uses when the folder has no theme.css, e.g. \"pals\".", "type": "string" },
         "art": {
-            "$ref": "#/definitions/__schema11"
-        },
-        "variants": {
-            "$ref": "#/definitions/__schema16"
-        }
-    },
-    "required": [
-        "name",
-        "variants"
-    ],
-    "additionalProperties": false,
-    "title": "UE Mod Hub game config",
-    "description": "games/<gameKey>/game.json - one Unreal Engine game. The folder name is the game key. Generated from src/main/games/catalog/schema.ts.",
-    "definitions": {
-        "__schema0": {
-            "description": "Path to this schema, for editor completion: \"../game.schema.json\".",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema1"
-                }
-            ]
-        },
-        "__schema1": {
-            "type": "string",
-            "maxLength": 500
-        },
-        "__schema2": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80,
-            "description": "Display name, e.g. \"Palworld\"."
-        },
-        "__schema3": {
-            "description": "Short blurb shown on the Play page (plain text).",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema4"
-                }
-            ]
-        },
-        "__schema4": {
-            "type": "string",
-            "maxLength": 1000
-        },
-        "__schema5": {
-            "description": "Nexus Mods game domain (nexusmods.com/<slug>), e.g. \"palworld\". Leave out or null when the game has no Nexus page.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema6"
-                }
-            ]
-        },
-        "__schema6": {
-            "anyOf": [
-                {
-                    "type": "string",
-                    "pattern": "^[a-z0-9]{1,80}$"
-                },
-                {
-                    "type": "null"
-                }
-            ]
-        },
-        "__schema7": {
-            "description": "Nexus mod id of UE Mod Hub's own page for this game, if any.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema8"
-                }
-            ]
-        },
-        "__schema8": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
-        },
-        "__schema9": {
-            "description": "Built-in theme id that \"Match my game\" uses when the folder has no theme.css, e.g. \"pals\".",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema10"
-                }
-            ]
-        },
-        "__schema10": {
-            "type": "string",
-            "pattern": "^[\\w-]{1,40}$"
-        },
-        "__schema11": {
             "description": "Only needed for unusual file names: card.* and bg*.* in this folder are found automatically.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema12"
-                }
-            ]
-        },
-        "__schema12": {
             "type": "object",
             "properties": {
                 "card": {
                     "description": "Key art for the game card, e.g. \"card.webp\". null for none.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/__schema13"
-                        }
-                    ]
+                    "anyOf": [{ "type": "string", "description": "A webp/png/jpg/jpeg file in this folder (no sub-folders), at most 12 MB." }, { "type": "null" }]
                 },
                 "backgrounds": {
                     "description": "Backdrop images, in order, e.g. [\"bg1.webp\", \"bg2.webp\"].",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/__schema15"
-                        }
-                    ]
+                    "type": "array",
+                    "items": { "type": "string", "description": "A webp/png/jpg/jpeg file in this folder (no sub-folders), at most 12 MB." }
                 }
             },
             "additionalProperties": false
         },
-        "__schema13": {
-            "anyOf": [
-                {
-                    "$ref": "#/definitions/__schema14"
-                },
-                {
-                    "type": "null"
-                }
-            ]
-        },
-        "__schema14": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_\\-. ]{0,99}\\.([wW][eE][bB][pP]|[pP][nN][gG]|[jJ][pP][eE]?[gG])$",
-            "description": "A webp/png/jpg/jpeg file in this folder (no sub-folders), at most 12 MB."
-        },
-        "__schema15": {
-            "maxItems": 9,
-            "type": "array",
-            "items": {
-                "$ref": "#/definitions/__schema14"
-            }
-        },
-        "__schema16": {
+        "variants": {
             "type": "object",
-            "properties": {
-                "game": {
-                    "$ref": "#/definitions/__schema17"
-                },
-                "demo": {
-                    "$ref": "#/definitions/__schema69"
-                },
-                "server": {
-                    "$ref": "#/definitions/__schema70"
-                }
-            },
+            "properties": { "game": { "$ref": "#/definitions/variant" }, "demo": { "$ref": "#/definitions/variant" }, "server": { "$ref": "#/definitions/variant" } },
             "additionalProperties": false,
             "description": "The full game, its demo and/or its dedicated server."
-        },
-        "__schema17": {
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema18"
-                }
-            ]
-        },
-        "__schema18": {
+        }
+    },
+    "required": ["name", "variants"],
+    "additionalProperties": false,
+    "title": "UE Mod Hub game config",
+    "description": "games/<gameKey>/game.json - one Unreal Engine game. The folder name is the game key. Generated from src/main/games/catalog/schema.ts.",
+    "definitions": {
+        "platform": {
             "type": "object",
             "properties": {
-                "platforms": {
-                    "$ref": "#/definitions/__schema19"
-                },
-                "modloaders": {
-                    "$ref": "#/definitions/__schema32"
-                }
+                "appId": { "description": "Store app id (the Steam app id), e.g. \"1623730\". Used to find the game and to launch it through Steam.", "anyOf": [{ "type": "string" }, { "type": "null" }] },
+                "projectRoot": { "type": "string", "description": "The Unreal project folder inside the install folder (the one with Content/Paks), e.g. \"Pal\"." },
+                "exe": { "type": "string", "description": "The game exe relative to the install folder, WITHOUT \".exe\", e.g. \"Palworld\"." },
+                "pathPattern": { "description": "Regular expression the install path must match (forward slashes, case-insensitive), to tell a demo from the full game.", "type": "string" },
+                "launchViaStore": { "description": "Launch through the store client (steam://rungameid/<appId>) instead of the exe. Needs appId.", "type": "boolean" }
             },
-            "required": [
-                "platforms"
-            ],
-            "additionalProperties": false,
-            "description": "One edition of the game."
-        },
-        "__schema19": {
-            "type": "object",
-            "properties": {
-                "steam": {
-                    "$ref": "#/definitions/__schema20"
-                },
-                "epic": {
-                    "$ref": "#/definitions/__schema30"
-                },
-                "xbox": {
-                    "$ref": "#/definitions/__schema31"
-                }
-            },
-            "additionalProperties": false,
-            "description": "Store layouts. An Epic install uses the steam layout when there is no epic entry."
-        },
-        "__schema20": {
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema21"
-                }
-            ]
-        },
-        "__schema21": {
-            "type": "object",
-            "properties": {
-                "appId": {
-                    "$ref": "#/definitions/__schema22"
-                },
-                "projectRoot": {
-                    "$ref": "#/definitions/__schema24"
-                },
-                "exe": {
-                    "$ref": "#/definitions/__schema25"
-                },
-                "pathPattern": {
-                    "$ref": "#/definitions/__schema26"
-                },
-                "launchViaStore": {
-                    "$ref": "#/definitions/__schema28"
-                }
-            },
-            "required": [
-                "projectRoot",
-                "exe"
-            ],
+            "required": ["projectRoot", "exe"],
             "additionalProperties": false,
             "description": "Where the game lives on one store."
         },
-        "__schema22": {
-            "description": "Store app id (the Steam app id), e.g. \"1623730\". Used to find the game and to launch it through Steam.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema23"
-                }
-            ]
-        },
-        "__schema23": {
-            "anyOf": [
-                {
-                    "type": "string",
-                    "pattern": "^\\d{1,12}$"
-                },
-                {
-                    "type": "null"
-                }
-            ]
-        },
-        "__schema24": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "pattern": "^[^\\\\/:*?\"<>|]+$",
-            "description": "The Unreal project folder inside the install folder (the one with Content/Paks), e.g. \"Pal\"."
-        },
-        "__schema25": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100,
-            "pattern": "^[^\\\\:*?\"<>|]+$",
-            "description": "The game exe relative to the install folder, WITHOUT \".exe\", e.g. \"Palworld\"."
-        },
-        "__schema26": {
-            "description": "Regular expression the install path must match (forward slashes, case-insensitive), to tell a demo from the full game.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema27"
-                }
-            ]
-        },
-        "__schema27": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-        },
-        "__schema28": {
-            "description": "Launch through the store client (steam://rungameid/<appId>) instead of the exe. Needs appId.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema29"
-                }
-            ]
-        },
-        "__schema29": {
-            "type": "boolean"
-        },
-        "__schema30": {
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema21"
-                }
-            ]
-        },
-        "__schema31": {
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema21"
-                }
-            ]
-        },
-        "__schema32": {
-            "type": "object",
-            "properties": {
-                "ue4ss": {
-                    "$ref": "#/definitions/__schema33"
-                },
-                "dna": {
-                    "$ref": "#/definitions/__schema68"
-                }
-            },
-            "additionalProperties": false,
-            "description": "Mod loaders this variant supports, keyed by loader. They are offered in the order written here."
-        },
-        "__schema33": {
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "$ref": "#/definitions/__schema34"
-                },
-                "required": {
-                    "$ref": "#/definitions/__schema36"
-                },
-                "source": {
-                    "$ref": "#/definitions/__schema38"
-                },
-                "sources": {
-                    "$ref": "#/definitions/__schema59"
-                },
-                "stripArchiveRoot": {
-                    "$ref": "#/definitions/__schema61"
-                },
-                "patches": {
-                    "$ref": "#/definitions/__schema63"
-                },
-                "settings": {
-                    "$ref": "#/definitions/__schema65"
-                }
-            },
-            "additionalProperties": false,
-            "description": "UE4SS (RE-UE4SS), installed into the game's Binaries folder."
-        },
-        "__schema34": {
-            "description": "false hides this loader from the app entirely (not offered, not shown). Default true.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema35"
-                }
-            ]
-        },
-        "__schema35": {
-            "type": "boolean"
-        },
-        "__schema36": {
-            "description": "Mods for this game generally need this loader (the app warns while it is missing). Default false.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema37"
-                }
-            ]
-        },
-        "__schema37": {
-            "type": "boolean"
-        },
-        "__schema38": {
+        "source": {
             "description": "Where to download the loader. Use either source or sources.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema39"
-                }
-            ]
-        },
-        "__schema39": {
             "oneOf": [
                 {
-                    "$ref": "#/definitions/__schema40"
+                    "type": "object",
+                    "properties": {
+                        "type": { "type": "string", "const": "github" },
+                        "repo": { "type": "string", "description": "GitHub repository, \"owner/name\"." },
+                        "tag": { "description": "Release tag, e.g. \"v3.0.1\" or \"experimental-latest\". Leave out for the latest release.", "type": "string" },
+                        "asset": { "description": "Regular expression (case-insensitive) picking the release file by name, e.g. \"^UE4SS_v3\\\\.0\\\\.1\\\\.zip$\". Default: the first .zip.", "type": "string" }
+                    },
+                    "required": ["type", "repo"],
+                    "additionalProperties": false,
+                    "description": "A GitHub release file."
                 },
                 {
-                    "$ref": "#/definitions/__schema47"
+                    "type": "object",
+                    "properties": {
+                        "type": { "type": "string", "const": "nexus" },
+                        "game": { "type": "string", "description": "Nexus Mods game domain of the page: nexusmods.com/<game>/mods/<modId>. Modding tools live under \"site\"." },
+                        "modId": { "type": "integer", "description": "Mod id from the page link." },
+                        "fileId": { "description": "A specific file. Leave out for the newest main file.", "type": "integer" }
+                    },
+                    "required": ["type", "game", "modId"],
+                    "additionalProperties": false,
+                    "description": "A file of a Nexus Mods page. Direct downloads need Nexus Premium; other users get a \"Mod manager download\" button link."
                 },
                 {
-                    "$ref": "#/definitions/__schema53"
+                    "type": "object",
+                    "properties": {
+                        "type": { "type": "string", "const": "url" },
+                        "url": { "type": "string", "description": "An https download link to the archive." },
+                        "version": { "description": "Version label shown in the app. Default: the file name.", "type": "string" }
+                    },
+                    "required": ["type", "url"],
+                    "additionalProperties": false,
+                    "description": "A fixed https download link."
                 }
-            ],
-            "description": "Where the loader is downloaded from: \"github\", \"nexus\" or \"url\"."
+            ]
         },
-        "__schema40": {
+        "variant": {
             "type": "object",
             "properties": {
-                "type": {
-                    "$ref": "#/definitions/__schema41"
+                "platforms": {
+                    "type": "object",
+                    "properties": { "steam": { "$ref": "#/definitions/platform" }, "epic": { "$ref": "#/definitions/platform" }, "xbox": { "$ref": "#/definitions/platform" } },
+                    "additionalProperties": false,
+                    "description": "Store layouts. An Epic install uses the steam layout when there is no epic entry."
                 },
-                "repo": {
-                    "$ref": "#/definitions/__schema42"
-                },
-                "tag": {
-                    "$ref": "#/definitions/__schema43"
-                },
-                "asset": {
-                    "$ref": "#/definitions/__schema45"
+                "modloaders": {
+                    "type": "object",
+                    "properties": {
+                        "ue4ss": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": { "description": "false hides this loader from the app entirely (not offered, not shown). Default true.", "type": "boolean" },
+                                "required": { "description": "Mods for this game generally need this loader (the app warns while it is missing). Default false.", "type": "boolean" },
+                                "source": { "$ref": "#/definitions/source" },
+                                "sources": {
+                                    "description": "Download locations tried in order until one works, e.g. Nexus first and GitHub as the fallback. Use either source or sources.",
+                                    "type": "array",
+                                    "items": { "$ref": "#/definitions/source" }
+                                },
+                                "stripArchiveRoot": { "description": "The archive has one wrapping folder that must be skipped (some UE4SS forks).", "type": "boolean" },
+                                "patches": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Files overwritten after install: \"path/relative/to/install/folder\": \"https://…\"." },
+                                "settings": {
+                                    "type": "object",
+                                    "additionalProperties": { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }] },
+                                    "description": "UE4SS-settings.ini values set after install: \"Section.Key\": value."
+                                }
+                            },
+                            "additionalProperties": false,
+                            "description": "UE4SS (RE-UE4SS), installed into the game's Binaries folder."
+                        },
+                        "dna": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": { "description": "false hides this loader from the app entirely (not offered, not shown). Default true.", "type": "boolean" },
+                                "required": { "description": "Mods for this game generally need this loader (the app warns while it is missing). Default false.", "type": "boolean" },
+                                "source": { "$ref": "#/definitions/source" },
+                                "sources": {
+                                    "description": "Download locations tried in order until one works, e.g. Nexus first and GitHub as the fallback. Use either source or sources.",
+                                    "type": "array",
+                                    "items": { "$ref": "#/definitions/source" }
+                                }
+                            },
+                            "additionalProperties": false,
+                            "description": "DNA:UE, installed into the game's project folder (version.dll beside the exe, DNA\\ beside Binaries and Content)."
+                        }
+                    },
+                    "additionalProperties": false,
+                    "description": "Mod loaders this variant supports, keyed by loader. They are offered in the order written here."
                 }
             },
-            "required": [
-                "type",
-                "repo"
-            ],
+            "required": ["platforms"],
             "additionalProperties": false,
-            "description": "A GitHub release file."
-        },
-        "__schema41": {
-            "type": "string",
-            "const": "github"
-        },
-        "__schema42": {
-            "type": "string",
-            "maxLength": 140,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}\\/[A-Za-z0-9._-]{1,100}$",
-            "description": "GitHub repository, \"owner/name\"."
-        },
-        "__schema43": {
-            "description": "Release tag, e.g. \"v3.0.1\" or \"experimental-latest\". Leave out for the latest release.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema44"
-                }
-            ]
-        },
-        "__schema44": {
-            "type": "string",
-            "pattern": "^[\\w.+-]{1,100}$"
-        },
-        "__schema45": {
-            "description": "Regular expression (case-insensitive) picking the release file by name, e.g. \"^UE4SS_v3\\\\.0\\\\.1\\\\.zip$\". Default: the first .zip.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema46"
-                }
-            ]
-        },
-        "__schema46": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-        },
-        "__schema47": {
-            "type": "object",
-            "properties": {
-                "type": {
-                    "$ref": "#/definitions/__schema48"
-                },
-                "game": {
-                    "$ref": "#/definitions/__schema49"
-                },
-                "modId": {
-                    "$ref": "#/definitions/__schema50"
-                },
-                "fileId": {
-                    "$ref": "#/definitions/__schema51"
-                }
-            },
-            "required": [
-                "type",
-                "game",
-                "modId"
-            ],
-            "additionalProperties": false,
-            "description": "A file of a Nexus Mods page. Direct downloads need Nexus Premium; other users get a \"Mod manager download\" button link."
-        },
-        "__schema48": {
-            "type": "string",
-            "const": "nexus"
-        },
-        "__schema49": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
-            "description": "Nexus Mods game domain of the page: nexusmods.com/<game>/mods/<modId>. Modding tools live under \"site\"."
-        },
-        "__schema50": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 2147483647,
-            "description": "Mod id from the page link."
-        },
-        "__schema51": {
-            "description": "A specific file. Leave out for the newest main file.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema52"
-                }
-            ]
-        },
-        "__schema52": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 2147483647
-        },
-        "__schema53": {
-            "type": "object",
-            "properties": {
-                "type": {
-                    "$ref": "#/definitions/__schema54"
-                },
-                "url": {
-                    "$ref": "#/definitions/__schema55"
-                },
-                "version": {
-                    "$ref": "#/definitions/__schema57"
-                }
-            },
-            "required": [
-                "type",
-                "url"
-            ],
-            "additionalProperties": false,
-            "description": "A fixed https download link."
-        },
-        "__schema54": {
-            "type": "string",
-            "const": "url"
-        },
-        "__schema55": {
-            "description": "An https download link to the archive.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema56"
-                }
-            ]
-        },
-        "__schema56": {
-            "type": "string",
-            "format": "uri"
-        },
-        "__schema57": {
-            "description": "Version label shown in the app. Default: the file name.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema58"
-                }
-            ]
-        },
-        "__schema58": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 100
-        },
-        "__schema59": {
-            "description": "Download locations tried in order until one works, e.g. Nexus first and GitHub as the fallback. Use either source or sources.",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema60"
-                }
-            ]
-        },
-        "__schema60": {
-            "minItems": 1,
-            "maxItems": 8,
-            "type": "array",
-            "items": {
-                "$ref": "#/definitions/__schema39"
-            }
-        },
-        "__schema61": {
-            "description": "The archive has one wrapping folder that must be skipped (some UE4SS forks).",
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema62"
-                }
-            ]
-        },
-        "__schema62": {
-            "type": "boolean"
-        },
-        "__schema63": {
-            "type": "object",
-            "propertyNames": {
-                "$ref": "#/definitions/__schema64"
-            },
-            "additionalProperties": {
-                "$ref": "#/definitions/__schema56"
-            },
-            "description": "Files overwritten after install: \"path/relative/to/install/folder\": \"https://…\"."
-        },
-        "__schema64": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 260
-        },
-        "__schema65": {
-            "type": "object",
-            "propertyNames": {
-                "$ref": "#/definitions/__schema66"
-            },
-            "additionalProperties": {
-                "$ref": "#/definitions/__schema67"
-            },
-            "description": "UE4SS-settings.ini values set after install: \"Section.Key\": value."
-        },
-        "__schema66": {
-            "type": "string",
-            "pattern": "^[\\w ]+\\.[\\w ]+$"
-        },
-        "__schema67": {
-            "anyOf": [
-                {
-                    "type": "string",
-                    "maxLength": 260
-                },
-                {
-                    "type": "number"
-                },
-                {
-                    "type": "boolean"
-                }
-            ]
-        },
-        "__schema68": {
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "$ref": "#/definitions/__schema34"
-                },
-                "required": {
-                    "$ref": "#/definitions/__schema36"
-                },
-                "source": {
-                    "$ref": "#/definitions/__schema38"
-                },
-                "sources": {
-                    "$ref": "#/definitions/__schema59"
-                }
-            },
-            "additionalProperties": false,
-            "description": "DNA:UE, installed into the game's project folder (version.dll beside the exe, DNA\\ beside Binaries and Content)."
-        },
-        "__schema69": {
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema18"
-                }
-            ]
-        },
-        "__schema70": {
-            "allOf": [
-                {
-                    "$ref": "#/definitions/__schema18"
-                }
-            ]
+            "description": "One edition of the game."
         }
     }
 }
