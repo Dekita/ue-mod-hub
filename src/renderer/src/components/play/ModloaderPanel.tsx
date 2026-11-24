@@ -1,120 +1,135 @@
-import { useEffect, useState } from 'react';
-import type { ManagedGame } from '@shared/types';
-import { BlockButton, Facts, Panel, ProgressBar, confirm } from '@/components/ui';
-import type { FactPart } from '@/components/ui';
+import { Fragment, useEffect, useState } from 'react';
+import type { ManagedGame, ModloaderStatus, RevealTarget } from '@shared/types';
+import { BlockButton, Facts, Panel, ProgressBar, Rule, confirm, toast } from '@/components/ui';
+import { loaderAbout, loaderErrorText, loaderName, loaderShort } from '@/components/game/modloaders';
+import type { LoaderFailure } from '@/components/game/modloaders';
 import { useCommandMutation, useJobs, useUiStore } from '@/data';
-import { useI18n } from '@/i18n';
+import { useT } from '@/i18n';
+import { errorMessage, isApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import { Ue4ssSettingsDialog } from '@/pages/settings/Ue4ssSettingsDialog';
-import { modloaderView } from './modloader-state';
+import { useLoaderJobs } from './modloader-jobs';
+import { modloaderFacts, modloaderView } from './modloader-state';
 import type { ModloaderView } from './modloader-state';
 
-export interface ModloaderPanelViewProps {
-    game: Pick<ManagedGame, 'name' | 'valid'>;
+type HeadingTag = 'h2' | 'h3' | 'h4';
+
+export interface ModloaderRowViewProps {
+    game: Pick<ManagedGame, 'id' | 'name' | 'valid'>;
     view: ModloaderView;
+    /** h2 when the row stands alone on Play, h3/h4 inside a titled list. */
+    heading?: HeadingTag;
     onInstall: () => void;
     onReinstall: () => void;
     onUninstall: () => void;
     onConfigure: () => void;
     onReveal: () => void;
+    onOpenNexus: () => void;
     onShowActivity: () => void;
     uninstalling?: boolean;
 }
 
 /**
- * The compact UE4SS row under the Play blocks: title + one facts line on the left, the relevant
- * blocks on the right. Every state is driven by `view`.
+ * One loader: title + facts line (+ a line of explanation) on the left, its blocks on the right.
+ * Every state is driven by `view`; used on Play and in the managed-game dialog.
  */
-export function ModloaderPanelView({ game, view, onInstall, onReinstall, onUninstall, onConfigure, onReveal, onShowActivity, uninstalling }: ModloaderPanelViewProps) {
-    const { t } = useI18n();
-    if (view.kind === 'hidden') return null;
-
-    let facts: FactPart[];
-    if (view.kind === 'notInstalled') {
-        facts = [
-            view.required ? { em: t('play.modloader.notInstalled') } : t('play.modloader.notInstalled'),
-            view.required ? t('play.modloader.requiredBody', { game: game.name }) : t('play.modloader.optionalBody', { game: game.name }),
-        ];
-    } else if (view.kind === 'installing') {
-        const running = view.job?.state === 'running' ? view.job : null;
-        facts = [
-            { em: view.reinstall ? t('play.modloader.reinstalling') : t('play.modloader.installing') },
-            !view.job ? t('play.modloader.starting') : view.job.state === 'queued' ? t('activity.queued') : (view.job.detail ?? null),
-            running && running.progress !== null ? <span className="tabular">{Math.round(running.progress * 100)}%</span> : null,
-        ];
-    } else {
-        facts = [
-            { em: t('play.modloader.installed') },
-            view.version ?? t('common.unknown'),
-            view.channel ? t(`settings.modloader.channel.${view.channel}`) : t('common.unknown'),
-            view.external ? t('play.modloader.external') : null,
-        ];
-    }
-    const lastError = view.kind === 'installing' ? null : view.lastError;
+export function ModloaderRowView({ game, view, heading = 'h2', onInstall, onReinstall, onUninstall, onConfigure, onReveal, onOpenNexus, onShowActivity, uninstalling }: ModloaderRowViewProps) {
+    const t = useT();
+    const Heading = heading;
+    const titleId = `modloader-${game.id}-${view.kind}`;
+    const loader = loaderShort(t, view.kind);
+    const failure = view.state === 'installing' ? null : view.failure;
+    const nexusLink = view.state === 'installing' ? null : view.nexusLink;
+    // The premium failure already says why; otherwise explain the detour to Nexus once.
+    const nexusHint = nexusLink && failure?.code !== 'NEXUS_PREMIUM_REQUIRED';
 
     return (
-        <Panel asChild className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4" data-state={view.kind}>
-            <section aria-labelledby="modloader-title">
-                <div className="min-w-0 flex-1 basis-[300px]">
-                    <h2 id="modloader-title" className="umh-h2">
-                        {t('play.modloader.title')}
-                    </h2>
-                    <Facts parts={facts} className="mt-0.5" aria-live={view.kind === 'installing' ? 'polite' : undefined} />
-                    {view.kind === 'installed' && view.external ? <p className="mt-0.5 text-sm text-muted">{t('play.modloader.externalBody')}</p> : null}
-                    {view.kind === 'installing' ? (
-                        <ProgressBar
-                            className="mt-2.5"
-                            value={view.job && view.job.state === 'running' ? view.job.progress : null}
-                            label={t('play.modloader.installing')}
-                        />
-                    ) : null}
-                    {lastError ? (
-                        <p role="alert" className="selectable mt-1 text-sm break-words text-danger-ink">
-                            {t('play.modloader.lastFailed', { error: lastError })}
-                        </p>
-                    ) : null}
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                    {view.kind === 'notInstalled' ? (
+        <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-x-6 gap-y-3" data-loader={view.kind} data-state={view.state}>
+            <div className="min-w-0 flex-1 basis-[300px]">
+                <Heading id={titleId} className={heading === 'h2' ? 'umh-h2' : 'text-[1rem] leading-snug font-extrabold text-heading'}>
+                    {loaderName(t, view.kind)}
+                </Heading>
+                <Facts parts={modloaderFacts(view, t)} className="mt-0.5 tabular" aria-live={view.state === 'installing' ? 'polite' : undefined} />
+                {view.state === 'notInstalled' ? <p className="mt-0.5 text-sm text-muted">{loaderAbout(t, view.kind)}</p> : null}
+                {view.state === 'installed' && view.external ? <p className="mt-0.5 text-sm text-muted">{t('modloaders.externalBody')}</p> : null}
+                {nexusHint ? <p className="mt-0.5 text-sm text-muted">{t('modloaders.nexusHint')}</p> : null}
+                {view.state === 'installing' ? (
+                    <ProgressBar className="mt-2.5" value={view.job && view.job.state === 'running' ? view.job.progress : null} label={t('modloaders.installing')} />
+                ) : null}
+                {failure ? (
+                    <p role="alert" className="selectable mt-1 text-sm break-words text-danger-ink">
+                        {loaderErrorText(failure, t)}
+                    </p>
+                ) : null}
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+                {view.state === 'notInstalled' ? (
+                    nexusLink ? (
                         <BlockButton
                             variant={view.required ? 'primary' : 'default'}
-                            title={t('settings.modloader.install')}
-                            subtitle={t('play.modloader.installSub')}
+                            title={t('modloaders.getOnNexus')}
+                            subtitle={t('modloaders.getOnNexusSub')}
+                            onClick={onOpenNexus}
+                            disabled={!game.valid}
+                        />
+                    ) : (
+                        <BlockButton
+                            variant={view.required ? 'primary' : 'default'}
+                            title={t('modloaders.install', { loader })}
+                            subtitle={t('modloaders.installSub')}
                             onClick={onInstall}
                             disabled={!game.valid}
                         />
-                    ) : view.kind === 'installing' ? (
-                        <BlockButton size="sm" title={t('activity.open')} onClick={onShowActivity} />
-                    ) : (
-                        <>
-                            <BlockButton size="sm" title={t('play.modloader.settings')} onClick={onConfigure} disabled={!game.valid} />
-                            <BlockButton size="sm" title={t('common.openFolder')} onClick={onReveal} disabled={!game.valid} />
-                            <BlockButton size="sm" title={t('play.modloader.reinstall')} onClick={onReinstall} disabled={!game.valid} />
-                            <BlockButton
-                                size="sm"
-                                title={t('settings.modloader.uninstall')}
-                                onClick={onUninstall}
-                                loading={uninstalling}
-                                disabled={view.external || !game.valid}
-                            />
-                        </>
-                    )}
-                </div>
-            </section>
-        </Panel>
+                    )
+                ) : view.state === 'installing' ? (
+                    <BlockButton size="sm" title={t('activity.open')} onClick={onShowActivity} />
+                ) : (
+                    <>
+                        {view.kind === 'ue4ss' ? <BlockButton size="sm" title={t('modloaders.settings')} onClick={onConfigure} disabled={!game.valid} /> : null}
+                        <BlockButton size="sm" title={t('modloaders.openFolder')} onClick={onReveal} disabled={!game.valid} />
+                        {nexusLink ? (
+                            <BlockButton size="sm" title={t('modloaders.getOnNexus')} onClick={onOpenNexus} disabled={!game.valid} />
+                        ) : (
+                            <BlockButton size="sm" title={t('modloaders.reinstall')} onClick={onReinstall} disabled={!game.valid} />
+                        )}
+                        <BlockButton size="sm" title={t('modloaders.uninstall')} onClick={onUninstall} loading={uninstalling} disabled={view.external || !game.valid} />
+                    </>
+                )}
+            </div>
+        </section>
     );
 }
 
-/** Mod loader (UE4SS) row for the Play screen, wired to commands and jobs. */
-export function ModloaderPanel({ game }: { game: ManagedGame }) {
-    const { t } = useI18n();
+function failureOf(error: unknown): LoaderFailure | null {
+    if (!error) return null;
+    if (isApiError(error)) return error.code === 'CANCELLED' ? null : { code: error.code, message: error.message };
+    return { code: 'INTERNAL', message: errorMessage(error) };
+}
+
+/** One loader row wired to commands and jobs. */
+export function ModloaderRow({ game, status, heading }: { game: ManagedGame; status: ModloaderStatus; heading?: HeadingTag }) {
+    const t = useT();
     const jobs = useJobs();
+    const tracked = useLoaderJobs((s) => s.jobs);
+    const track = useLoaderJobs((s) => s.track);
     const [configOpen, setConfigOpen] = useState(false);
-    const install = useCommandMutation('modloader.install');
-    const uninstall = useCommandMutation('modloader.uninstall', { successToast: t('settings.modloader.uninstalled') });
+    const { kind } = status;
+    const loader = loaderShort(t, kind);
+    const install = useCommandMutation('modloader.install', { errorToast: false, onSuccess: (ref, args) => track(ref.jobId, args.kind) });
+    const uninstall = useCommandMutation('modloader.uninstall', {
+        errorToast: false,
+        successToast: t('modloaders.uninstalled', { loader }),
+        onError: (error) => {
+            const failure = failureOf(error);
+            if (failure) toast.error(failure.code === 'IO' ? t('modloaders.errors.io') : failure.message);
+        },
+    });
     const reveal = useCommandMutation('app.reveal');
+    const openExternal = useCommandMutation('app.openExternal');
 
     // Only the result of an install for this game counts.
-    const startedJobId = install.variables?.gameId === game.id ? (install.data?.jobId ?? null) : null;
+    const mine = install.variables?.gameId === game.id;
+    const startedJobId = mine ? (install.data?.jobId ?? null) : null;
     const jobSeen = !!startedJobId && (jobs.data ?? []).some((job) => job.id === startedJobId);
     const { reset: resetInstall } = install;
     // Once the job is in the list, the list is the source of truth (it may later be dismissed).
@@ -122,41 +137,108 @@ export function ModloaderPanel({ game }: { game: ManagedGame }) {
         if (jobSeen) resetInstall();
     }, [jobSeen, resetInstall]);
 
-    const view = modloaderView({ game, jobs: jobs.data ?? [], starting: install.isPending, startedJobId: jobSeen ? null : startedJobId });
+    const view = modloaderView({
+        game,
+        status,
+        jobs: jobs.data ?? [],
+        tracked,
+        starting: mine && install.isPending,
+        startedJobId: jobSeen ? null : startedJobId,
+        commandError: mine ? failureOf(install.error) : null,
+    });
+
+    const onInstall = async () => {
+        if (kind === 'dna') {
+            const ok = await confirm({
+                title: t('modloaders.dnaInstall.title', { game: game.name }),
+                description: t('modloaders.dnaInstall.body'),
+                confirmLabel: t('modloaders.dnaInstall.confirm'),
+            });
+            if (!ok) return;
+        }
+        install.mutate({ gameId: game.id, kind });
+    };
 
     const onReinstall = async () => {
         const ok = await confirm({
-            title: t('play.modloader.reinstallTitle', { name: game.name }),
-            description: t('play.modloader.reinstallBody'),
-            confirmLabel: t('play.modloader.reinstall'),
+            title: t('modloaders.reinstallTitle', { loader, game: game.name }),
+            description: t('modloaders.reinstallBody', { loader }),
+            confirmLabel: t('modloaders.reinstall'),
         });
-        if (ok) install.mutate({ gameId: game.id });
+        if (ok) install.mutate({ gameId: game.id, kind });
     };
 
     const onUninstall = async () => {
         const ok = await confirm({
-            title: t('settings.modloader.uninstallTitle', { name: game.name }),
-            description: t('settings.modloader.uninstallBody'),
-            confirmLabel: t('settings.modloader.uninstall'),
+            title: t('modloaders.uninstallTitle', { loader, game: game.name }),
+            description: t(`modloaders.uninstallBody.${kind}`),
+            confirmLabel: t('modloaders.uninstall'),
             tone: 'danger',
         });
-        if (ok) uninstall.mutate({ gameId: game.id });
+        if (ok) uninstall.mutate({ gameId: game.id, kind });
     };
+
+    const nexusLink = view.state === 'installing' ? null : view.nexusLink;
+    const revealTarget: RevealTarget = { kind, gameId: game.id };
 
     return (
         <>
-            <ModloaderPanelView
+            <ModloaderRowView
                 game={game}
                 view={view}
-                onInstall={() => install.mutate({ gameId: game.id })}
+                heading={heading}
+                onInstall={() => void onInstall()}
                 onReinstall={() => void onReinstall()}
                 onUninstall={() => void onUninstall()}
                 onConfigure={() => setConfigOpen(true)}
-                onReveal={() => reveal.mutate({ target: { kind: 'ue4ss', gameId: game.id } })}
+                onReveal={() => reveal.mutate({ target: revealTarget })}
+                onOpenNexus={() => (nexusLink ? openExternal.mutate({ url: nexusLink }) : undefined)}
                 onShowActivity={() => useUiStore.getState().setActivityOpen(true)}
                 uninstalling={uninstall.isPending}
             />
             {configOpen ? <Ue4ssSettingsDialog game={game} open={configOpen} onOpenChange={setConfigOpen} /> : null}
         </>
+    );
+}
+
+/**
+ * Every loader the game supports, in its order. One loader is a single row with its own title;
+ * two get a "Mod Loaders" heading and a rule between them. `heading` is the level of the rows.
+ */
+export function ModloaderList({ game, heading = 'h3', className }: { game: ManagedGame; heading?: HeadingTag; className?: string }) {
+    return (
+        <div className={cn('flex flex-col gap-4', className)}>
+            {game.modloaders.map((status, index) => (
+                <Fragment key={`${game.id}:${status.kind}`}>
+                    {index > 0 ? <Rule /> : null}
+                    <ModloaderRow game={game} status={status} heading={heading} />
+                </Fragment>
+            ))}
+        </div>
+    );
+}
+
+/** The Play screen's loader panel under the three blocks; hidden when the game supports none. */
+export function ModloadersPanel({ game }: { game: ManagedGame }) {
+    const t = useT();
+    const [first] = game.modloaders;
+    if (!first) return null;
+    if (game.modloaders.length === 1) {
+        return (
+            <Panel className="px-5 py-4">
+                <ModloaderRow key={`${game.id}:${first.kind}`} game={game} status={first} heading="h2" />
+            </Panel>
+        );
+    }
+    return (
+        <Panel asChild className="flex flex-col gap-3 px-5 pt-4 pb-5">
+            <section aria-labelledby="modloaders-title">
+                <h2 id="modloaders-title" className="umh-h2">
+                    {t('modloaders.title')}
+                </h2>
+                <Rule />
+                <ModloaderList game={game} />
+            </section>
+        </Panel>
     );
 }

@@ -3,7 +3,7 @@ import type { DragEvent } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ManagedGame, NexusFeed } from '@shared/types';
 import { BlockButton, EmptyState, Input, Panel, SegTabs, Skeleton, toast } from '@/components/ui';
-import { needsModloader } from '@/components/game/labels';
+import { loaderName, loaderShort, loaderWarnings } from '@/components/game/modloaders';
 import { isArchiveName } from '@/components/mods/archive-tree';
 import { BlockNav } from '@/components/mods/BlockNav';
 import { useInstallContext } from '@/components/mods/install-context';
@@ -17,7 +17,6 @@ import { BrowseFeed, BrowseSearch, useDebounced } from './BrowseView';
 import { CacheView } from './CacheView';
 import { InstalledView } from './InstalledView';
 import { ListsView } from './ListsView';
-import { needsLoader } from './installed-logic';
 import { resolveModsRoute } from './mods-route';
 import type { ModsTab } from './mods-route';
 
@@ -221,7 +220,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
     };
 
     const installedCount = mods.data?.length ?? 0;
-    const affected = (mods.data ?? []).filter(needsLoader).length;
+    const warnings = loaderWarnings(game, mods.data ?? []);
     const cells: { value: Cell; label: string }[] = [
         { value: 'installed', label: mods.data ? `${t('mods.tabs.installed')} · ${installedCount}` : t('mods.tabs.installed') },
         { value: 'cache', label: t('mods.tabs.cache') },
@@ -291,17 +290,23 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                     </Panel>
                 ) : null}
 
-                {needsModloader(game) && (tab === 'installed' || tab === 'browse') && !searching ? (
-                    <Panel role="status" className="flex flex-wrap items-center gap-4 py-3 pr-3 pl-5">
-                        <p className="min-w-0 flex-1">
-                            <span className="font-extrabold text-warning-ink">{t('mods.loader.title')}</span>{' '}
-                            <span className="text-muted">
-                                {t('mods.loader.body', { game: game.name })} {affected ? t('mods.loader.affected', { count: affected }) : null}
-                            </span>
-                        </p>
-                        <BlockNav to="/settings/games" size="sm" variant="primary" title={t('mods.loader.action')} subtitle={t('mods.loader.actionSub')} />
-                    </Panel>
-                ) : null}
+                {(tab === 'installed' || tab === 'browse') && !searching
+                    ? warnings.map(({ kind, required, affected }) => {
+                          const loader = loaderShort(t, kind);
+                          return (
+                              <Panel key={kind} role="status" data-loader={kind} className="flex flex-wrap items-center gap-4 py-3 pr-3 pl-5">
+                                  <p className="min-w-0 flex-1">
+                                      <span className="font-extrabold text-warning-ink">{t('mods.loader.title', { loader })}</span>{' '}
+                                      <span className="text-muted">
+                                          {affected ? t('mods.loader.affected', { count: affected }) : null}{' '}
+                                          {required ? t('mods.loader.body', { game: game.name, name: loaderName(t, kind) }) : t('mods.loader.bodyOptional')}
+                                      </span>
+                                  </p>
+                                  <BlockNav to="/play" size="sm" variant="primary" title={t('mods.loader.action', { loader })} subtitle={t('mods.loader.actionSub')} />
+                              </Panel>
+                          );
+                      })
+                    : null}
 
                 <div className="mt-2">
                     {pending ? (

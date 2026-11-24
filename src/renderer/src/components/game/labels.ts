@@ -7,11 +7,6 @@ export function gamePlatformLabel(game: Pick<ManagedGame, 'platform' | 'variant'
     return game.variant === 'game' ? platform : `${platform} · ${t(`variants.${game.variant}`)}`;
 }
 
-/** True when the game's mods generally need UE4SS and it is missing. */
-export function needsModloader(game: ManagedGame): boolean {
-    return game.modloader.required && game.modloader.state === 'notInstalled';
-}
-
 /** Palworld (game or server) is the only game with a server browser. */
 export function hasServerBrowser(game: ManagedGame | null | undefined): boolean {
     return game?.gameKey === 'palworld';

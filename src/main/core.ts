@@ -17,6 +17,7 @@ import type {
     JobRef,
     ManagedGame,
     ModListPlan,
+    ModloaderKind,
     ModloaderSpec,
     ModloaderStatus,
     NexusFile,
@@ -76,6 +77,7 @@ export interface JobContext {
 
 export interface JobSpec {
     kind: JobKind;
+    modloaderKind?: ModloaderKind | null;
     title: string;
     gameId?: string | null;
     cancellable?: boolean;
@@ -131,6 +133,12 @@ export interface GamePaths {
     ue4ssRoot: string;
     /** <ue4ssRoot>/Mods */
     ue4ssMods: string;
+    /** <project>/DNA — the DNA:UE loader's folder. */
+    dnaRoot: string;
+    /** <dnaRoot>/Mods */
+    dnaMods: string;
+    /** <dnaRoot>/Patches */
+    dnaPatches: string;
 }
 
 export interface ResolvedGame {
@@ -142,12 +150,15 @@ export interface ResolvedGame {
     target: PlatformTarget;
     platform: ManagedGame['platform'];
     variant: ManagedGame['variant'];
-    modloaderSpec: ModloaderSpec | null;
+    /** Loaders this game supports (empty when none). */
+    modloaderSpecs: ModloaderSpec[];
     paths: GamePaths;
 }
 
 export interface GamesService {
     list(): Promise<ManagedGame[]>;
+    /** The current game catalog (built-in plus the user's configs; custom games are not in it). */
+    catalog(): GameDefinition[];
     /** Throws GAME_NOT_FOUND for unknown ids and GAME_INVALID when the folder no longer validates. */
     resolve(gameId: string): Promise<ResolvedGame>;
     /** Managed game for a Nexus game domain (prefers the active game). */
@@ -159,7 +170,8 @@ export interface GamesService {
 }
 
 export interface ModloaderService {
-    status(game: ResolvedGame): Promise<ModloaderStatus>;
+    /** One status per loader the game supports. Never throws for a broken game folder. */
+    status(game: ResolvedGame): Promise<ModloaderStatus[]>;
     /** Copies the helper mods bundled with the app (server auto-join support) into the game. Returns files placed; 0 when the game has none. */
     installAppMods(game: ResolvedGame): Promise<number>;
 }

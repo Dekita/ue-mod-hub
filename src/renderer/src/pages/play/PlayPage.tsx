@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { BlockButton, BlockLink, Heading, Panel, Skeleton } from '@/components/ui';
 import { Page } from '@/components/shell/Page';
-import { ModloaderPanel } from '@/components/play/ModloaderPanel';
+import { ModloadersPanel } from '@/components/play/ModloaderPanel';
 import { PlayActions, PlayHero } from '@/components/play/PlayHero';
 import { useLaunch } from '@/components/play/useLaunch';
 import { GameSelectBar } from '@/components/game/GameSelectBar';
@@ -13,7 +13,7 @@ import type { ManagedGame } from '@shared/types';
 /** Update checks hit the Nexus API; keep a result for a while instead of re-checking on every visit. */
 const UPDATE_CHECK_STALE_MS = 15 * 60_000;
 
-/** Home screen: the active game's panel with the big launch block, the three quick blocks and UE4SS. */
+/** Home screen: the active game's panel with the big launch block, the three quick blocks and the mod loaders. */
 export function PlayPage() {
     const { game, games, isLoading } = useActiveGame();
 
@@ -45,7 +45,7 @@ function GameHome({ game }: { game: ManagedGame }) {
             <GameSelectBar />
             <PlayHero game={game} updateCount={updateCount} launch={launch} />
             <PlayActions game={game} launch={launch} />
-            <ModloaderPanel game={game} />
+            <ModloadersPanel game={game} />
         </Page>
     );
 }

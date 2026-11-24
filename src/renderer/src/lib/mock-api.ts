@@ -4,14 +4,15 @@
  *
  * URL switches:  ?mock=fresh   start with no managed games (onboarding)
  *                ?mock=nxm     receive an nxm:// link a few seconds after start
+ *                ?mock=nxmloader  receive two DNA loader nxm links (one for a game, one matching none)
  *                ?mock=slow    add 1.5 s latency to every command
  *                ?mock=many    hundreds of installed Palworld mods and a 150+ mod Nexus feed
  *                ?mock=badconfig  "Reload Game Configs" fails with a config error
- * Console helpers: window.umhMock.nxm(), .job(), .fail(), .reset(), .update()
+ * Console helpers: window.umhMock.nxm(), .nxmLoader(kind, gameId), .loaderFail(), .job(), .fail(), .reset(), .update()
  */
 import type { AppEvents, CommandArgs, CommandName, CommandResult, EventName, PreloadApi } from '@shared/contract';
 import type { ErrorCode } from '@shared/errors';
-import type { InstalledMod, Job, JobKind, LogSource, ManagedGame, NexusState, NxmRequest, Settings, UpdaterState } from '@shared/types';
+import type { InstalledMod, Job, JobKind, LogSource, ManagedGame, ModloaderKind, ModloaderStatus, NexusState, NxmRequest, Settings, UpdaterState } from '@shared/types';
 import {
     CATALOG,
     DEFAULT_SETTINGS,
@@ -27,6 +28,7 @@ import {
     nexusFiles,
     nexusMods,
     servers,
+    statusFor,
 } from './mock-data';
 
 type Handler<K extends CommandName> = (args: CommandArgs<K>) => CommandResult<K> | Promise<CommandResult<K>>;
@@ -118,6 +120,20 @@ function recount(gameId: string) {
     );
     emit('games.changed', state.games);
     emit('mods.changed', { gameId });
+}
+
+const LOADER_NAMES: Record<ModloaderKind, string> = { ue4ss: 'UE4SS', dna: 'DNA' };
+const LOADER_VERSIONS: Record<ModloaderKind, string> = { ue4ss: 'v3.0.1', dna: '1.2.0' };
+
+function findLoader(game: ManagedGame, kind: ModloaderKind): ModloaderStatus {
+    const status = game.modloaders.find((m) => m.kind === kind);
+    if (!status) throw new MockError('UNSUPPORTED', `${game.name} does not support ${LOADER_NAMES[kind]}.`);
+    return status;
+}
+
+function patchLoader(gameId: string, kind: ModloaderKind, patch: Partial<ModloaderStatus>) {
+    state.games = state.games.map((g) => (g.id === gameId ? { ...g, modloaders: g.modloaders.map((m) => (m.kind === kind ? { ...m, ...patch } : m)) } : g));
+    emit('games.changed', state.games);
 }
 
 function setSettings(next: Settings) {
@@ -300,7 +316,7 @@ const handlers: Handlers = {
         const id = `${gameKey}.${platform}.${variant}`;
         if (state.games.some((g) => g.id === id)) throw new MockError('ALREADY_INSTALLED', 'That game is already managed.');
         const def = CATALOG.find((c) => c.key === gameKey);
-        const loader = def?.variants[variant]?.modloader;
+        const loaders = def?.variants[variant]?.modloaders ?? [];
         const game: ManagedGame = {
             id,
             gameKey,
@@ -311,7 +327,7 @@ const handlers: Handlers = {
             custom: !def,
             path,
             valid: true,
-            modloader: { state: loader ? 'notInstalled' : 'unsupported', required: loader?.required ?? false, channel: loader?.channel ?? null, installedVersion: null, external: false },
+            modloaders: loaders.map((spec) => statusFor(spec, state.nexus.account?.isPremium ?? false)),
             installedModCount: 0,
             enabledModCount: 0,
         };
@@ -344,27 +360,31 @@ const handlers: Handlers = {
         console.info(`[mock] launching ${game.name}${vanilla ? ' (vanilla)' : ''}`);
     },
 
-    'modloader.install': ({ gameId }) => {
+    'modloader.install': ({ gameId, kind, nxmToken }) => {
         const game = findGame(gameId);
+        const status = findLoader(game, kind);
+        if (!nxmToken && status.needsNexusLink) throw new MockError('NEXUS_PREMIUM_REQUIRED', 'Direct downloads need Nexus Mods Premium.');
+        // Black Myth's UE4SS has a Nexus source that is not flagged: the direct download is refused.
+        if (!nxmToken && game.gameKey === 'black-myth-wukong' && kind === 'ue4ss') {
+            throw new MockError('NEXUS_PREMIUM_REQUIRED', 'Nexus Mods refused the download link (403): Premium is required.');
+        }
+        if (nxmToken) state.pendingNxm = state.pendingNxm.filter((r) => r.token !== nxmToken);
         return startJob({
             kind: 'modloader',
-            title: `Install UE4SS for ${game.name}`,
+            title: `Install ${LOADER_NAMES[kind]} for ${game.name}`,
             gameId,
             duration: 6000,
-            onDone: () => {
-                state.games = state.games.map((g) => (g.id === gameId ? { ...g, modloader: { ...g.modloader, state: 'installed', installedVersion: 'v3.0.1' } } : g));
-                emit('games.changed', state.games);
-            },
+            onDone: () => patchLoader(gameId, kind, { state: 'installed', installedVersion: LOADER_VERSIONS[kind], installedFrom: nxmToken ? 'nexus' : 'github', external: false }),
         });
     },
-    'modloader.uninstall': ({ gameId }) => {
-        findGame(gameId);
-        state.games = state.games.map((g) => (g.id === gameId ? { ...g, modloader: { ...g.modloader, state: 'notInstalled', installedVersion: null, external: false } } : g));
-        emit('games.changed', state.games);
+    'modloader.uninstall': ({ gameId, kind }) => {
+        const game = findGame(gameId);
+        if (findLoader(game, kind).external) throw new MockError('IO', 'The loader files are in use. Close the game and try again.');
+        patchLoader(gameId, kind, { state: 'notInstalled', installedVersion: null, installedFrom: null, external: false });
     },
     'modloader.getSettings': ({ gameId }) => {
         const game = findGame(gameId);
-        if (game.modloader.state !== 'installed') throw new MockError('NOT_FOUND', 'UE4SS is not installed for this game.');
+        if (game.modloaders.find((m) => m.kind === 'ue4ss')?.state !== 'installed') throw new MockError('NOT_FOUND', 'UE4SS is not installed for this game.');
         return state.ue4ss.get(gameId) ?? clone(UE4SS_SETTINGS);
     },
     'modloader.setSettings': ({ gameId, values }) => {
@@ -603,7 +623,7 @@ const handlers: Handlers = {
     'logs.read': ({ source, gameId }) => {
         if (source === 'ue4ss') {
             const game = gameId ? state.games.find((g) => g.id === gameId) : undefined;
-            if (!game || game.modloader.state !== 'installed') return { source, exists: false, path: null, text: '', truncated: false };
+            if (!game || game.modloaders.find((m) => m.kind === 'ue4ss')?.state !== 'installed') return { source, exists: false, path: null, text: '', truncated: false };
             return { source, exists: true, path: `${game.path}\\Pal\\Binaries\\Win64\\UE4SS.log`, text: state.logs.ue4ss, truncated: false };
         }
         return { source, exists: true, path: 'C:\\Users\\Demo\\AppData\\Roaming\\UE Mod Hub\\logs\\main.log', text: state.logs.app, truncated: true };
@@ -646,8 +666,20 @@ function emitNxm(gameSlug = 'palworld', modId = 1313) {
         modId,
         fileId: modId * 10 + 3,
         gameId: state.games.find((g) => g.nexusSlug === gameSlug)?.id ?? null,
+        modloaderKind: null,
         receivedAt: new Date().toISOString(),
     };
+    state.pendingNxm.push(request);
+    emit('nxm.received', request);
+}
+
+/** A "Mod manager download" link from a loader's Nexus page. `gameId` defaults to the active game when it supports the loader, else the first that does. */
+function emitNxmLoader(kind: ModloaderKind = 'dna', gameId?: string | null) {
+    const supports = (g: ManagedGame | undefined) => !!g?.modloaders.some((m) => m.kind === kind);
+    const active = state.games.find((g) => g.id === state.settings.activeGameId);
+    const target = gameId !== undefined ? gameId : supports(active) ? active!.id : (state.games.find(supports)?.id ?? null);
+    const modId = kind === 'dna' ? 1204 : 896;
+    const request: NxmRequest = { token: nextId('nxm'), gameSlug: 'site', modId, fileId: modId * 10 + 7, gameId: target, modloaderKind: kind, receivedAt: new Date().toISOString() };
     state.pendingNxm.push(request);
     emit('nxm.received', request);
 }
@@ -677,9 +709,20 @@ export function installMockApi(): void {
     window.api = api;
     seedJobs();
     if (modes.has('nxm')) window.setTimeout(() => emitNxm(), 3000);
+    if (modes.has('nxmloader')) {
+        window.setTimeout(() => {
+            emitNxmLoader('dna');
+            emitNxmLoader('dna', null);
+        }, 2000);
+    }
     Object.assign(window, {
         umhMock: {
             nxm: emitNxm,
+            nxmLoader: emitNxmLoader,
+            loaderFail: (kind: ModloaderKind = 'ue4ss') => {
+                const game = state.games.find((g) => g.id === state.settings.activeGameId);
+                return startJob({ kind: 'modloader', title: `Install ${LOADER_NAMES[kind]} for ${game?.name ?? 'game'}`, gameId: game?.id ?? null, duration: 2500, fail: 'Connection reset by GitHub' });
+            },
             job: (fail = false) => startJob({ kind: 'install', title: fail ? 'Install Broken Mod' : 'Install Example Mod', gameId: state.settings.activeGameId, duration: 6000, fail: fail ? 'Archive is corrupt (CRC mismatch)' : undefined }),
             fail: () => startJob({ kind: 'download', title: 'Download Example Mod', gameId: state.settings.activeGameId, duration: 2000, fail: 'Connection reset by Nexus CDN' }),
             update: () => handlers['updater.install'](undefined),

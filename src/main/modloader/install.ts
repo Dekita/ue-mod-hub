@@ -1,13 +1,15 @@
-import { readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { lstat, rm, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { AppError } from '@shared/errors';
 import type { ModloaderSpec } from '@shared/types';
 import type { Core, JobContext, ResolvedGame } from '../core';
-import { buildGamePaths } from '../games/validate';
-import { updateIni } from './ini';
-import { Placement } from './place';
-import { emptyRecord, isInside, readRecord, writeRecord } from './record';
-import { requireHttps, resolveModloaderSource } from './source';
+import type { LoaderDriver } from './drivers';
+import { Placement, relativeDirsOf, removeEmptyDirs, removeFiles } from './place';
+import { BACKUP_DIR, emptyRecord, isInside, readLegacyRecord, readRecord, toRelative, writeRecord } from './record';
+import type { LegacyRecord } from './record';
+import { requireHttps, resolveSource } from './source';
+import type { NxmGrant } from './source';
+import { forgetLegacyRecord } from './uninstall';
 
 const PATCH_MAX_BYTES = 10 * 1024 * 1024;
 
@@ -19,37 +21,11 @@ async function fileExists(path: string): Promise<boolean> {
     }
 }
 
-/** With `stripArchiveRoot`, a single wrapping folder in the archive is skipped. */
-async function contentRoot(extractDir: string, strip: boolean, ctx: JobContext): Promise<string> {
-    if (!strip) return extractDir;
-    const entries = await readdir(extractDir, { withFileTypes: true });
-    const only = entries.length === 1 ? entries[0] : undefined;
-    if (only?.isDirectory()) return join(extractDir, only.name);
-    ctx.log('Archive has no single root folder to strip; installing it as is', 'warn');
-    return extractDir;
-}
-
-async function applySettings(game: ResolvedGame, spec: ModloaderSpec, ctx: JobContext): Promise<void> {
-    const entries = Object.entries(spec.settings);
-    if (entries.length === 0) return;
-    const paths = await buildGamePaths(game.paths.root, game.platform, game.target);
-    const iniPath = join(paths.ue4ssRoot, 'UE4SS-settings.ini');
-    let text: string;
-    try {
-        text = await readFile(iniPath, 'utf8');
-    } catch {
-        ctx.log('UE4SS-settings.ini not found; default settings were not applied', 'warn');
-        return;
-    }
-    await writeFile(iniPath, updateIni(text, spec.settings), 'utf8');
-    for (const [key, value] of entries) ctx.log(`Set ${key} = ${String(value)}`);
-}
-
-async function applyPatches(core: Core, game: ResolvedGame, spec: ModloaderSpec, placement: Placement, stagingDir: string, ctx: JobContext): Promise<void> {
+async function applyPatches(core: Core, game: ResolvedGame, spec: ModloaderSpec, placement: Placement, stagingDir: string, label: string, ctx: JobContext): Promise<void> {
     let index = 0;
     for (const [relativePath, url] of Object.entries(spec.patches)) {
         ctx.throwIfCancelled();
-        const parsed = requireHttps(url, 'A UE4SS patch');
+        const parsed = requireHttps(url, `A ${label} patch`);
         const dest = resolve(game.paths.root, relativePath);
         if (!isInside(game.paths.root, dest)) throw new AppError('ARCHIVE_UNSAFE', `Patch target is outside the game folder: ${relativePath}`);
         const temp = join(stagingDir, 'patches', String(index++));
@@ -59,23 +35,50 @@ async function applyPatches(core: Core, game: ResolvedGame, spec: ModloaderSpec,
     }
 }
 
-/**
- * Downloads (or reuses the cached archive), extracts into a staging dir, copies into the game's
- * binaries folder, applies settings and patches, and records the placed files. Any failure rolls
- * back what was placed. The caller must have removed a previous recorded install.
- */
-export async function installModloader(core: Core, game: ResolvedGame, spec: ModloaderSpec, ctx: JobContext): Promise<void> {
-    const root = game.paths.root;
-    ctx.progress(null, 'Finding UE4SS download');
-    const source = await resolveModloaderSource(spec, core.downloads, ctx.signal);
-    ctx.log(`UE4SS ${source.version} (${spec.channel})`);
+/** Files and folders of the previous app's UE4SS record (palhub.config.json), relative to the root. */
+async function legacyPlaced(root: string, legacy: LegacyRecord): Promise<{ files: string[]; dirs: string[] }> {
+    const files: string[] = [];
+    const dirs: string[] = [];
+    for (const entry of legacy.entries) {
+        try {
+            ((await lstat(entry)).isDirectory() ? dirs : files).push(toRelative(root, entry));
+        } catch {
+            // already gone
+        }
+    }
+    return { files, dirs };
+}
 
-    const archive = join(core.settings.get().cacheDir, 'modloader', source.fileName);
+export interface InstallOptions {
+    /** A "Mod manager download" link for one of the spec's Nexus sources. */
+    nxm?: NxmGrant | null;
+    /** The loader's files are there but were not installed by the app. */
+    external?: boolean;
+}
+
+/**
+ * Finds the release (first usable source), downloads it (or reuses the cached archive under
+ * `<cacheDir>/modloader/<kind>/`), extracts into a staging dir and lets the driver copy it into the game,
+ * then applies patches and records the placed files. Over a previous app install, files the new version
+ * no longer has are removed afterwards (never the driver's protected paths), so a failure at any step
+ * rolls back to the previous install exactly.
+ */
+export async function installLoader(core: Core, game: ResolvedGame, spec: ModloaderSpec, driver: LoaderDriver, ctx: JobContext, options: InstallOptions = {}): Promise<void> {
+    const root = game.paths.root;
+    const label = driver.label;
+    ctx.progress(null, `Finding the ${label} download`);
+    const source = await resolveSource(spec, core, { signal: ctx.signal, nxm: options.nxm ?? null, log: (text, level) => ctx.log(text, level) });
+    ctx.log(`${label} ${source.version} (from ${source.from})`);
+
+    const archive = join(core.settings.get().cacheDir, 'modloader', spec.kind, source.fileName);
     if (await fileExists(archive)) {
         ctx.log(`Using cached ${source.fileName}`);
     } else {
-        ctx.log(`Downloading ${source.url}`);
-        await core.downloads.toFile(source.url, archive, {
+        const nexus = source.nexus;
+        const url = source.url ?? (nexus ? await core.nexus.getDownloadUrl(nexus.game, nexus.modId, nexus.fileId, nexus.nxm) : null);
+        if (!url) throw new AppError('INTERNAL', `No download link for ${label}`);
+        ctx.log(source.from === 'nexus' ? `Downloading ${source.fileName} from Nexus Mods` : `Downloading ${url}`);
+        await core.downloads.toFile(url, archive, {
             signal: ctx.signal,
             onProgress: ({ receivedBytes, totalBytes }) => {
                 const mb = (n: number) => (n / 1_048_576).toFixed(1);
@@ -85,9 +88,15 @@ export async function installModloader(core: Core, game: ResolvedGame, spec: Mod
     }
     ctx.throwIfCancelled();
 
+    const before = (await readRecord(root)) ?? emptyRecord();
+    const previous = before.loaders[spec.kind] ?? null;
+    const legacy = spec.kind === 'ue4ss' && !previous ? await readLegacyRecord(root) : null;
+    const previousPlaced = previous ?? (legacy ? await legacyPlaced(root, legacy) : { files: [], dirs: [] });
+    const previousFiles = new Set(previousPlaced.files);
+
     const stagingDir = join(core.paths.tempDir, `modloader-${ctx.jobId}`);
     const extractDir = join(stagingDir, 'extract');
-    const placement = new Placement(root, join(stagingDir, 'backup'));
+    const placement = new Placement(root, join(stagingDir, 'backup'), join(root, BACKUP_DIR, spec.kind));
     try {
         await rm(stagingDir, { recursive: true, force: true });
         ctx.progress(0.6, 'Extracting');
@@ -100,28 +109,47 @@ export async function installModloader(core: Core, game: ResolvedGame, spec: Mod
         }
         ctx.throwIfCancelled();
 
+        if (options.external) ctx.log(`${label} files not installed by the app were found; they will be overwritten`, 'warn');
+        if (previous || legacy) ctx.log(`Replacing the previous ${label} install`);
         ctx.progress(0.8, 'Copying files');
-        await placement.placeTree(await contentRoot(extractDir, spec.stripArchiveRoot ?? false, ctx), game.paths.binaries, ctx.signal);
-        ctx.log(`Copied ${placement.files.size} file(s) into ${game.paths.binaries}`);
+        const placeContext = { game, spec, job: ctx, placement, extractDir, previousFiles };
+        await driver.place(placeContext);
 
         ctx.progress(0.9, 'Applying settings');
-        await applySettings(game, spec, ctx);
-        await applyPatches(core, game, spec, placement, stagingDir, ctx);
+        await applyPatches(core, game, spec, placement, stagingDir, label, ctx);
+        await driver.finish?.(placeContext);
         ctx.throwIfCancelled();
 
+        // Files of the previous version that the new one does not have.
+        const placed = placement.result();
+        const placedKeys = new Set(placed.files.map((f) => f.toLowerCase()));
+        const stale = [...previousFiles].filter((file) => !placedKeys.has(file.toLowerCase()) && !driver.isProtected(game, file));
+        const { failed } = await removeFiles(root, stale);
+        if (failed.length > 0) {
+            ctx.log(`${failed.length} file(s) of the previous version could not be removed (is the game running?); uninstalling ${label} removes them later`, 'warn');
+        }
+        const oldDirs = legacy ? [...previousPlaced.dirs, ...relativeDirsOf(root, stale)] : previousPlaced.dirs;
+        await removeEmptyDirs(root, oldDirs);
+        const stillThere = await Promise.all(
+            previousPlaced.dirs.map(async (dir) => ((await stat(join(root, dir)).catch(() => null))?.isDirectory() ? dir : null)),
+        );
+
         const record = (await readRecord(root)) ?? emptyRecord();
-        record.loader = {
-            kind: 'ue4ss',
-            channel: spec.channel,
+        const union = (...lists: string[][]) => [...new Set(lists.flat())].sort();
+        record.loaders[spec.kind] = {
+            files: union(placed.files, failed),
+            dirs: union(placed.dirs, stillThere.filter((d): d is string => d !== null)),
             installedVersion: source.version,
+            installedFrom: source.from,
             installedAt: new Date().toISOString(),
-            ...placement.result(),
+            backups: [...(previous?.backups ?? []), ...placement.keptBackups()],
         };
         await writeRecord(root, record);
+        if (legacy) await forgetLegacyRecord(root).catch((error: unknown) => ctx.log(`Could not update palhub.config.json: ${AppError.from(error).message}`, 'warn'));
         ctx.progress(1, 'Installed');
-        ctx.log('UE4SS installed');
+        ctx.log(`${label} installed`);
     } catch (error) {
-        ctx.log('Install failed; removing the files that were placed', 'warn');
+        ctx.log('Install failed; restoring the files that were there before', 'warn');
         await placement.rollback();
         throw error;
     } finally {

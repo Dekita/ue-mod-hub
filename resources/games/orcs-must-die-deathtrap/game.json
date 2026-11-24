@@ -4,12 +4,6 @@
     "description": "Deathtrap is a grim tower defense and action-RPG hybrid set in the same universe as Orcs Must Die, blending tactical trap placement with real-time combat and character progression.",
     "nexusSlug": "orcsmustdiedeathtrap",
     "defaultTheme": "4",
-    "art": {
-        "card": "card.webp",
-        "backgrounds": [
-            "bg1.webp"
-        ]
-    },
     "variants": {
         "game": {
             "platforms": {
@@ -19,10 +13,16 @@
                     "exe": "OMD-Win64-Shipping"
                 }
             },
-            "modloader": {
-                "channel": "stable",
-                "version": "v3.0.1",
-                "required": false
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": {
+                        "type": "github",
+                        "repo": "UE4SS-RE/RE-UE4SS",
+                        "tag": "v3.0.1",
+                        "asset": "^UE4SS_v3\\.0\\.1\\.zip$"
+                    }
+                }
             }
         }
     }

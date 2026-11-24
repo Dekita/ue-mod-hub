@@ -17,12 +17,21 @@ let fake: FakeCore;
 let deps: GamesDeps & { opened: string[]; spawned: string[]; running: Set<string> | null };
 let games: GamesManager;
 
-const status: ModloaderStatus = { state: 'notInstalled', required: true, channel: 'stable', installedVersion: null, external: false };
+const status: ModloaderStatus = {
+    kind: 'ue4ss',
+    state: 'notInstalled',
+    required: true,
+    installedVersion: null,
+    installedFrom: null,
+    external: false,
+    needsNexusLink: false,
+    nexusUrl: null,
+};
 
 beforeEach(() => {
     temp = makeTempDir('games');
     fake = createFakeCore(temp.dir);
-    fake.core.modloader = { status: vi.fn(async () => status), installAppMods: vi.fn(async () => 0) };
+    fake.core.modloader = { status: vi.fn(async () => [status]), installAppMods: vi.fn(async () => 0) };
     const opened: string[] = [];
     const spawned: string[] = [];
     deps = {
@@ -54,7 +63,7 @@ describe('games manager', () => {
     it('adds a catalog game, lists it and makes it active', async () => {
         const root = palworld();
         const added = await games.add({ path: root });
-        expect(added).toMatchObject({ id: 'palworld.steam.game', name: 'Palworld', nexusSlug: 'palworld', valid: true, custom: false, modloader: status });
+        expect(added).toMatchObject({ id: 'palworld.steam.game', name: 'Palworld', nexusSlug: 'palworld', valid: true, custom: false, modloaders: [status] });
         expect(fake.settings.activeGameId).toBe('palworld.steam.game');
         expect(fake.emitted.some((e) => e.event === 'games.changed')).toBe(true);
         expect((await games.list()).map((g) => g.id)).toEqual(['palworld.steam.game']);
@@ -69,7 +78,7 @@ describe('games manager', () => {
         expect(added).toMatchObject({ id: 'custom-my-foo-game.steam.game', custom: true, name: 'My Foo Game!', nexusSlug: 'foo', valid: true });
         const resolved = await games.resolve(added.id);
         expect(resolved.paths.exe).toBe(join(path, 'Foo.exe'));
-        expect(resolved.modloaderSpec?.required).toBe(false);
+        expect(resolved.modloaderSpecs).toMatchObject([{ kind: 'ue4ss', required: false, sources: [{ type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' }] }]);
         await expect(games.add({ path: join(temp.dir, 'nope'), custom: { name: 'x', nexusSlug: null } })).rejects.toMatchObject({ code: 'GAME_INVALID' });
     });
 
@@ -84,7 +93,7 @@ describe('games manager', () => {
             throw new Error('mods broken');
         };
         const [listed] = await games.list();
-        expect(listed).toMatchObject({ valid: false, installedModCount: 0, modloader: { state: 'notInstalled' } });
+        expect(listed).toMatchObject({ valid: false, installedModCount: 0, modloaders: [{ kind: 'ue4ss', state: 'notInstalled', required: true }] });
     });
 
     it('removing the active game picks another valid one', async () => {

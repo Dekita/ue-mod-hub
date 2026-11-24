@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ManagedGame } from '@shared/types';
-import { Badge, BlockButton, Dialog, EmptyState, ErrorState, Facts, FrameBox, Inset, Rule, Skeleton, confirm, toast } from '@/components/ui';
+import { Badge, BlockButton, Dialog, EmptyState, ErrorState, Facts, FrameBox, Inset, Rule, Skeleton, confirm } from '@/components/ui';
 import type { FactPart } from '@/components/ui';
 import { DetectedGames } from '@/components/game/DetectedGames';
 import { GameArt } from '@/components/game/GameArt';
-import { gamePlatformLabel, needsModloader } from '@/components/game/labels';
-import { useCommandMutation, useGames, useSetActiveGame, useSettings, useUiStore } from '@/data';
+import { gamePlatformLabel } from '@/components/game/labels';
+import { loaderSummary } from '@/components/game/modloaders';
+import { ModloaderList } from '@/components/play/ModloaderPanel';
+import { useCommandMutation, useGames, useSetActiveGame, useSettings } from '@/data';
 import { cn } from '@/lib/cn';
 import { useT } from '@/i18n';
-import type { TFunction } from '@/i18n';
 import { SettingsPanel } from './GeneralSections';
-import { Ue4ssSettingsDialog } from './Ue4ssSettingsDialog';
 
 /**
  * "Managed Games", in the spirit of the original app's game cards: a grid of framed key art with
- * the platform flag, name, mod/UE4SS facts and install folder, plus a "Manage New Game" card.
- * A card opens the game's dialog (folder, UE4SS install/options, set active, unmanage).
+ * the platform flag, name, mod/loader facts and install folder, plus a "Manage New Game" card.
+ * A card opens the game's dialog (folder, mod loaders, set active, unmanage).
  */
 export function GamesSection() {
     const t = useT();
@@ -97,16 +97,6 @@ function GameGrid({ children, ...rest }: { children: ReactNode; 'aria-labelledby
     );
 }
 
-function loaderFact(game: ManagedGame, t: TFunction): FactPart | null {
-    const { modloader } = game;
-    if (modloader.state === 'unsupported') return null;
-    if (modloader.state === 'installed') {
-        if (modloader.external) return t('settings.games.loaderExternal');
-        return modloader.installedVersion ? t('settings.games.loader', { version: modloader.installedVersion }) : t('settings.games.loaderInstalled');
-    }
-    return needsModloader(game) ? { em: t('settings.games.loaderNeeded') } : t('settings.games.loaderMissing');
-}
-
 /** Flags on the art, like the original card's platform badge. */
 function ArtFlags({ game, isActive }: { game: ManagedGame; isActive: boolean }) {
     const t = useT();
@@ -136,7 +126,7 @@ function GameCard({ game, onOpen }: { game: ManagedGame; onOpen: () => void }) {
     const t = useT();
     const isActive = useSettings().data?.activeGameId === game.id;
     const facts: FactPart[] = game.valid
-        ? [t('settings.games.mods', { count: game.installedModCount }), loaderFact(game, t)].filter((p): p is FactPart => p !== null)
+        ? [t('settings.games.mods', { count: game.installedModCount }), ...loaderSummary(game, t)]
         : [{ em: t('settings.games.invalidTitle') }];
 
     return (
@@ -196,7 +186,7 @@ function AddGameCard({ onAdd }: { onAdd: () => void }) {
     );
 }
 
-/** The original's game configuration modal: folder, UE4SS install/options, set active, unmanage. */
+/** The original's game configuration modal: folder, mod loaders, set active, unmanage. */
 function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void }) {
     const t = useT();
     const isActive = useSettings().data?.activeGameId === game.id;
@@ -206,16 +196,6 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
         successToast: t('settings.games.removed', { name: game.name }),
         onSuccess: onClose,
     });
-    const install = useCommandMutation('modloader.install', {
-        onSuccess: () =>
-            toast.info(t('settings.modloader.installStarted'), {
-                action: { label: t('activity.open'), onClick: () => useUiStore.getState().setActivityOpen(true) },
-            }),
-    });
-    const uninstall = useCommandMutation('modloader.uninstall', { successToast: t('settings.modloader.uninstalled') });
-    const [configOpen, setConfigOpen] = useState(false);
-    const { modloader } = game;
-
     const onRemove = async () => {
         const ok = await confirm({
             title: t('settings.games.removeTitle', { name: game.name }),
@@ -225,16 +205,6 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
         });
         if (ok) remove.mutate({ gameId: game.id });
     };
-    const onUninstall = async () => {
-        const ok = await confirm({
-            title: t('settings.modloader.uninstallTitle', { name: game.name }),
-            description: t('settings.modloader.uninstallBody'),
-            confirmLabel: t('settings.modloader.uninstall'),
-            tone: 'danger',
-        });
-        if (ok) uninstall.mutate({ gameId: game.id });
-    };
-
     const facts: FactPart[] = [
         gamePlatformLabel(game, t),
         game.valid ? t('settings.games.mods', { count: game.installedModCount }) : { em: t('settings.games.invalidTitle') },
@@ -298,58 +268,12 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                 <Rule />
 
                 <section className="flex flex-col gap-2.5" aria-labelledby="game-loader-title">
-                    <div>
-                        <h3 id="game-loader-title" className="text-base font-bold text-heading">
-                            {t('settings.games.loaderTitle')}
-                        </h3>
-                        {modloader.state === 'unsupported' ? (
-                            <p className="text-sm text-muted">{t('settings.games.loaderNone')}</p>
-                        ) : (
-                            <Facts
-                                className="text-sm"
-                                parts={[
-                                    t(`settings.modloader.states.${modloader.state}`),
-                                    modloader.installedVersion ? t('settings.modloader.version', { version: modloader.installedVersion }) : null,
-                                    modloader.channel ? t(`settings.modloader.channel.${modloader.channel}`) : null,
-                                    modloader.state === 'notInstalled' ? (modloader.required ? { em: t('settings.modloader.requiredHint') } : t('settings.modloader.optionalHint')) : null,
-                                ]}
-                            />
-                        )}
-                        {modloader.external ? <p className="mt-1 text-sm text-muted">{t('settings.games.loaderExternalHint')}</p> : null}
-                    </div>
-                    {modloader.state === 'notInstalled' ? (
-                        <BlockButton
-                            size="sm"
-                            variant={modloader.required ? 'primary' : 'default'}
-                            title={t('settings.modloader.install')}
-                            subtitle={modloader.required ? t('settings.games.installLoaderSub') : t('settings.games.installLoaderOptionalSub')}
-                            disabled={!game.valid}
-                            onClick={() => install.mutate({ gameId: game.id })}
-                            loading={install.isPending}
-                        />
-                    ) : modloader.state === 'installed' ? (
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
-                            <BlockButton size="sm" title={t('settings.modloader.configure')} subtitle={t('settings.games.loaderSettingsSub')} disabled={!game.valid} onClick={() => setConfigOpen(true)} />
-                            <BlockButton
-                                size="sm"
-                                title={t('settings.modloader.openFolder')}
-                                subtitle={t('settings.games.loaderFolderSub')}
-                                disabled={!game.valid}
-                                onClick={() => reveal.mutate({ target: { kind: 'ue4ss', gameId: game.id } })}
-                            />
-                            <BlockButton
-                                size="sm"
-                                title={t('settings.modloader.uninstallFull')}
-                                subtitle={t('settings.games.uninstallLoaderSub')}
-                                disabled={modloader.external || !game.valid}
-                                loading={uninstall.isPending}
-                                onClick={() => void onUninstall()}
-                            />
-                        </div>
-                    ) : null}
+                    <h3 id="game-loader-title" className="text-base font-bold text-heading">
+                        {t('settings.games.loaderTitle')}
+                    </h3>
+                    {game.modloaders.length === 0 ? <p className="text-sm text-muted">{t('settings.games.loaderNone')}</p> : <ModloaderList game={game} heading="h4" />}
                 </section>
             </Dialog>
-            {configOpen ? <Ue4ssSettingsDialog game={game} open={configOpen} onOpenChange={setConfigOpen} /> : null}
         </>
     );
 }

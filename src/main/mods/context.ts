@@ -29,11 +29,11 @@ export interface ModsContext {
 
 export function gameContextFor(game: ResolvedGame, logger: Logger): GameContext {
     const p = game.paths;
-    const keep = [p.root, p.project, dirname(p.binaries), p.binaries, p.content, p.paks, p.pakMods, p.logicMods, p.movies, p.splash, p.ue4ssRoot, p.ue4ssMods];
+    const keep = [p.root, p.project, dirname(p.binaries), p.binaries, p.content, p.paks, p.pakMods, p.logicMods, p.movies, p.splash, p.ue4ssRoot, p.ue4ssMods, p.dnaRoot, p.dnaMods, p.dnaPatches];
     return {
         gameId: game.id,
         root: p.root,
-        layout: layoutFromPaths(p, game.target.projectRoot),
+        layout: layoutFromPaths(p, game.target.projectRoot, { dnaSupported: game.modloaderSpecs.some((spec) => spec.kind === 'dna') }),
         protectedDirs: new Set(keep.map((d) => resolve(d).toLowerCase())),
         logger,
     };

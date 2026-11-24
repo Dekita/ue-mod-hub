@@ -24,6 +24,7 @@ export type RevealTarget =
     | { kind: 'game'; gameId: string }
     | { kind: 'pakMods'; gameId: string }
     | { kind: 'ue4ss'; gameId: string }
+    | { kind: 'dna'; gameId: string }
     /** The folder where users add or override game configs. */
     | { kind: 'gameConfigs' };
 
@@ -88,28 +89,39 @@ export interface PlatformTarget {
     launchViaStore?: boolean;
 }
 
-export type ModloaderChannel = 'stable' | 'experimental' | 'custom';
+/** Mod loaders the app can install. */
+export type ModloaderKind = 'ue4ss' | 'dna';
+
+/**
+ * Where a loader release is downloaded from. A spec lists one or more; they are tried in order,
+ * so a config can prefer Nexus and fall back to GitHub (Nexus direct downloads need Premium).
+ */
+export type ModloaderSource =
+    /** A GitHub release asset. `tag` defaults to the latest release; `asset` is a regex on the asset file name (default: the first .zip). */
+    | { type: 'github'; repo: string; tag?: string; asset?: string }
+    /** A file of a Nexus Mods page. `game` is the Nexus game domain (the modding-tools pages live under "site"). Without `fileId` the newest main file is used. */
+    | { type: 'nexus'; game: string; modId: number; fileId?: number }
+    /** A fixed https download link. */
+    | { type: 'url'; url: string; version?: string };
 
 export interface ModloaderSpec {
-    kind: 'ue4ss';
-    channel: ModloaderChannel;
-    /** Release tag for the stable channel, e.g. "v3.0.1". */
-    version?: string;
-    /** Download URL for the custom channel. */
-    url?: string;
+    kind: ModloaderKind;
     /** Mods for this game generally need the loader. */
     required: boolean;
-    /** Archive has a single wrapping folder that must be stripped. */
+    /** Tried in order until one works. */
+    sources: ModloaderSource[];
+    /** Archive has a single wrapping folder that must be stripped (UE4SS forks). */
     stripArchiveRoot?: boolean;
     /** Files to overwrite after install: path relative to the install dir → https URL. */
     patches: Record<string, string>;
-    /** UE4SS-settings.ini overrides applied after install, keyed "Section.Key". */
+    /** UE4SS only: UE4SS-settings.ini overrides applied after install, keyed "Section.Key". */
     settings: Record<string, string | number | boolean>;
 }
 
 export interface GameVariantDefinition {
     platforms: Partial<Record<Platform, PlatformTarget>>;
-    modloader?: ModloaderSpec;
+    /** Loaders this variant supports, in the order they should be offered. At most one entry per kind. */
+    modloaders: ModloaderSpec[];
 }
 
 export interface GameDefinition {
@@ -149,13 +161,19 @@ export interface GameArt {
 export type ModloaderState = 'unsupported' | 'notInstalled' | 'installed';
 
 export interface ModloaderStatus {
-    state: ModloaderState;
+    kind: ModloaderKind;
+    state: Exclude<ModloaderState, 'unsupported'>;
     required: boolean;
-    channel: ModloaderChannel | null;
     /** Version/tag recorded at install time, when installed by this app. */
     installedVersion: string | null;
+    /** Which kind of source the installed copy came from, when installed by this app. */
+    installedFrom: ModloaderSource['type'] | null;
     /** True when the loader files exist but were not installed by this app. */
     external: boolean;
+    /** True when the first usable source is Nexus and the account cannot download directly (needs the site's "Mod manager download" button). */
+    needsNexusLink: boolean;
+    /** Page to send the user to for a manual / mod-manager download, when a Nexus source exists. */
+    nexusUrl: string | null;
 }
 
 export interface ManagedGame {
@@ -173,7 +191,8 @@ export interface ManagedGame {
     path: string;
     /** False when the folder no longer validates (moved/uninstalled). */
     valid: boolean;
-    modloader: ModloaderStatus;
+    /** One entry per loader the game supports (empty when it supports none). */
+    modloaders: ModloaderStatus[];
     installedModCount: number;
     enabledModCount: number;
 }
@@ -258,8 +277,10 @@ export interface NxmRequest {
     gameSlug: string;
     modId: number;
     fileId: number;
-    /** Managed game matching the slug, if any. */
+    /** Managed game matching the slug, if any. For a mod-loader link: the active game when it supports that loader, else the first managed game that does. */
     gameId: string | null;
+    /** Set when the link is for a mod loader release (its Nexus page is listed in a game config) rather than a mod. */
+    modloaderKind: ModloaderKind | null;
     receivedAt: string;
 }
 
@@ -279,6 +300,8 @@ export type InstallTarget =
     | 'pakMods'
     | 'logicMods'
     | 'ue4ssMods'
+    | 'dnaMods'
+    | 'dnaPatches'
     | 'movies'
     | 'splash';
 
@@ -396,6 +419,8 @@ export interface JobLogLine {
 export interface Job {
     id: string;
     kind: JobKind;
+    /** For mod-loader jobs: which loader. */
+    modloaderKind?: ModloaderKind | null;
     title: string;
     gameId: string | null;
     state: JobState;

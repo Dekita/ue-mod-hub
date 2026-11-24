@@ -7,7 +7,7 @@
  * Merge rules:
  *  - A user folder with a new key adds a game (source 'user').
  *  - A user folder with a valid game.json for an existing key replaces that game's definition (source 'user').
- *  - Files (art, theme) are looked up in the user folder first, then the built-in folder, one by one.
+ *  - Files (art, theme.css) are looked up in the user folder first, then the built-in folder, one by one.
  *  - A user folder without game.json only overrides art/theme: its card.*, bg* and theme.css win over
  *    the built-in ones (the built-in definition is kept, source 'builtin').
  *  - Invalid configs never throw: the game is skipped (or keeps its built-in definition) and a problem is recorded.
@@ -85,6 +85,8 @@ interface Folder {
 interface ConfigResult {
     kind: 'absent' | 'invalid' | 'ok';
     config?: GameConfig;
+    /** The parsed JSON before validation (keeps the order of keys, e.g. of the loaders). */
+    raw?: unknown;
 }
 
 function listFolders(root: string | null, problems: CatalogProblem[]): Map<string, Folder> {
@@ -145,7 +147,7 @@ function readConfig(key: string, folder: Folder | undefined, problems: CatalogPr
     }
     const parsed = gameConfigSchema.safeParse(json);
     if (!parsed.success) return fail(`${key}/${CONFIG_FILE}: ${describeIssues(parsed.error).slice(0, 5).join('; ')}`);
-    return { kind: 'ok', config: parsed.data };
+    return { kind: 'ok', config: parsed.data, raw: json };
 }
 
 function discoverCard(folder: Folder | undefined): string | null {
@@ -235,16 +237,10 @@ class GameAssembler {
         return { card, backgrounds };
     }
 
-    themeVars(config: GameConfig, artOnlyOverride: boolean): Record<string, string> | null {
-        const userTheme = artOnlyOverride && this.user?.entries.has(DEFAULT_THEME_FILE) ? DEFAULT_THEME_FILE : null;
-        const explicit = userTheme ?? config.theme ?? null;
-        const name = explicit ?? (this.resolve(DEFAULT_THEME_FILE) ? DEFAULT_THEME_FILE : null);
-        if (!name) return null;
-        const found = this.resolve(name);
-        if (!found) {
-            this.problem(this.folderDir(), `theme file "${name}" was not found`);
-            return null;
-        }
+    /** theme.css of the folder (user folder first, then the built-in one), if any. */
+    themeVars(): Record<string, string> | null {
+        const found = this.resolve(DEFAULT_THEME_FILE);
+        if (!found) return null;
         let text: string;
         try {
             if (statSync(found.path).size > MAX_THEME_FILE_BYTES) {
@@ -280,12 +276,15 @@ export function loadGameCatalog(roots: CatalogRoots): LoadedCatalog {
         const userConfig = readConfig(key, user, problems);
 
         let config: GameConfig;
+        let raw: unknown;
         let source: GameDefinition['source'];
         if (userConfig.kind === 'ok') {
             config = userConfig.config!;
+            raw = userConfig.raw;
             source = 'user';
         } else if (builtinConfig.kind === 'ok') {
             config = builtinConfig.config!;
+            raw = builtinConfig.raw;
             source = 'builtin';
             if (userConfig.kind === 'invalid') {
                 problems.push({ gameKey: key, file: join(user!.dir, CONFIG_FILE), message: `${key}: using the built-in config until your ${CONFIG_FILE} is fixed` });
@@ -303,15 +302,14 @@ export function loadGameCatalog(roots: CatalogRoots): LoadedCatalog {
             key,
             name: config.name,
             nexusSlug: config.nexusSlug ?? null,
-            variants: toVariants(config),
+            variants: toVariants(config, raw),
             description: config.description || null,
             source,
             art: assembler.art(config, artOnlyOverride),
             defaultThemeId: config.defaultTheme ?? null,
-            themeVars: assembler.themeVars(config, artOnlyOverride),
+            themeVars: assembler.themeVars(),
         };
         if (config.appNexusModId !== undefined) definition.appNexusModId = config.appNexusModId;
-        if (config.hidden) definition.hidden = true;
         games.push(definition);
         files.set(key, assembler.files);
     }

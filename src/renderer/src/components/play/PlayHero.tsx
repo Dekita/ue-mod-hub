@@ -2,7 +2,7 @@ import type { ManagedGame } from '@shared/types';
 import { BlockButton, BlockLink, Facts, FrameBox, Heading, Panel } from '@/components/ui';
 import type { FactPart } from '@/components/ui';
 import { GameArt } from '@/components/game/GameArt';
-import { needsModloader } from '@/components/game/labels';
+import { loaderShort, loaderSummary, neededLoaders } from '@/components/game/modloaders';
 import { useGameDefinition } from '@/data';
 import { useT } from '@/i18n';
 import type { TFunction } from '@/i18n';
@@ -17,7 +17,7 @@ function aboutText(game: Pick<ManagedGame, 'variant'>, description: string | nul
     return description?.trim() ? description.trim() : t('play.about.generic');
 }
 
-/** "17 mods ready to go · UE4SS v3.1.0-6 · 7 updates waiting" from real data. */
+/** "17 mods ready to go · UE4SS v3.1.0-6 · DNA 1.2.0 · 7 updates waiting" from real data. */
 export function playFacts(game: ManagedGame, updateCount: number | null, t: TFunction): FactPart[] {
     if (!game.valid) return [{ em: t('play.facts.folderMissing') }];
     const parts: FactPart[] = [];
@@ -29,12 +29,7 @@ export function playFacts(game: ManagedGame, updateCount: number | null, t: TFun
                 {t('play.facts.readySuffix')}
             </>,
         );
-    const { modloader } = game;
-    if (modloader.state === 'installed') {
-        parts.push(modloader.installedVersion ? t('play.facts.loader', { version: modloader.installedVersion }) : t('play.facts.loaderInstalled'));
-    } else if (modloader.state === 'notInstalled') {
-        parts.push(needsModloader(game) ? { em: t('play.facts.loaderNeeded') } : t('play.facts.loaderMissing'));
-    }
+    parts.push(...loaderSummary(game, t));
     if (updateCount !== null) {
         parts.push(
             updateCount > 0 ? (
@@ -58,6 +53,7 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
     const t = useT();
     const definition = useGameDefinition(game.gameKey);
     const isServer = game.variant === 'server';
+    const needed = neededLoaders(game);
     const hint = launch.reason === 'busy' ? t('play.launch.busy') : launch.reason === 'launching' ? t('play.launch.startingHint') : null;
     const subtitle =
         launch.reason === 'invalid'
@@ -67,7 +63,9 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
               : launch.reason === 'launching'
                 ? t('play.launch.startingSub')
                 : game.installedModCount > 0
-                  ? t('play.launch.withMods')
+                  ? needed.length > 0
+                      ? t('play.launch.loaderNeededSub', { loader: needed.map((kind) => loaderShort(t, kind)).join(' & ') })
+                      : t('play.launch.withMods')
                   : t('play.launch.noMods');
 
     return (

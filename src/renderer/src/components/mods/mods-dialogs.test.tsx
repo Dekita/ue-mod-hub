@@ -18,7 +18,10 @@ const game: ManagedGame = {
     custom: false,
     path: 'C:\\Games\\Palworld',
     valid: true,
-    modloader: { state: 'installed', required: true, channel: 'stable', installedVersion: 'v3', external: false },
+    modloaders: [
+        { kind: 'ue4ss', state: 'installed', required: true, installedVersion: 'v3', installedFrom: 'github', external: false, needsNexusLink: false, nexusUrl: null },
+        { kind: 'dna', state: 'notInstalled', required: false, installedVersion: null, installedFrom: null, external: false, needsNexusLink: false, nexusUrl: null },
+    ],
     installedModCount: 1,
     enabledModCount: 0,
 };
@@ -164,5 +167,20 @@ describe('LocalInstallDialog', () => {
         await flush();
         expect(invoke).toHaveBeenCalledWith('mods.installLocal', { gameId: game.id, archivePath: preview.archivePath, name: 'CoolMod', target: 'pakMods' });
         expect(onClose).toHaveBeenCalled();
+    });
+
+    it('offers the DNA folders only for games that support DNA', async () => {
+        render(wrap(<LocalInstallDialog game={game} archivePath={preview.archivePath} onClose={() => undefined} />));
+        await flush();
+        await act(async () => button(/Choose location/).click());
+        const labels = () => [...document.body.querySelectorAll('button[role="radio"]')].map((r) => r.textContent ?? '');
+        expect(labels().some((l) => l.includes('DNA mods (DNA\\Mods)'))).toBe(true);
+        expect(labels().some((l) => l.includes('DNA patches (DNA\\Patches)'))).toBe(true);
+        cleanup();
+        const ue4ssOnly = { ...game, modloaders: game.modloaders.filter((m) => m.kind !== 'dna') };
+        render(wrap(<LocalInstallDialog game={ue4ssOnly} archivePath={preview.archivePath} onClose={() => undefined} />));
+        await flush();
+        await act(async () => button(/Choose location/).click());
+        expect(labels().some((l) => l.includes('DNA'))).toBe(false);
     });
 });

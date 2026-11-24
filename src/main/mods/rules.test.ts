@@ -25,12 +25,17 @@ function gamePaths(options: { nestedUe4ss?: boolean; xbox?: boolean } = {}): Gam
         splash: join(content, 'Splash'),
         ue4ssRoot,
         ue4ssMods: join(ue4ssRoot, 'Mods'),
+        dnaRoot: join(project, 'DNA'),
+        dnaMods: join(project, 'DNA', 'Mods'),
+        dnaPatches: join(project, 'DNA', 'Patches'),
     };
 }
 
 const steam = layoutFromPaths(gamePaths(), 'Pal');
 const nested = layoutFromPaths(gamePaths({ nestedUe4ss: true }), 'Pal');
 const xbox = layoutFromPaths(gamePaths({ xbox: true }), 'Pal');
+/** A game with DNA:UE support (Stellar Blade's layout, DNA\ in the project folder). */
+const dna = layoutFromPaths(gamePaths(), 'Pal', { dnaSupported: true });
 
 /** Builds entries from file paths (sizes default to 1); folders are added like the archive service does. */
 function entries(...files: (string | [string, number])[]): ArchiveEntry[] {
@@ -72,9 +77,13 @@ describe('layoutFromPaths', () => {
             pakMods: 'Pal/Content/Paks/~mods',
             logicMods: 'Pal/Content/Paks/LogicMods',
             ue4ssMods: 'Pal/Binaries/Win64/Mods',
+            dnaMods: 'Pal/DNA/Mods',
+            dnaPatches: 'Pal/DNA/Patches',
             movies: 'Pal/Content/Movies',
             splash: 'Pal/Content/Splash',
         });
+        expect(steam.dnaRoot).toBe('Pal/DNA');
+        expect(steam.dnaSupported).toBe(false);
         expect(steam.platformBinaries).toBe('Pal/Binaries/Win64');
         expect(nested.dirs.ue4ssMods).toBe('Pal/Binaries/Win64/ue4ss/Mods');
         expect(xbox.platformBinaries).toBe('Pal/Binaries/WinGDK');
@@ -277,6 +286,85 @@ describe('planInstall (explicit targets)', () => {
         expect(dests(plan(entries('Mods/A/Scripts/main.lua'), { target: 'ue4ssMods', layout: nested }))).toEqual([
             'Pal/Binaries/Win64/ue4ss/Mods/A/Scripts/main.lua',
         ]);
+    });
+});
+
+describe('planInstall (DNA:UE)', () => {
+    it('installs a plugin folder with a manifest into DNA/Mods/<folder>', () => {
+        const result = plan(entries('DekCNS/DekCNS.dll', 'DekCNS/manifest.json', 'DekCNS/config.schema.jsonc', 'DekCNS/Paks/DekCNS_P.pak', 'DekCNS/README.md'), { layout: dna });
+        expect(result.target).toBe('dnaMods');
+        expect(dests(result).sort()).toEqual([
+            'Pal/DNA/Mods/DekCNS/DekCNS.dll',
+            'Pal/DNA/Mods/DekCNS/Paks/DekCNS_P.pak',
+            'Pal/DNA/Mods/DekCNS/README.md',
+            'Pal/DNA/Mods/DekCNS/config.schema.jsonc',
+            'Pal/DNA/Mods/DekCNS/manifest.json',
+        ]);
+    });
+
+    it('installs a JSON-only folder with a manifest as a DataPatcher patch mod', () => {
+        const result = plan(
+            entries('StellarBladeTuner-1.2/StellarBladeTuner/manifest.json', 'StellarBladeTuner-1.2/StellarBladeTuner/eve.jsonc', 'StellarBladeTuner-1.2/StellarBladeTuner/config.schema.jsonc', 'StellarBladeTuner-1.2/StellarBladeTuner/icon.png'),
+            { layout: dna },
+        );
+        expect(result.target).toBe('dnaPatches');
+        expect(dests(result).sort()).toEqual([
+            'Pal/DNA/Patches/StellarBladeTuner/config.schema.jsonc',
+            'Pal/DNA/Patches/StellarBladeTuner/eve.jsonc',
+            'Pal/DNA/Patches/StellarBladeTuner/icon.png',
+            'Pal/DNA/Patches/StellarBladeTuner/manifest.json',
+        ]);
+    });
+
+    it('names a mod packed without its folder after the mod', () => {
+        const result = plan(entries('manifest.jsonc', 'BP_Mod_P.pak', 'BP_Mod_P.utoc', 'BP_Mod_P.ucas'), { layout: dna, name: 'Faster Eve' });
+        expect(result.target).toBe('dnaMods');
+        expect(dests(result)).toEqual(['Pal/DNA/Mods/Faster Eve/BP_Mod_P.pak', 'Pal/DNA/Mods/Faster Eve/BP_Mod_P.ucas', 'Pal/DNA/Mods/Faster Eve/BP_Mod_P.utoc', 'Pal/DNA/Mods/Faster Eve/manifest.jsonc']);
+    });
+
+    it('installs several mod folders of one archive, each where it belongs', () => {
+        const result = plan(entries('ModA/manifest.json', 'ModA/ModA.dll', 'PatchB/plugin.json', 'PatchB/data.json', 'readme.txt'), { layout: dna });
+        expect(dests(result).sort()).toEqual(['Pal/DNA/Mods/ModA/ModA.dll', 'Pal/DNA/Mods/ModA/manifest.json', 'Pal/DNA/Patches/PatchB/data.json', 'Pal/DNA/Patches/PatchB/plugin.json']);
+        expect(result.skipped).toEqual([{ path: 'readme.txt', reason: 'Documentation file' }]);
+    });
+
+    it('maps a top-level DNA/ folder (bare, wrapped or under the project folder) onto the project, never into DNA/Saved', () => {
+        const result = plan(entries('DNA/Mods/X/X.dll', 'DNA/Patches/Y/y.jsonc', 'DNA/Saved/Mods/X/config.jsonc'), { layout: steam });
+        expect(result.target).toBe('dnaMods');
+        expect(dests(result)).toEqual(['Pal/DNA/Mods/X/X.dll', 'Pal/DNA/Patches/Y/y.jsonc']);
+        expect(result.skipped).toEqual([{ path: 'DNA/Saved/Mods/X/config.jsonc', reason: expect.stringContaining("DNA's Saved folder") }]);
+
+        const wrapped = plan(entries('MyMod v2/Pal/DNA/Patches/Y/a.jsonc', 'MyMod v2/Pal/DNA/Patches/Y/b.jsonc'), { layout: dna });
+        expect(wrapped.target).toBe('dnaPatches');
+        expect(dests(wrapped)).toEqual(['Pal/DNA/Patches/Y/a.jsonc', 'Pal/DNA/Patches/Y/b.jsonc']);
+    });
+
+    it('treats Mods/<mod>/manifest.json as DNA only for games with DNA support', () => {
+        const archive = entries('Mods/CoolMod/manifest.json', 'Mods/CoolMod/CoolMod.dll');
+        expect(dests(plan(archive, { layout: dna }))).toEqual(['Pal/DNA/Mods/CoolMod/CoolMod.dll', 'Pal/DNA/Mods/CoolMod/manifest.json']);
+        expect(dests(plan(archive, { layout: steam }))).toEqual(['Pal/Binaries/Win64/Mods/CoolMod/CoolMod.dll', 'Pal/Binaries/Win64/Mods/CoolMod/manifest.json']);
+    });
+
+    it('does not take over UE4SS mods or games without DNA', () => {
+        expect(plan(entries('MyLua/Scripts/main.lua', 'MyLua/manifest.json'), { layout: dna }).target).toBe('ue4ssMods');
+        expect(plan(entries('Mods/MyLua/Scripts/main.lua', 'Mods/MyLua/manifest.json'), { layout: dna }).target).toBe('ue4ssMods');
+        expect(plan(entries('Mods/MyLua/enabled.txt', 'Mods/MyLua/manifest.json', 'Mods/MyLua/x.dll'), { layout: dna }).target).toBe('ue4ssMods');
+        expect(plan(entries('MyPak_P.pak', 'MyPak_P.json'), { layout: dna }).target).toBe('pakMods');
+        const noDna = plan(entries('X/manifest.json', 'X/X_P.pak'), { layout: steam });
+        expect(noDna.target).toBe('pakMods');
+        expect(dests(noDna).sort()).toEqual(['Pal/Content/Paks/~mods/X_P.pak', 'Pal/Content/Paks/~mods/manifest.json']);
+    });
+
+    it('explicit dnaMods / dnaPatches always work and keep the mod in its own folder', () => {
+        expect(dests(plan(entries('eve.jsonc', 'shops.jsonc'), { target: 'dnaPatches', name: 'Tuner' }))).toEqual([
+            'Pal/DNA/Patches/Tuner/eve.jsonc',
+            'Pal/DNA/Patches/Tuner/shops.jsonc',
+        ]);
+        expect(dests(plan(entries('Patches/Tuner/eve.jsonc'), { target: 'dnaPatches' }))).toEqual(['Pal/DNA/Patches/Tuner/eve.jsonc']);
+        expect(dests(plan(entries('Mods/A/A.dll', 'Mods/B/B.dll'), { target: 'dnaMods' }))).toEqual(['Pal/DNA/Mods/A/A.dll', 'Pal/DNA/Mods/B/B.dll']);
+        const saved = plan(entries('DNA/Saved/DNA.jsonc', 'DNA/Mods/A/A.dll'), { target: 'projectRoot' });
+        expect(dests(saved)).toEqual(['Pal/DNA/Mods/A/A.dll']);
+        expect(saved.skipped.map((s) => s.path)).toEqual(['DNA/Saved/DNA.jsonc']);
     });
 });
 

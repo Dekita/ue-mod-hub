@@ -31,7 +31,12 @@ If a config has a mistake, the app tells you which file and field, keeps working
             "platforms": {
                 "steam": { "appId": "1234560", "projectRoot": "MyCoolGame", "exe": "MyCoolGame" }
             },
-            "modloader": { "channel": "stable", "version": "v3.0.1", "required": false }
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": { "type": "github", "repo": "UE4SS-RE/RE-UE4SS", "tag": "v3.0.1", "asset": "^UE4SS_v3\\.0\\.1\\.zip$" }
+                }
+            }
         }
     }
 }
@@ -47,11 +52,9 @@ The `$schema` line gives you completion and checks in editors such as VS Code.
 | `description` | no | Short blurb for the Play page. |
 | `nexusSlug` | no | The Nexus Mods game domain: `nexusmods.com/<slug>`. |
 | `appNexusModId` | no | Nexus mod id of UE Mod Hub's own page for this game. |
-| `hidden` | no | `true` hides the game from the catalog. |
-| `defaultTheme` | no | Built-in theme id used by "Match my game" when there is no theme file (e.g. `pals`, `ff7`, `dark`). |
-| `theme` | no | Theme file name (default: `theme.css` if it exists). |
-| `art` | no | `{ "card": "card.webp", "backgrounds": ["bg1.webp", "bg2.webp"] }`. Leave out to pick up `card.*` and `bg*.*` automatically. |
-| `variants` | yes | `game`, `demo` and/or `server`, each with `platforms` and an optional `modloader`. |
+| `defaultTheme` | no | Built-in theme id used by "Match my game" when there is no `theme.css` (e.g. `pals`, `ff7`, `dark`). |
+| `art` | no | Only for unusual file names: `{ "card": "key-art.png", "backgrounds": ["a.webp", "b.webp"] }`. Leave out to pick up `card.*` and `bg*.*` automatically. |
+| `variants` | yes | `game`, `demo` and/or `server`, each with `platforms` and optional `modloaders`. |
 
 Each platform (`steam`, `epic`, `xbox`) has:
 
@@ -61,17 +64,56 @@ Each platform (`steam`, `epic`, `xbox`) has:
 - `pathPattern` (optional): a regular expression the install path must match (to tell a demo from the full game).
 - `launchViaStore` (optional): launch through Steam instead of the exe (needs `appId`).
 
-`modloader` (UE4SS) has `channel` (`stable` with a `version` tag, `experimental`, or `custom` with an https `url`),
-`required`, and optionally `stripArchiveRoot`, `patches` (`"path/in/install": "https://…"`) and `settings` (`"Section.Key": value`).
+### Mod loaders
+
+`modloaders` lists the loaders a variant supports, keyed by loader, in the order the app should offer them:
+
+- `ue4ss`: [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS), installed into the game's `Binaries/Win64` folder.
+- `dna`: DNA:UE, installed into the project folder (`version.dll` beside the exe, `DNA/` beside `Binaries` and `Content`).
+
+Every loader entry has:
+
+| Field | Required | What it is |
+| --- | --- | --- |
+| `source` or `sources` | yes | Where to download it: one source, or a list tried in order until one works. |
+| `required` | no | `true` when mods for this game generally need the loader (the app warns while it is missing). Default `false`. |
+| `enabled` | no | `false` hides the loader from the app completely: it is not offered and not shown. Default `true`. |
+
+UE4SS also takes `stripArchiveRoot` (the archive has one wrapping folder to skip), `patches`
+(`"path/in/install": "https://…"`, files overwritten after install) and `settings`
+(`"Section.Key": value`, written to `UE4SS-settings.ini`).
+
+A source is one of:
+
+```json
+{ "type": "github", "repo": "owner/name", "tag": "v1.0", "asset": "^Loader-.*\\.zip$" }
+{ "type": "nexus", "game": "site", "modId": 1234, "fileId": 5678 }
+{ "type": "url", "url": "https://example.com/Loader.zip", "version": "1.0" }
+```
+
+- `github`: a release file. Leave out `tag` for the latest release. `asset` is a regular expression
+  (case-insensitive) on the file name; without it the first `.zip` is used.
+- `nexus`: a file of a Nexus Mods page, `nexusmods.com/<game>/mods/<modId>` (modding tools are under `site`).
+  Leave out `fileId` for the newest main file. Direct downloads need Nexus Premium; everyone else gets
+  a prompt to use the page's **Mod manager download** button, which hands the file to the app.
+  Put a `github` or `url` source after it as a fallback.
+- `url`: a fixed https link. `version` is the label shown in the app (default: the file name).
+
+To switch a loader off without deleting its entry, set `"enabled": false`; set it back to `true`
+(or remove the line) and reload the game configs to offer it again. The built-in Stellar Blade and
+Final Fantasy VII Rebirth configs list DNA:UE this way until its downloads are published.
 
 Unknown fields are rejected, so typos are caught.
+
+`game.schema.json` is generated from the app's source (`src/main/games/catalog/schema.ts`) with
+`yarn gen:schema`; don't edit it by hand.
 
 ## Changing a built-in game
 
 Make a folder in **your** games folder with the same key (e.g. `palworld`):
 
 - With a `game.json`: it **replaces** the built-in definition. Copy the built-in one and edit it.
-- Without a `game.json`: only your art and theme are used; the built-in definition stays.
+- Without a `game.json`: only your art and `theme.css` are used; the built-in definition stays.
 
 Art and theme files you don't provide fall back to the built-in ones, file by file.
 Dropping in a `card.*` replaces the card; dropping in any `bg*.*` files replaces the backgrounds.

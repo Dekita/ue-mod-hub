@@ -1,8 +1,15 @@
 import { copyFile, lstat, mkdir, readdir, rename, rm, rmdir, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { AppError } from '@shared/errors';
-import type { PlacedFiles } from './record';
+import type { BackupEntry, PlacedFiles } from './record';
 import { isInside, toRelative } from './record';
+
+const LOCKED_CODES = new Set(['EBUSY', 'EPERM', 'EACCES']);
+
+/** "Close the game" error for a file a running game keeps open. */
+export function lockedError(what: string, files: string[]): AppError {
+    return new AppError('IO', `${files.length} ${what} file(s) could not be changed, e.g. ${files[0] ?? ''}. Close the game and try again.`);
+}
 
 /**
  * Tracks everything copied into a game folder during one install so it can be recorded, or rolled
@@ -12,15 +19,27 @@ export class Placement {
     readonly files = new Set<string>();
     readonly dirs = new Set<string>();
     private readonly backups = new Map<string, string>();
+    /** Originals saved for good (restored on uninstall), relative to root. */
+    private readonly kept: BackupEntry[] = [];
     private backupCount = 0;
 
+    /**
+     * @param backupDir scratch folder for rollback copies (deleted after the install)
+     * @param keepDir folder inside `root` for originals that must outlive the install (see `placeFile`'s `keepOriginal`)
+     */
     constructor(
         readonly root: string,
         private readonly backupDir: string,
+        private readonly keepDir: string | null = null,
     ) {}
 
     result(): PlacedFiles {
         return { files: [...this.files].sort(), dirs: [...this.dirs].sort() };
+    }
+
+    /** Originals saved with `keepOriginal`. */
+    keptBackups(): BackupEntry[] {
+        return [...this.kept];
     }
 
     private async ensureDir(dir: string): Promise<void> {
@@ -35,8 +54,11 @@ export class Placement {
         }
     }
 
-    /** Copies one file to `dest` (absolute, must be inside the game root). */
-    async placeFile(source: string, dest: string): Promise<void> {
+    /**
+     * Copies one file to `dest` (absolute, must be inside the game root). With `keepOriginal`, a file
+     * already there is also saved under `keepDir` (mirroring its path) so an uninstall can put it back.
+     */
+    async placeFile(source: string, dest: string, options: { keepOriginal?: boolean } = {}): Promise<void> {
         const target = resolve(dest);
         if (!isInside(this.root, target)) throw new AppError('ARCHIVE_UNSAFE', `Refusing to write outside the game folder: ${dest}`);
         await this.ensureDir(dirname(target));
@@ -46,8 +68,22 @@ export class Placement {
             await mkdir(this.backupDir, { recursive: true });
             await copyFile(target, backup);
             this.backups.set(rel, backup);
+            if (options.keepOriginal && this.keepDir) {
+                const kept = join(this.keepDir, ...rel.split('/'));
+                if (!isInside(this.root, kept)) throw new AppError('INTERNAL', 'The backup folder must be inside the game folder');
+                if (!(await exists(kept))) {
+                    await mkdir(dirname(kept), { recursive: true });
+                    await copyFile(target, kept);
+                    this.kept.push({ path: rel, backup: toRelative(this.root, kept) });
+                }
+            }
         }
-        await copyFile(source, target);
+        try {
+            await copyFile(source, target);
+        } catch (error) {
+            if (LOCKED_CODES.has((error as NodeJS.ErrnoException).code ?? '')) throw lockedError('loader', [rel]);
+            throw error;
+        }
         this.files.add(rel);
     }
 
@@ -80,7 +116,8 @@ export class Placement {
                 // keep going: remove as much as possible
             }
         }
-        await removeEmptyDirs(this.root, [...this.dirs]);
+        for (const entry of this.kept) await rm(join(this.root, entry.backup), { force: true }).catch(() => undefined);
+        await removeEmptyDirs(this.root, [...this.dirs, ...relativeDirsOf(this.root, this.kept.map((k) => k.backup))]);
     }
 }
 

@@ -15,6 +15,10 @@ export interface InstallLayout {
     dirs: Record<ResolvedTarget, string>;
     /** <project>/Binaries/Win64 (or WinGDK on Xbox). */
     platformBinaries: string;
+    /** <project>/DNA, the DNA:UE loader's folder. */
+    dnaRoot: string;
+    /** The game supports DNA:UE: folders with a DNA manifest are installed as DNA mods. */
+    dnaSupported: boolean;
 }
 
 export interface PlannedFile {
@@ -57,6 +61,15 @@ const DOC_EXTENSIONS = new Set(['txt', 'md', 'pdf', 'url', 'html', 'htm', 'png',
 const JUNK_NAMES = new Set(['.ds_store', 'thumbs.db', 'desktop.ini']);
 /** Folders that mark the top of a UE4SS mod (its own folder goes under Mods/). */
 const UE4SS_MOD_MARKERS = new Set(['scripts', 'dlls']);
+/**
+ * Files that mark a DNA:UE mod folder (DNA's Docs/ModConfig.md, "The manifest"): the same manifest is
+ * used by plugins (DNA\Mods\<Mod>) and DataPatcher patch mods (DNA\Patches\<Mod>); plugin.json is the old name.
+ */
+const DNA_MANIFESTS = new Set(['manifest.json', 'manifest.jsonc', 'plugin.json', 'plugin.jsonc']);
+/** Files that make a DNA folder a plugin (code or content) rather than a JSON-only patch mod. */
+const DNA_PLUGIN_EXTENSIONS = new Set(['dll', 'pak', 'utoc', 'ucas']);
+/** Patch files of a DataPatcher patch mod. */
+const DNA_PATCH_EXTENSIONS = new Set(['json', 'jsonc']);
 
 const toSlash = (p: string): string => p.replace(/\\/g, '/');
 const extOf = (p: string): string => {
@@ -72,12 +85,14 @@ const startsWithFolder = (path: string, folder: string): boolean =>
     folder === '' || path.toLowerCase().startsWith(`${folder.toLowerCase()}/`);
 
 /** Builds the layout from a resolved game's absolute paths. */
-export function layoutFromPaths(paths: GamePaths, projectRoot: string): InstallLayout {
+export function layoutFromPaths(paths: GamePaths, projectRoot: string, options: { dnaSupported?: boolean } = {}): InstallLayout {
     const rel = (abs: string): string => toSlash(relative(paths.root, abs));
     const platformBinaries = rel(paths.binaries);
     return {
         projectRoot,
         platformBinaries,
+        dnaRoot: rel(paths.dnaRoot),
+        dnaSupported: options.dnaSupported ?? false,
         dirs: {
             gameRoot: '',
             projectRoot: rel(paths.project),
@@ -87,6 +102,8 @@ export function layoutFromPaths(paths: GamePaths, projectRoot: string): InstallL
             pakMods: rel(paths.pakMods),
             logicMods: rel(paths.logicMods),
             ue4ssMods: rel(paths.ue4ssMods),
+            dnaMods: rel(paths.dnaMods),
+            dnaPatches: rel(paths.dnaPatches),
             movies: rel(paths.movies),
             splash: rel(paths.splash),
         },
@@ -118,6 +135,9 @@ function rootFolder(name: string, layout: InstallLayout): RootFolder | null {
             return { target: 'logicMods', dir: layout.dirs.logicMods };
         case 'mods':
             return { target: 'ue4ssMods', dir: layout.dirs.ue4ssMods };
+        case 'dna':
+            // Refined per file by targetOfDest (DNA/Mods → dnaMods, DNA/Patches → dnaPatches).
+            return { target: 'projectRoot', dir: layout.dnaRoot };
         case 'movies':
             return { target: 'movies', dir: layout.dirs.movies };
         case 'splash':
@@ -184,6 +204,90 @@ function hasUe4ssMarkerAtTop(rels: readonly string[]): boolean {
     return rels.some((r) => r.includes('/') && UE4SS_MOD_MARKERS.has(firstSegment(r).toLowerCase()));
 }
 
+/** dnaMods / dnaPatches when `dest` is inside one of them. */
+function targetOfDest(dest: string, layout: InstallLayout): ResolvedTarget | null {
+    if (startsWithFolder(dest, layout.dirs.dnaMods)) return 'dnaMods';
+    if (startsWithFolder(dest, layout.dirs.dnaPatches)) return 'dnaPatches';
+    return null;
+}
+
+const isDnaManifest = (rel: string): boolean => !rel.includes('/') && DNA_MANIFESTS.has(rel.toLowerCase());
+
+/**
+ * Where a DNA mod folder goes, from its files (relative to the folder): a DLL or pak makes it a plugin
+ * (dnaMods); only .json/.jsonc files (plus docs and pictures) make it a DataPatcher patch mod (dnaPatches).
+ */
+function dnaFolderTarget(rels: readonly string[]): 'dnaMods' | 'dnaPatches' {
+    if (rels.some((r) => DNA_PLUGIN_EXTENSIONS.has(extOf(r)))) return 'dnaMods';
+    const meaningful = rels.filter((r) => !DOC_EXTENSIONS.has(extOf(r)));
+    return meaningful.length > 0 && meaningful.every((r) => DNA_PATCH_EXTENSIONS.has(extOf(r))) ? 'dnaPatches' : 'dnaMods';
+}
+
+/** A DNA mod folder: has a manifest at its top and nothing that marks a UE4SS mod. */
+function isDnaModFolder(rels: readonly string[]): boolean {
+    return rels.some(isDnaManifest) && !hasUe4ssMarkerAtTop(rels) && !rels.some((r) => !r.includes('/') && r.toLowerCase() === 'enabled.txt');
+}
+
+/** Groups paths by their first folder: folder → paths inside it. Null when a (non-doc) file sits at the top. */
+function byTopFolder(rels: readonly string[]): Map<string, string[]> | null {
+    const groups = new Map<string, string[]>();
+    for (const rel of rels) {
+        if (!rel.includes('/')) {
+            if (isTopLevelDoc(rel)) continue;
+            return null;
+        }
+        const top = firstSegment(rel);
+        groups.set(top, [...(groups.get(top) ?? []), afterFirstSegment(rel)]);
+    }
+    return groups;
+}
+
+/**
+ * DNA layouts that need the manifest to be recognised (only for games that support DNA):
+ *  - the mod folder itself at the top (`manifest.json`, `MyMod.dll` …) → dnaX/<wrapper or mod name>/
+ *  - several mod folders at the top, each with a manifest → dnaX/<folder>/
+ *  - `Mods/<Mod>/manifest.json` (packed like DNA's own folder) → dnaMods instead of UE4SS's Mods
+ * Null when the archive is not one of these, so the generic rules apply.
+ */
+function planDna(candidates: Candidate[], input: PlanInput, wrapper: string | null): InstallPlan | null {
+    const { layout } = input;
+    if (!layout.dnaSupported) return null;
+    const rels = candidates.map((c) => c.rel);
+
+    // The manifest at the top wins: inside a DNA mod folder, paks may sit in any sub-folder (even "Paks/").
+    if (isDnaModFolder(rels)) {
+        const target = dnaFolderTarget(rels);
+        const folder = folderNameFor(wrapper ?? input.modName);
+        const files = candidates.map((c) => ({ archivePath: c.archivePath, dest: joinRel(layout.dirs[target], folder, c.rel) }));
+        return { target, files, skipped: [] };
+    }
+    if (rels.some((r) => r.includes('/') && rootFolder(firstSegment(r), layout) && firstSegment(r).toLowerCase() !== 'mods')) return null;
+
+    const groups = byTopFolder(rels);
+    if (!groups || groups.size === 0) return null;
+    const topKeys = [...groups.keys()];
+    const isModsFolder = topKeys.length === 1 && topKeys[0]!.toLowerCase() === 'mods';
+    const folders = isModsFolder ? byTopFolder(groups.get(topKeys[0]!)!) : groups;
+    if (!folders || folders.size === 0 || ![...folders.values()].every(isDnaModFolder)) return null;
+    if (!isModsFolder && topKeys.some((top) => rootFolder(top, layout))) return null;
+
+    const targets = new Map([...folders].map(([folder, inner]) => [folder, isModsFolder ? 'dnaMods' : dnaFolderTarget(inner)] as const));
+    const files: PlannedFile[] = [];
+    const skipped: SkippedFile[] = [];
+    for (const c of candidates) {
+        const rel = isModsFolder ? afterFirstSegment(c.rel) : c.rel;
+        const target = rel.includes('/') && c.rel.includes('/') ? targets.get(firstSegment(rel)) : undefined;
+        if (!target) {
+            skipped.push({ path: c.archivePath, reason: 'Documentation file' });
+            continue;
+        }
+        files.push({ archivePath: c.archivePath, dest: joinRel(layout.dirs[target], rel) });
+    }
+    const counts = [...targets.values()];
+    const target = counts.filter((t) => t === 'dnaPatches').length > counts.length / 2 ? 'dnaPatches' : 'dnaMods';
+    return { target, files, skipped };
+}
+
 interface Candidate {
     archivePath: string;
     rel: string;
@@ -196,9 +300,11 @@ function planExplicit(target: ResolvedTarget, candidates: Candidate[], input: Pl
     const rels = candidates.map((c) => c.rel);
     const wrapUe4ss = target === 'ue4ssMods' && hasUe4ssMarkerAtTop(rels);
     const modFolder = folderNameFor(wrapper ?? input.modName);
+    // A DNA mod is a folder: files at the top of the archive get one (named after the wrapper or the mod).
+    const wrapDna = (target === 'dnaMods' || target === 'dnaPatches') && rels.some((r) => !r.includes('/') && !isTopLevelDoc(r));
     const files = candidates.map((c) => {
         let rel = c.rel;
-        if (wrapUe4ss) rel = joinRel(modFolder, rel);
+        if (wrapUe4ss || wrapDna) rel = joinRel(modFolder, rel);
         else if (folderName !== '' && rel.includes('/') && firstSegment(rel).toLowerCase() === folderName.toLowerCase()) {
             rel = afterFirstSegment(rel);
         }
@@ -211,6 +317,10 @@ function planAuto(candidates: Candidate[], input: PlanInput, wrapper: string | n
     const { layout } = input;
     const rels = candidates.map((c) => c.rel);
     const hasRootFolder = rels.some((r) => r.includes('/') && rootFolder(firstSegment(r), layout));
+
+    // DNA mods are recognised by their manifest before the generic rules (which would treat Mods/ as UE4SS).
+    const dna = planDna(candidates, input, wrapper);
+    if (dna) return dna;
 
     // A UE4SS mod packed without its Mods/ parent: Scripts/ (or dlls/) at the top.
     if (!hasRootFolder && hasUe4ssMarkerAtTop(rels)) {
@@ -239,8 +349,9 @@ function planAuto(candidates: Candidate[], input: PlanInput, wrapper: string | n
                 skipped.push({ path: c.archivePath, reason: 'Empty file' });
                 continue;
             }
-            files.push({ archivePath: c.archivePath, dest: remap(joinRel(root.dir, afterFirstSegment(c.rel)), layout) });
-            count(root.target);
+            const dest = remap(joinRel(root.dir, afterFirstSegment(c.rel)), layout);
+            files.push({ archivePath: c.archivePath, dest });
+            count(targetOfDest(dest, layout) ?? root.target);
             continue;
         }
         let target: ResolvedTarget | null = null;
@@ -294,9 +405,15 @@ export function planInstall(input: PlanInput): InstallPlan {
     const plan = input.target === 'auto' ? planAuto(candidates, input, wrapper) : planExplicit(input.target, candidates, input, wrapper);
 
     // Two archive files must never land on the same path (Windows paths are case-insensitive).
+    // DNA\Saved holds the player's settings and saves: a mod archive never writes there.
+    const saved = `${input.layout.dnaRoot}/Saved`;
     const seen = new Set<string>();
     const unique: PlannedFile[] = [];
     for (const file of plan.files) {
+        if (startsWithFolder(file.dest, saved)) {
+            plan.skipped.push({ path: file.archivePath, reason: "DNA's Saved folder holds your settings and saves; mods never write there" });
+            continue;
+        }
         const key = file.dest.toLowerCase();
         if (seen.has(key)) {
             plan.skipped.push({ path: file.archivePath, reason: 'Another file in the archive has the same destination' });

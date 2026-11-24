@@ -1,31 +1,39 @@
-import { join } from 'node:path';
-import type { ModloaderStatus } from '@shared/types';
+import type { ModloaderSpec, ModloaderStatus, NexusState } from '@shared/types';
 import type { ResolvedGame } from '../core';
-import { isDirectory, isFile } from '../games/validate';
-import { readLegacyRecord, readRecord } from './record';
+import { LOADER_DRIVERS } from './drivers';
+import { legacyVersion, readLegacyRecord, readRecord } from './record';
+import type { ModloaderRecord } from './record';
+import { sourceHints } from './source';
 
-/** Loader files present in the binaries folder, whoever put them there. */
-export async function hasLoaderFiles(binaries: string): Promise<boolean> {
-    return (await isFile(join(binaries, 'dwmapi.dll'))) || (await isDirectory(join(binaries, 'ue4ss'))) || (await isFile(join(binaries, 'UE4SS.dll')));
+export const NO_NEXUS: NexusState = { hasKey: false, account: null, rateLimits: null };
+
+/** Status of a loader that could not be looked at (game folder missing): not installed. */
+export function baseStatus(spec: ModloaderSpec, nexus: NexusState): ModloaderStatus {
+    return {
+        kind: spec.kind,
+        state: 'notInstalled',
+        required: spec.required,
+        installedVersion: null,
+        installedFrom: null,
+        external: false,
+        ...sourceHints(spec, nexus),
+    };
 }
 
-export async function modloaderStatus(game: ResolvedGame): Promise<ModloaderStatus> {
-    const spec = game.modloaderSpec;
-    if (!spec) return { state: 'unsupported', required: false, channel: null, installedVersion: null, external: false };
-    const base = { required: spec.required, channel: spec.channel };
-
-    const record = await readRecord(game.paths.root);
-    if (record?.loader) {
-        return { state: 'installed', required: spec.required, channel: record.loader.channel, installedVersion: record.loader.installedVersion, external: false };
-    }
-    const present = await hasLoaderFiles(game.paths.binaries);
-    if (present) {
+async function statusOf(game: ResolvedGame, spec: ModloaderSpec, record: ModloaderRecord | null, nexus: NexusState): Promise<ModloaderStatus> {
+    const base = baseStatus(spec, nexus);
+    const entry = record?.loaders[spec.kind];
+    if (entry) return { ...base, state: 'installed', installedVersion: entry.installedVersion, installedFrom: entry.installedFrom };
+    if (!(await LOADER_DRIVERS[spec.kind].detect(game))) return base;
+    if (spec.kind === 'ue4ss') {
         const legacy = await readLegacyRecord(game.paths.root);
-        if (legacy) {
-            const version = legacy.file?.replace(/^UE4SS_/i, '').replace(/\.zip$/i, '') ?? null;
-            return { ...base, state: 'installed', installedVersion: version, external: false };
-        }
-        return { ...base, state: 'installed', installedVersion: null, external: true };
+        if (legacy) return { ...base, state: 'installed', installedVersion: legacyVersion(legacy) };
     }
-    return { ...base, state: 'notInstalled', installedVersion: null, external: false };
+    return { ...base, state: 'installed', external: true };
+}
+
+/** One status per loader the game supports, in config order. No network calls. */
+export async function modloaderStatuses(game: ResolvedGame, nexus: NexusState): Promise<ModloaderStatus[]> {
+    const record = await readRecord(game.paths.root).catch(() => null);
+    return Promise.all(game.modloaderSpecs.map((spec) => statusOf(game, spec, record, nexus)));
 }

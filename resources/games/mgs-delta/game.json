@@ -5,14 +5,6 @@
     "nexusSlug": "metalgearsoliddeltasnakeeater",
     "appNexusModId": 43,
     "defaultTheme": "delta",
-    "art": {
-        "card": "card.webp",
-        "backgrounds": [
-            "bg1.webp",
-            "bg2.webp",
-            "bg3.webp"
-        ]
-    },
     "variants": {
         "game": {
             "platforms": {
@@ -22,11 +14,18 @@
                     "exe": "MGSDelta"
                 }
             },
-            "modloader": {
-                "channel": "experimental",
-                "required": false,
-                "patches": {
-                    "MGSDelta/Binaries/Win64/ue4ss/UE4SS_Signatures/GUObjectArray.lua": "https://raw.githubusercontent.com/mattdavida/MGS-Delta-UE4SS-Fix/refs/heads/main/UE4SS_Signatures/GUObjectArray.lua"
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": {
+                        "type": "github",
+                        "repo": "UE4SS-RE/RE-UE4SS",
+                        "tag": "experimental-latest",
+                        "asset": "^(UE4SS_v.*|.*zDEV.*)\\.zip$"
+                    },
+                    "patches": {
+                        "MGSDelta/Binaries/Win64/ue4ss/UE4SS_Signatures/GUObjectArray.lua": "https://raw.githubusercontent.com/mattdavida/MGS-Delta-UE4SS-Fix/refs/heads/main/UE4SS_Signatures/GUObjectArray.lua"
+                    }
                 }
             }
         }

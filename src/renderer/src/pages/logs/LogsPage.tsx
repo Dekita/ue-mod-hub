@@ -5,6 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { LogSource } from '@shared/types';
 import { BlockButton, ErrorState, IconButton, Input, Panel, SegTabs, Switch, Tabs, TabsList, TabsTrigger, toast } from '@/components/ui';
 import { Page, PageHeader } from '@/components/shell/Page';
+import { loaderStatus } from '@/components/game/modloaders';
 import { skipToken, useActiveGame, useCommandMutation, useCommandQuery } from '@/data';
 import { call } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -36,7 +37,7 @@ export function LogsPage() {
                     <LogPanel>
                         <InsetMessage>{t('logs.noGame')}</InsetMessage>
                     </LogPanel>
-                ) : source === 'ue4ss' && game && game.modloader.state !== 'installed' ? (
+                ) : source === 'ue4ss' && game && loaderStatus(game, 'ue4ss')?.state !== 'installed' ? (
                     <LogPanel>
                         <InsetMessage>{t('logs.noLoader', { game: game.name })}</InsetMessage>
                     </LogPanel>

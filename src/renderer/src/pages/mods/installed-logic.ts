@@ -1,5 +1,6 @@
 /** Pure filtering / sorting / matching for the Installed view. */
-import type { InstalledMod, ModUpdate, VerifyReport } from '@shared/types';
+import type { InstalledMod, ModloaderKind, ModUpdate, VerifyReport } from '@shared/types';
+import { missingLoaderFor } from '@/components/game/modloaders';
 
 export type InstalledFilter = 'all' | 'enabled' | 'disabled' | 'updates' | 'problems';
 export type InstalledSort = 'name' | 'recent' | 'location' | 'status';
@@ -13,8 +14,8 @@ export interface InstalledQuery {
 export interface InstalledContext {
     updates: ReadonlyMap<string, ModUpdate>;
     issues: ReadonlyMap<string, VerifyReport>;
-    /** True when UE4SS is not installed for the game (mods that need it are a problem). */
-    loaderMissing: boolean;
+    /** Loaders the game supports but has not installed (mods that need one are a problem). */
+    missingLoaders: ReadonlySet<ModloaderKind>;
 }
 
 /**
@@ -43,12 +44,8 @@ export function issuesByKey(reports: readonly VerifyReport[] | undefined): Map<s
     return result;
 }
 
-export function needsLoader(mod: Pick<InstalledMod, 'target'>): boolean {
-    return mod.target === 'ue4ssMods' || mod.target === 'logicMods';
-}
-
 export function hasProblem(mod: InstalledMod, ctx: InstalledContext): boolean {
-    return !mod.archiveAvailable || ctx.issues.has(mod.key) || (ctx.loaderMissing && needsLoader(mod));
+    return !mod.archiveAvailable || ctx.issues.has(mod.key) || missingLoaderFor(mod, ctx.missingLoaders) !== null;
 }
 
 function matchesSearch(mod: InstalledMod, needle: string): boolean {

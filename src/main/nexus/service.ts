@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { AppError } from '@shared/errors';
-import type { NexusFeed, NexusFile, NexusMod, NexusState, NxmRequest } from '@shared/types';
+import type { GameDefinition, ModloaderKind, NexusFeed, NexusFile, NexusMod, NexusState, NxmRequest } from '@shared/types';
 import type { Core, NexusService } from '../core';
 import { redact } from '../base/logger';
 import type { FetchLike } from '../net/http';
@@ -11,7 +11,7 @@ import { NexusData } from './data';
 import { GAME_SLUG, NxmStore, parseNxmUrl } from './nxm';
 import { searchMods } from './search';
 
-export type NexusDeps = Pick<Core, 'secrets' | 'events' | 'games' | 'logger' | 'paths'>;
+export type NexusDeps = Pick<Core, 'secrets' | 'events' | 'games' | 'logger' | 'paths' | 'settings'>;
 
 export interface NexusOptions {
     appVersion: string;
@@ -29,6 +29,19 @@ export interface NexusServiceImpl extends NexusService {
     search(gameSlug: string, query: string, offset?: number): Promise<{ mods: NexusMod[]; total: number }>;
     flushCache(): Promise<void>;
     flushCacheSync(): void;
+}
+
+/** The loader whose (enabled) Nexus source is this mod page, if any game config lists one. */
+export function modloaderKindForNxm(catalog: readonly GameDefinition[], gameSlug: string, modId: number): ModloaderKind | null {
+    const slug = gameSlug.toLowerCase();
+    for (const game of catalog) {
+        for (const variant of Object.values(game.variants)) {
+            for (const spec of variant.modloaders) {
+                if (spec.sources.some((s) => s.type === 'nexus' && s.game.toLowerCase() === slug && s.modId === modId)) return spec.kind;
+            }
+        }
+    }
+    return null;
 }
 
 function assertSlug(slug: string): string {
@@ -78,6 +91,26 @@ export function createNexusServiceImpl(core: NexusDeps, options: NexusOptions): 
         }
     }
 
+    /** Where an nxm link belongs: a mod loader release listed in a game config, else a mod of the slug's game. */
+    async function routeNxm(slug: string, modId: number): Promise<{ gameId: string | null; modloaderKind: ModloaderKind | null }> {
+        let kind: ModloaderKind | null = null;
+        try {
+            kind = modloaderKindForNxm(core.games.catalog(), slug, modId);
+        } catch (error) {
+            logger.warn('could not read the game catalog for an nxm link', error);
+        }
+        if (!kind) return { gameId: await gameIdForSlug(slug), modloaderKind: null };
+        try {
+            const supporting = (await core.games.list()).filter((game) => game.modloaders.some((status) => status.kind === kind));
+            const activeId = core.settings.get().activeGameId;
+            const game = supporting.find((g) => g.id === activeId) ?? supporting.find((g) => g.valid) ?? supporting[0] ?? null;
+            return { gameId: game?.id ?? null, modloaderKind: kind };
+        } catch (error) {
+            logger.warn('could not match nxm link to a game', error);
+            return { gameId: null, modloaderKind: kind };
+        }
+    }
+
     return {
         state: () => accountState.state(),
         setApiKey: (key) => accountState.setKey(key),
@@ -109,8 +142,9 @@ export function createNexusServiceImpl(core: NexusDeps, options: NexusOptions): 
             }
             const { gameSlug, modId, fileId } = parsed.value;
             logger.info(`nxm link received for ${gameSlug} mod ${modId} file ${fileId}`);
-            void gameIdForSlug(gameSlug).then((gameId) => {
-                const request = nxm.add(parsed.value, gameId);
+            void routeNxm(gameSlug, modId).then(({ gameId, modloaderKind }) => {
+                if (modloaderKind) logger.info(`nxm link is a ${modloaderKind} release`);
+                const request = nxm.add(parsed.value, gameId, modloaderKind);
                 core.events.emit('nxm.received', request);
             });
         },

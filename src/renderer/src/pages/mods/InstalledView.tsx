@@ -1,6 +1,6 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { create } from 'zustand';
-import type { InstalledMod, ManagedGame, ModUpdate, VerifyReport } from '@shared/types';
+import type { InstalledMod, ManagedGame, ModloaderKind, ModUpdate, VerifyReport } from '@shared/types';
 import { BlockButton, EmptyState, ErrorState, Input, Panel, SegTabs, Select, Skeleton, Spinner, confirm } from '@/components/ui';
 import type { InstallContext } from '@/components/mods/install-context';
 import { isJobActive, useTrackedJob } from '@/components/mods/install-tracker';
@@ -13,7 +13,8 @@ import { skipToken, useCommandMutation, useCommandQuery } from '@/data';
 import { formatPercent, formatRelative } from '@/lib/format';
 import { useI18n } from '@/i18n';
 import { CheckModsDialog } from './CheckModsDialog';
-import { countInstalled, filterInstalled, issuesByKey, matchUpdates, needsLoader } from './installed-logic';
+import { countInstalled, filterInstalled, issuesByKey, matchUpdates } from './installed-logic';
+import { loaderShort, missingLoaderFor, missingLoaders as missingLoadersOf } from '@/components/game/modloaders';
 import type { InstalledFilter, InstalledSort } from './installed-logic';
 import { LocalModDialog } from './LocalModDialog';
 
@@ -54,8 +55,9 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
     const list = useMemo(() => mods.data ?? [], [mods.data]);
     const updateMap = useMemo(() => matchUpdates(list, updates.data), [list, updates.data]);
     const issues = useMemo(() => issuesByKey(verify.data), [verify.data]);
-    const loaderMissing = game.modloader.state === 'notInstalled';
-    const logicCtx = useMemo(() => ({ updates: updateMap, issues, loaderMissing }), [updateMap, issues, loaderMissing]);
+    const { modloaders } = game;
+    const missingLoaders = useMemo(() => missingLoadersOf({ modloaders }), [modloaders]);
+    const logicCtx = useMemo(() => ({ updates: updateMap, issues, missingLoaders }), [updateMap, issues, missingLoaders]);
     const visible = useMemo(() => filterInstalled(list, { search: deferredSearch, filter, sort }, logicCtx), [list, deferredSearch, filter, sort, logicCtx]);
     const counts = useMemo(() => countInstalled(list, logicCtx), [list, logicCtx]);
     const { limit, sentinelRef } = useProgressive(visible.length, PAGE, `${deferredSearch}|${filter}|${sort}`);
@@ -225,7 +227,7 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                                 gameId={game.id}
                                 update={updateMap.get(mod.key)}
                                 issue={issues.get(mod.key)}
-                                loaderMissing={loaderMissing}
+                                missingLoaders={missingLoaders}
                                 onOpenDetails={game.nexusSlug ? onOpenDetails : undefined}
                                 onLocalDetails={setLocalMod}
                             />
@@ -268,24 +270,25 @@ interface InstalledCardProps {
     gameId: string;
     update: ModUpdate | undefined;
     issue: VerifyReport | undefined;
-    loaderMissing: boolean;
+    missingLoaders: ReadonlySet<ModloaderKind>;
     /** Opens the Nexus details modal (absent when the game has no Nexus page). */
     onOpenDetails?: (modId: number) => void;
     onLocalDetails: (mod: InstalledMod) => void;
 }
 
 /** One installed mod. Memoised: unchanged mods keep their object identity across refetches. */
-const InstalledCard = memo(function InstalledCard({ mod, gameId, update, issue, loaderMissing, onOpenDetails, onLocalDetails }: InstalledCardProps) {
+const InstalledCard = memo(function InstalledCard({ mod, gameId, update, issue, missingLoaders, onOpenDetails, onLocalDetails }: InstalledCardProps) {
     const { t, locale } = useI18n();
     const job = useTrackedJob(gameId, mod.nexus?.modId ?? -1, null);
     const progress = typeof job?.progress === 'number' ? job.progress : null;
 
+    const missingLoader = missingLoaderFor(mod, missingLoaders);
     let flag: ModFlag;
     if (isJobActive(job)) flag = { tone: 'busy', label: progress !== null ? t('mods.card.installingPercent', { percent: formatPercent(progress, locale) }) : t('mods.card.installing'), progress };
     else if (issue?.missing.length) flag = { tone: 'warn', label: t('mods.row.filesMissing', { count: issue.missing.length }) };
     else if (issue?.modified.length) flag = { tone: 'warn', label: t('mods.row.filesModified', { count: issue.modified.length }) };
     else if (!mod.archiveAvailable && !mod.enabled) flag = { tone: 'warn', label: t('mods.card.archiveMissing') };
-    else if (loaderMissing && needsLoader(mod)) flag = { tone: 'warn', label: t('mods.row.needsLoader') };
+    else if (missingLoader) flag = { tone: 'warn', label: t('mods.row.needsLoader', { loader: loaderShort(t, missingLoader) }) };
     else if (update) flag = { tone: 'update', label: t('mods.card.update', { version: update.latestVersion }) };
     else if (!mod.enabled) flag = { tone: 'off', label: t('mods.card.off') };
     else flag = { tone: 'installed', label: mod.version ? t('mods.card.installedVersion', { version: mod.version }) : t('mods.card.installed') };

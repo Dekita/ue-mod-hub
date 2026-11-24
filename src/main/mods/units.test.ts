@@ -25,6 +25,8 @@ afterEach(() => {
 const layout: InstallLayout = {
     projectRoot: 'Pal',
     platformBinaries: 'Pal/Binaries/Win64',
+    dnaRoot: 'Pal/DNA',
+    dnaSupported: false,
     dirs: {
         gameRoot: '',
         projectRoot: 'Pal',
@@ -34,6 +36,8 @@ const layout: InstallLayout = {
         pakMods: 'Pal/Content/Paks/~mods',
         logicMods: 'Pal/Content/Paks/LogicMods',
         ue4ssMods: 'Pal/Binaries/Win64/Mods',
+        dnaMods: 'Pal/DNA/Mods',
+        dnaPatches: 'Pal/DNA/Patches',
         movies: 'Pal/Content/Movies',
         splash: 'Pal/Content/Splash',
     },

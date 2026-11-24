@@ -44,23 +44,39 @@ describe('loadGameCatalog', () => {
         expect(catalog.files.get('foo')!.get('bg1.jpg')!.contentType).toBe('image/jpeg');
     });
 
-    it('converts modloader specs with defaults', () => {
-        const modloader = { channel: 'stable', version: 'v3.0.1', required: true };
-        writeTree(join(builtinRoot, 'foo'), { 'game.json': config({ variants: { game: { platforms: { xbox: { projectRoot: 'Foo', exe: 'gamelaunchhelper' } }, modloader } } }) });
-        const foo = game(load(), 'foo')!;
-        expect(foo.variants.game).toEqual({
-            platforms: { xbox: { appId: null, projectRoot: 'Foo', exe: 'gamelaunchhelper' } },
-            modloader: { kind: 'ue4ss', channel: 'stable', version: 'v3.0.1', required: true, patches: {}, settings: {} },
+    it('converts loader specs with defaults, in file order, without disabled ones', () => {
+        const modloaders = {
+            dna: { sources: [{ type: 'nexus', game: 'site', modId: 7 }] },
+            ue4ss: { required: true, source: { type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' } },
+        };
+        writeTree(join(builtinRoot, 'foo'), { 'game.json': config({ variants: { game: { platforms: { xbox: { projectRoot: 'Foo', exe: 'gamelaunchhelper' } }, modloaders } } }) });
+        writeTree(join(builtinRoot, 'bar'), {
+            'game.json': config({ variants: { game: { platforms: { steam: { projectRoot: 'Bar', exe: 'Bar' } }, modloaders: { ...modloaders, dna: { ...modloaders.dna, enabled: false } } } } }),
         });
+        const catalog = load();
+        expect(catalog.problems).toEqual([]);
+        expect(game(catalog, 'foo')!.variants.game).toEqual({
+            platforms: { xbox: { appId: null, projectRoot: 'Foo', exe: 'gamelaunchhelper' } },
+            modloaders: [
+                { kind: 'dna', required: false, sources: [{ type: 'nexus', game: 'site', modId: 7 }], patches: {}, settings: {} },
+                { kind: 'ue4ss', required: true, sources: [{ type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' }], patches: {}, settings: {} },
+            ],
+        });
+        expect(game(catalog, 'bar')!.variants.game!.modloaders.map((s) => s.kind)).toEqual(['ue4ss']);
     });
 
     it('rejects unknown fields and bad values with messages naming the file and field', () => {
         writeTree(join(userRoot, 'typo'), { 'game.json': config({ nmae: 'x', variants: { game: { platforms: { steam: { projectRoot: 'A', exe: 'A.exe', colour: 1 } } } } }) });
         writeTree(join(userRoot, 'broken'), { 'game.json': '{ "name": ' });
-        writeTree(join(userRoot, 'nomodloaderurl'), { 'game.json': config({ variants: { game: { platforms: { steam: { projectRoot: 'A', exe: 'A' } }, modloader: { channel: 'custom', required: false } } } }) });
+        writeTree(join(userRoot, 'nosource'), { 'game.json': config({ variants: { game: { platforms: { steam: { projectRoot: 'A', exe: 'A' } }, modloaders: { ue4ss: { required: false } } } } }) });
         writeTree(join(userRoot, 'http'), {
             'game.json': config({
-                variants: { game: { platforms: { steam: { projectRoot: 'A', exe: 'A' } }, modloader: { channel: 'experimental', required: false, patches: { '../x.lua': 'https://e.com/x', 'ok.lua': 'http://e.com/x' } } } },
+                variants: {
+                    game: {
+                        platforms: { steam: { projectRoot: 'A', exe: 'A' } },
+                        modloaders: { ue4ss: { source: { type: 'github', repo: 'a/b' }, patches: { '../x.lua': 'https://e.com/x', 'ok.lua': 'http://e.com/x' } } },
+                    },
+                },
             }),
         });
         const catalog = load();
@@ -71,9 +87,9 @@ describe('loadGameCatalog', () => {
         expect(messages).toContain('variants.game.platforms.steam: unknown field "colour"');
         expect(messages).toContain('variants.game.platforms.steam.exe: leave out the ".exe" extension');
         expect(messages).toMatch(/broken\/game\.json: is not valid JSON/);
-        expect(messages).toContain('nomodloaderurl/game.json: variants.game.modloader.url: the custom channel needs a url');
+        expect(messages).toContain('nosource/game.json: variants.game.modloaders.ue4ss.source: needs a source (or a sources list)');
         expect(messages).toContain('must be an https:// link');
-        expect(messages).toContain('variants.game.modloader.patches.../x.lua: patch paths must be relative to the install folder');
+        expect(messages).toContain('variants.game.modloaders.ue4ss.patches.../x.lua: patch paths must be relative to the install folder');
         expect(catalog.problems.find((p) => p.gameKey === 'broken')!.file).toBe(join(userRoot, 'broken', 'game.json'));
         expect(summarizeProblems(catalog.problems, 2)).toMatch(/^Some game configs have problems: .* \(and \d+ more, see the app log\)$/);
     });
@@ -81,14 +97,14 @@ describe('loadGameCatalog', () => {
     it('rejects bad folder names and file names that leave the folder', () => {
         writeTree(join(userRoot, 'Bad Key'), { 'game.json': config() });
         writeTree(join(userRoot, 'escape'), { 'game.json': config({ art: { card: '../builtin/x.webp' } }) });
-        writeTree(join(userRoot, 'sub'), { 'game.json': config({ theme: 'a/theme.css' }) });
+        writeTree(join(userRoot, 'sub'), { 'game.json': config({ theme: 'theme.css' }) });
         writeTree(join(userRoot, 'exe'), { 'game.json': config({ art: { card: 'card.exe' } }) });
         const catalog = load();
         expect(catalog.games).toEqual([]);
         const messages = catalog.problems.map((p) => p.message).join('\n');
         expect(messages).toContain('folder name "Bad Key" is not a valid game key');
         expect(messages).toContain('escape/game.json: art.card: must be a plain webp/png/jpg/jpeg file name');
-        expect(messages).toContain('sub/game.json: theme: must be a plain .css file name');
+        expect(messages).toContain('sub/game.json: (top level): unknown field "theme"');
         expect(messages).toContain('exe/game.json: art.card:');
     });
 
@@ -110,11 +126,11 @@ describe('loadGameCatalog', () => {
     });
 
     it('reports missing referenced files but still loads the game', () => {
-        writeTree(join(userRoot, 'foo'), { 'game.json': config({ art: { card: 'card.webp', backgrounds: ['bg1.webp'] }, theme: 'colours.css' }) });
+        writeTree(join(userRoot, 'foo'), { 'game.json': config({ art: { card: 'card.webp', backgrounds: ['bg1.webp'] } }) });
         const catalog = load();
         expect(game(catalog, 'foo')).toMatchObject({ art: { card: null, backgrounds: [] }, themeVars: null });
         const messages = catalog.problems.map((p) => p.message);
-        expect(messages).toEqual(['foo: image "card.webp" was not found', 'foo: image "bg1.webp" was not found', 'foo: theme file "colours.css" was not found']);
+        expect(messages).toEqual(['foo: image "card.webp" was not found', 'foo: image "bg1.webp" was not found']);
     });
 
     it('a user game.json replaces the built-in definition, with art and theme falling back file by file', () => {

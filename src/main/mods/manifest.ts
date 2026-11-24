@@ -159,7 +159,7 @@ function legacyBase(mod: LegacyMod, gameRoot: string, layout: InstallLayout): st
     return layout.dirs.pakMods;
 }
 
-const TARGET_PRIORITY: ResolvedTarget[] = ['pakMods', 'logicMods', 'ue4ssMods', 'movies', 'splash', 'paks', 'content', 'binaries', 'projectRoot', 'gameRoot'];
+const TARGET_PRIORITY: ResolvedTarget[] = ['pakMods', 'logicMods', 'ue4ssMods', 'dnaMods', 'dnaPatches', 'movies', 'splash', 'paks', 'content', 'binaries', 'projectRoot', 'gameRoot'];
 
 function targetForBase(base: string, layout: InstallLayout): ResolvedTarget {
     const key = base.toLowerCase();

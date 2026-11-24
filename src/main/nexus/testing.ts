@@ -1,6 +1,6 @@
 /** Test helpers: an in-memory fake Core slice and a scripted fetch. Only imported by tests. */
 import type { AppEvents, EventName } from '@shared/contract';
-import type { ManagedGame } from '@shared/types';
+import type { GameDefinition, ManagedGame, Settings } from '@shared/types';
 import type { EventBus, SecretsService } from '../core';
 import { nullLogger } from '../base/logger';
 import type { NexusDeps } from './service';
@@ -36,7 +36,7 @@ export function fakeFetch(routes: Record<string, Route>) {
     return { impl, requests, count: (path: string) => requests.filter((r) => new URL(r.url).pathname === path).length };
 }
 
-export function fakeCore(stateDir: string, options: { key?: string | null; games?: ManagedGame[]; findThrows?: boolean } = {}) {
+export function fakeCore(stateDir: string, options: { key?: string | null; games?: ManagedGame[]; findThrows?: boolean; catalog?: GameDefinition[]; activeGameId?: string | null } = {}) {
     let nexusKey: string | null = options.key ?? null;
     const passwords = new Map<string, string>();
     const emitted: { event: EventName; payload: unknown }[] = [];
@@ -73,6 +73,14 @@ export function fakeCore(stateDir: string, options: { key?: string | null; games
             },
             launch: async () => undefined,
             refresh: async () => undefined,
+            catalog: () => options.catalog ?? [],
+        },
+        settings: {
+            get: () => ({ activeGameId: options.activeGameId ?? null }) as Settings,
+            update: () => ({}) as Settings,
+            setCacheDir: () => ({}) as Settings,
+            setActiveGame: () => ({}) as Settings,
+            onChange: () => () => undefined,
         },
     };
     return { deps, emitted, secrets };

@@ -36,7 +36,7 @@ const update = (over: Partial<ModUpdate> & { modKey: string; modId: number }): M
     ...over,
 });
 
-const emptyCtx: InstalledContext = { updates: new Map(), issues: new Map(), loaderMissing: false };
+const emptyCtx: InstalledContext = { updates: new Map(), issues: new Map(), missingLoaders: new Set() };
 
 describe('installed filter / sort', () => {
     const mods = [
@@ -66,7 +66,7 @@ describe('installed filter / sort', () => {
     it('treats missing archives, verify issues and missing loader as problems', () => {
         expect(filterInstalled(mods, { search: '', filter: 'problems', sort: 'name' }, emptyCtx).map((m) => m.key)).toEqual(['local:c']);
         const issues = issuesByKey([{ modKey: 'nexus:1', name: 'beta', ok: false, missing: ['a'], modified: [] } satisfies VerifyReport, { modKey: 'local:d', name: 'd', ok: true, missing: [], modified: [] }]);
-        const ctx = { updates: new Map(), issues, loaderMissing: true };
+        const ctx: InstalledContext = { updates: new Map(), issues, missingLoaders: new Set(['ue4ss']) };
         expect(filterInstalled(mods, { search: '', filter: 'problems', sort: 'name' }, ctx).map((m) => m.key)).toEqual(['nexus:2', 'nexus:1', 'local:c']);
         expect(countInstalled(mods, ctx)).toEqual({ all: 4, enabled: 3, disabled: 1, updates: 0, problems: 3 });
     });
@@ -155,7 +155,7 @@ describe('install targets', () => {
             expect(targetLabel((k, v) => translate('en', k, v), target)).not.toMatch(/^mods\./);
             expect(targetDescription((k, v) => translate('en', k, v), target)).not.toMatch(/^mods\./);
         }
-        expect(new Set(INSTALL_TARGETS).size).toBe(11);
+        expect(new Set(INSTALL_TARGETS).size).toBe(13);
     });
 
     it('gives path hints and reveal targets', () => {
@@ -164,6 +164,9 @@ describe('install targets', () => {
         expect(revealTargetFor('g', 'pakMods')).toEqual({ kind: 'pakMods', gameId: 'g' });
         expect(revealTargetFor('g', 'ue4ssMods')).toEqual({ kind: 'ue4ss', gameId: 'g' });
         expect(revealTargetFor('g', 'content')).toEqual({ kind: 'game', gameId: 'g' });
+        expect(targetPathHint('dnaMods')).toBe('…/DNA/Mods');
+        expect(targetPathHint('dnaPatches')).toBe('…/DNA/Patches');
+        expect(targetLabel((k, v) => translate('en', k, v), 'dnaMods')).toBe('DNA mods (DNA\\Mods)');
     });
 });
 

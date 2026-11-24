@@ -45,19 +45,49 @@ describe('built-in game configs', () => {
         }
     });
 
-    it('only uses https for modloader downloads and patches, with patch paths inside the game', () => {
+    it('only uses https for loader downloads and patches, with patch paths inside the game', () => {
         for (const game of catalog) {
             for (const variant of Object.values(game.variants)) {
-                const spec = variant.modloader;
-                if (!spec) continue;
-                if (spec.channel === 'stable') expect(spec.version).toMatch(/^v\d/);
-                if (spec.channel === 'custom') expect(spec.url).toMatch(/^https:\/\//);
-                for (const [path, url] of Object.entries(spec.patches)) {
-                    expect(url).toMatch(/^https:\/\//);
-                    expect(path).not.toMatch(/^[\\/]|^[a-z]:|\.\./i);
+                for (const spec of variant.modloaders) {
+                    expect(spec.sources.length, game.key).toBeGreaterThan(0);
+                    for (const source of spec.sources) {
+                        if (source.type === 'url') expect(source.url).toMatch(/^https:\/\//);
+                        if (source.type === 'github') {
+                            expect(source.repo).toMatch(/^[\w-]+\/[\w.-]+$/);
+                            if (source.asset) expect(() => new RegExp(source.asset!, 'i')).not.toThrow();
+                        }
+                    }
+                    for (const [path, url] of Object.entries(spec.patches)) {
+                        expect(url).toMatch(/^https:\/\//);
+                        expect(path).not.toMatch(/^[\\/]|^[a-z]:|\.\./i);
+                    }
+                    for (const key of Object.keys(spec.settings)) expect(key).toMatch(/^[\w ]+\.[\w ]+$/);
                 }
-                for (const key of Object.keys(spec.settings)) expect(key).toMatch(/^[\w ]+\.[\w ]+$/);
             }
+        }
+    });
+
+    it('converts the old UE4SS channels to the same downloads', () => {
+        const ue4ss = (key: string, variant: 'game' | 'demo' | 'server' = 'game') => catalog.find((g) => g.key === key)?.variants[variant]?.modloaders.find((s) => s.kind === 'ue4ss');
+        expect(ue4ss('palworld')).toMatchObject({ required: true, sources: [{ type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' }] });
+        expect(new RegExp((ue4ss('palworld')!.sources[0] as { asset: string }).asset, 'i').test('UE4SS_v3.0.1.zip')).toBe(true);
+        expect(new RegExp((ue4ss('palworld')!.sources[0] as { asset: string }).asset, 'i').test('zDEV-UE4SS_v3.0.1.zip')).toBe(false);
+        const experimental = ue4ss('mgs-delta')!.sources[0] as { tag: string; asset: string };
+        expect(experimental.tag).toBe('experimental-latest');
+        expect(new RegExp(experimental.asset, 'i').test('UE4SS_v3.0.1-500-gabc.zip')).toBe(true);
+        expect(new RegExp(experimental.asset, 'i').test('zDEV-UE4SS_v3.0.1-500-gabc.zip')).toBe(true);
+        expect(new RegExp(experimental.asset, 'i').test('zCustomGameConfigs.zip')).toBe(false);
+        expect(ue4ss('stellar-blade')).toMatchObject({ stripArchiveRoot: true, sources: [{ type: 'url', url: expect.stringMatching(/^https:\/\/github\.com\/Chrisr0\//) }] });
+        expect(catalog.filter((g) => Object.values(g.variants).some((v) => v.modloaders.length > 0))).toHaveLength(10);
+    });
+
+    it('lists DNA:UE for its two games but keeps it switched off (invisible) until it is released', () => {
+        for (const key of ['stellar-blade', 'ff7rebirth']) {
+            const raw = JSON.parse(readFileSync(join(BUILTIN_GAMES_DIR, key, 'game.json'), 'utf8')) as { variants: { game: { modloaders: { dna: { enabled: boolean } } } } };
+            expect(raw.variants.game.modloaders.dna.enabled, key).toBe(false);
+        }
+        for (const game of catalog) {
+            for (const variant of Object.values(game.variants)) expect(variant.modloaders.some((s) => s.kind === 'dna'), game.key).toBe(false);
         }
     });
 
@@ -71,7 +101,7 @@ describe('built-in game configs', () => {
         for (const game of catalog) {
             const dir = join(BUILTIN_GAMES_DIR, game.key);
             const config = gameConfigSchema.parse(JSON.parse(readFileSync(join(dir, 'game.json'), 'utf8')));
-            for (const name of [config.art?.card, ...(config.art?.backgrounds ?? []), config.theme]) {
+            for (const name of [config.art?.card, ...(config.art?.backgrounds ?? [])]) {
                 if (name) expect(existsSync(join(dir, name)), `${game.key}/${name}`).toBe(true);
             }
             expect(game.art.card, game.key).toMatch(new RegExp(`^app://game-art/${game.key}/card\\.webp\\?v=\\d+$`));
@@ -97,17 +127,7 @@ describe('built-in game configs', () => {
         }
     });
 
-    it('keeps game.schema.json in step with the zod schema', () => {
-        const schema = JSON.parse(readFileSync(join(BUILTIN_GAMES_DIR, 'game.schema.json'), 'utf8')) as {
-            properties: Record<string, unknown>;
-            definitions: Record<string, { properties?: Record<string, unknown> }>;
-        };
-        expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(gameConfigSchema.shape).sort());
-        const target = Object.keys(schema.definitions['target']!.properties!).sort();
-        expect(target).toEqual(['appId', 'exe', 'launchViaStore', 'pathPattern', 'projectRoot']);
-        expect(Object.keys(schema.definitions['modloader']!.properties!).sort()).toEqual(
-            ['channel', 'kind', 'patches', 'required', 'settings', 'stripArchiveRoot', 'url', 'version'].sort(),
-        );
+    it('has a README for the configs folder', () => {
         expect(existsSync(join(BUILTIN_GAMES_DIR, 'README.md'))).toBe(true);
     });
 });

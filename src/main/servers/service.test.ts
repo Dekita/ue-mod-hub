@@ -101,6 +101,7 @@ function setup(options: { body?: string; gameKey?: string; variant?: ManagedGame
                 return { id, gameKey, variant, paths: { content: dir } as GamePaths } as ResolvedGame;
             },
             findByNexusSlug: async () => null,
+            catalog: () => [],
             launch: async (id) => {
                 launches.push(id);
             },

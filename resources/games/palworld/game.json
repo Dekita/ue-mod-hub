@@ -5,14 +5,6 @@
     "nexusSlug": "palworld",
     "appNexusModId": 2017,
     "defaultTheme": "pals",
-    "art": {
-        "card": "card.webp",
-        "backgrounds": [
-            "bg1.webp",
-            "bg2.webp",
-            "bg3.webp"
-        ]
-    },
     "variants": {
         "game": {
             "platforms": {
@@ -26,12 +18,18 @@
                     "exe": "gamelaunchhelper"
                 }
             },
-            "modloader": {
-                "channel": "stable",
-                "version": "v3.0.1",
-                "required": true,
-                "settings": {
-                    "General.bUseUObjectArrayCache": false
+            "modloaders": {
+                "ue4ss": {
+                    "required": true,
+                    "source": {
+                        "type": "github",
+                        "repo": "UE4SS-RE/RE-UE4SS",
+                        "tag": "v3.0.1",
+                        "asset": "^UE4SS_v3\\.0\\.1\\.zip$"
+                    },
+                    "settings": {
+                        "General.bUseUObjectArrayCache": false
+                    }
                 }
             }
         },
@@ -43,15 +41,21 @@
                     "exe": "PalServer"
                 }
             },
-            "modloader": {
-                "channel": "stable",
-                "version": "v3.0.1",
-                "required": true,
-                "settings": {
-                    "General.bUseUObjectArrayCache": false
-                },
-                "patches": {
-                    "Pal/Binaries/Win64/Mods/BPModLoaderMod/Scripts/main.lua": "https://raw.githubusercontent.com/Okaetsu/RE-UE4SS/refs/heads/logicmod-temp-fix/assets/Mods/BPModLoaderMod/Scripts/main.lua"
+            "modloaders": {
+                "ue4ss": {
+                    "required": true,
+                    "source": {
+                        "type": "github",
+                        "repo": "UE4SS-RE/RE-UE4SS",
+                        "tag": "v3.0.1",
+                        "asset": "^UE4SS_v3\\.0\\.1\\.zip$"
+                    },
+                    "settings": {
+                        "General.bUseUObjectArrayCache": false
+                    },
+                    "patches": {
+                        "Pal/Binaries/Win64/Mods/BPModLoaderMod/Scripts/main.lua": "https://raw.githubusercontent.com/Okaetsu/RE-UE4SS/refs/heads/logicmod-temp-fix/assets/Mods/BPModLoaderMod/Scripts/main.lua"
+                    }
                 }
             }
         }

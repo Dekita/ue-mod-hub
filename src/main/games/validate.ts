@@ -56,7 +56,11 @@ export async function buildGamePaths(root: string, platform: Platform, target: P
     const paks = join(content, 'Paks');
     const nested = join(binaries, 'ue4ss');
     const ue4ssRoot = (await isFile(join(nested, 'UE4SS-settings.ini'))) ? nested : binaries;
+    const dnaRoot = join(project, 'DNA');
     return {
+        dnaRoot,
+        dnaMods: join(dnaRoot, 'Mods'),
+        dnaPatches: join(dnaRoot, 'Patches'),
         root,
         exe: exePath(root, target),
         project,

@@ -44,6 +44,7 @@ const gameId = id;
 const modKey = z.string().regex(/^(nexus:\d+|local:[a-z0-9][a-z0-9._-]{0,120})$/);
 const positiveInt = z.number().int().positive().max(2_147_483_647);
 const none = z.void();
+export const modloaderKindSchema = z.enum(['ue4ss', 'dna']);
 
 export const installTargetSchema = z.enum([
     'auto',
@@ -55,6 +56,8 @@ export const installTargetSchema = z.enum([
     'pakMods',
     'logicMods',
     'ue4ssMods',
+    'dnaMods',
+    'dnaPatches',
     'movies',
     'splash',
 ]);
@@ -85,6 +88,7 @@ const revealTargetSchema = z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('game'), gameId }),
     z.strictObject({ kind: z.literal('pakMods'), gameId }),
     z.strictObject({ kind: z.literal('ue4ss'), gameId }),
+    z.strictObject({ kind: z.literal('dna'), gameId }),
     z.strictObject({ kind: z.literal('gameConfigs') }),
 ]);
 
@@ -137,9 +141,11 @@ export const commandArgs = {
     /** `vanilla` launches with every mod disabled for this session, then restores them. */
     'games.launch': z.strictObject({ gameId, vanilla: z.boolean().optional() }),
 
-    // modloader (UE4SS)
-    'modloader.install': z.strictObject({ gameId }),
-    'modloader.uninstall': z.strictObject({ gameId }),
+    // mod loaders (UE4SS, DNA)
+    /** Downloads from the first usable source and installs. `nxmToken` comes from an NxmRequest whose `modloaderKind` is set. */
+    'modloader.install': z.strictObject({ gameId, kind: modloaderKindSchema, nxmToken: id.optional() }),
+    'modloader.uninstall': z.strictObject({ gameId, kind: modloaderKindSchema }),
+    /** UE4SS only. */
     'modloader.getSettings': z.strictObject({ gameId }),
     'modloader.setSettings': z.strictObject({
         gameId,

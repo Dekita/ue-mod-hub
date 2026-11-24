@@ -4,10 +4,6 @@
     "description": "Lockdown Protocol is a top-down shooter with fast-paced combat, challenging enemies, and a retro-inspired art style.",
     "nexusSlug": "lockdownprotocol",
     "defaultTheme": "5",
-    "art": {
-        "card": "card.webp",
-        "backgrounds": []
-    },
     "variants": {
         "game": {
             "platforms": {
@@ -17,10 +13,16 @@
                     "exe": "LockdownProtocol"
                 }
             },
-            "modloader": {
-                "channel": "stable",
-                "version": "v3.0.1",
-                "required": false
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": {
+                        "type": "github",
+                        "repo": "UE4SS-RE/RE-UE4SS",
+                        "tag": "v3.0.1",
+                        "asset": "^UE4SS_v3\\.0\\.1\\.zip$"
+                    }
+                }
             }
         }
     }

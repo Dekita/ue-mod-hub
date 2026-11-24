@@ -50,6 +50,7 @@ export function createJobsService(deps: { events: EventBus; logger: Logger }): J
             const job: Job = {
                 id: randomUUID(),
                 kind: spec.kind,
+                modloaderKind: spec.modloaderKind ?? null,
                 title: spec.title,
                 gameId: spec.gameId ?? null,
                 state: 'running',

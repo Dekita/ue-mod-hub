@@ -51,6 +51,9 @@ name (Play) stay Lexend 800.
 - `Dialog title description footer media size=sm|md|lg|xl` — the mockup modal; footer takes BlockButtons (`size="sm"`).
 - `confirm({...})`, `toast.success/error/…`, `DropdownMenu*`, `Caret`, `ProgressBar`, `Spinner`, `Skeleton`,
   `EmptyState` / `ErrorState` (plain text + a block button), `Badge tone variant=text|flag` (coloured text or square flag), `ScrollArea`, `Tooltip` (icon-only controls).
+- Mod loaders (UE4SS, DNA): names, summaries ("UE4SS v3.1.0-6 · DNA 1.2.0"), per-loader mod warnings and error
+  text live in `components/game/modloaders.ts`; the one loader row is `ModloaderRow` (components/play/ModloaderPanel:
+  Play's `ModloadersPanel`, the Settings game dialog's `ModloaderList`). Never hard-code "UE4SS" in a new screen.
 - `GameSelectBar` (components/game) — the only game switcher (Play and Settings → Games). `GameArt` — key art / name tile. `ArtThumb` — cheap thumbnail of a big image.
 - Icons: `CogIcon` (settings), `DiscordIcon`, `WindowIcon glyph=minimize|maximize|restore|close` — inline SVG, aria-hidden; the control carries the label.
 - Shell: `Page width=narrow|default|wide|full`, `PageHeader title facts|description actions size=md|lg`.

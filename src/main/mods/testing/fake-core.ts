@@ -73,6 +73,9 @@ function gamePaths(root: string, nestedUe4ss = false): GamePaths {
         splash: join(content, 'Splash'),
         ue4ssRoot,
         ue4ssMods: join(ue4ssRoot, 'Mods'),
+        dnaRoot: join(project, 'DNA'),
+        dnaMods: join(project, 'DNA', 'Mods'),
+        dnaPatches: join(project, 'DNA', 'Patches'),
     };
 }
 
@@ -128,7 +131,7 @@ export async function createFakeEnv(): Promise<FakeEnv> {
         target: { appId: null, projectRoot: 'Pal', exe: 'Palworld' },
         platform: 'steam',
         variant: 'game',
-        modloaderSpec: null,
+        modloaderSpecs: [],
         paths,
     };
     const managed: ManagedGame = {
@@ -141,7 +144,7 @@ export async function createFakeEnv(): Promise<FakeEnv> {
         custom: false,
         path: gameRoot,
         valid: true,
-        modloader: { state: 'notInstalled', required: false, channel: null, installedVersion: null, external: false },
+        modloaders: [],
         installedModCount: 0,
         enabledModCount: 0,
     };
@@ -209,10 +212,11 @@ export async function createFakeEnv(): Promise<FakeEnv> {
                 return resolved;
             },
             findByNexusSlug: async () => managed,
+            catalog: () => [],
             launch: async () => undefined,
             refresh: async () => undefined,
         },
-        modloader: { status: async () => managed.modloader },
+        modloader: { status: async () => managed.modloaders },
         nexus,
         downloads: {
             toFile: async (url: string, destPath: string, options?: { signal?: AbortSignal }) => {

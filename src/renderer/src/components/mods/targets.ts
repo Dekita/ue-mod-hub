@@ -1,4 +1,4 @@
-import type { InstallTarget, RevealTarget } from '@shared/types';
+import type { InstallTarget, ModloaderKind, RevealTarget } from '@shared/types';
 import type { TFunction } from '@/i18n';
 
 export type ResolvedTarget = Exclude<InstallTarget, 'auto'>;
@@ -9,6 +9,8 @@ export const INSTALL_TARGETS: readonly InstallTarget[] = [
     'pakMods',
     'logicMods',
     'ue4ssMods',
+    'dnaMods',
+    'dnaPatches',
     'paks',
     'content',
     'binaries',
@@ -31,6 +33,8 @@ const TARGET_PATHS: Record<ResolvedTarget, string> = {
     pakMods: '{project}/Content/Paks/~mods',
     logicMods: '{project}/Content/Paks/LogicMods',
     ue4ssMods: '{project}/Binaries/Win64/(ue4ss/)Mods',
+    dnaMods: '{project}/DNA/Mods',
+    dnaPatches: '{project}/DNA/Patches',
     movies: '{project}/Content/Movies',
     splash: '{project}/Content/Splash',
 };
@@ -49,9 +53,10 @@ export function revealTargetFor(gameId: string, target: ResolvedTarget): RevealT
     return { kind: 'game', gameId };
 }
 
-/** True when mods placed in `target` only work with the UE4SS loader. */
-export function targetNeedsLoader(target: ResolvedTarget): boolean {
-    return target === 'ue4ssMods' || target === 'logicMods';
+/** Targets the picker offers for a game: the DNA folders only when the game supports DNA. */
+export function installTargetsFor(loaders: readonly ModloaderKind[]): InstallTarget[] {
+    const dna = loaders.includes('dna');
+    return INSTALL_TARGETS.filter((target) => dna || (target !== 'dnaMods' && target !== 'dnaPatches'));
 }
 
 /** Human label for an install target, e.g. "Pak mods (~mods)". */

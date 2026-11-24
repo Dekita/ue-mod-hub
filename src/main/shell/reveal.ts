@@ -48,10 +48,12 @@ export async function planReveal(target: RevealTarget, deps: RevealDeps): Promis
         }
         case 'game':
         case 'pakMods':
-        case 'ue4ss': {
+        case 'ue4ss':
+        case 'dna': {
             const game = await deps.resolveGame(target.gameId);
             const root = game.paths.root;
-            const wanted = target.kind === 'game' ? root : target.kind === 'pakMods' ? game.paths.pakMods : game.paths.ue4ssRoot;
+            const wanted =
+                target.kind === 'game' ? root : target.kind === 'pakMods' ? game.paths.pakMods : target.kind === 'dna' ? game.paths.dnaRoot : game.paths.ue4ssRoot;
             return { mode: 'folder', path: nearestExisting(wanted, root, exists) };
         }
     }

@@ -4,14 +4,6 @@
     "description": "This is a TPS game. Shooting, fighting, dress-up, puzzle solving, and more. In the future, a special germ causes humans to be constantly infected and mutate, and journalist Jodie goes in search of an antidote.",
     "nexusSlug": "thekillingantidote",
     "defaultTheme": "dark",
-    "art": {
-        "card": "card.webp",
-        "backgrounds": [
-            "bg1.webp",
-            "bg2.webp",
-            "bg3.webp"
-        ]
-    },
     "variants": {
         "game": {
             "platforms": {
@@ -21,10 +13,16 @@
                     "exe": "TheKillingAntidote"
                 }
             },
-            "modloader": {
-                "channel": "stable",
-                "version": "v3.0.1",
-                "required": false
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": {
+                        "type": "github",
+                        "repo": "UE4SS-RE/RE-UE4SS",
+                        "tag": "v3.0.1",
+                        "asset": "^UE4SS_v3\\.0\\.1\\.zip$"
+                    }
+                }
             }
         }
     }

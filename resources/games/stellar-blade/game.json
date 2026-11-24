@@ -5,14 +5,6 @@
     "nexusSlug": "stellarblade",
     "appNexusModId": 206,
     "defaultTheme": "stellar",
-    "art": {
-        "card": "card.webp",
-        "backgrounds": [
-            "bg1.webp",
-            "bg2.webp",
-            "bg3.webp"
-        ]
-    },
     "variants": {
         "demo": {
             "platforms": {
@@ -24,14 +16,18 @@
                     "launchViaStore": true
                 }
             },
-            "modloader": {
-                "channel": "custom",
-                "url": "https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip",
-                "required": false,
-                "stripArchiveRoot": true,
-                "settings": {
-                    "General.bUseUObjectArrayCache": true,
-                    "General.EnableHotReloadSystem": 0
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": {
+                        "type": "url",
+                        "url": "https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip"
+                    },
+                    "stripArchiveRoot": true,
+                    "settings": {
+                        "General.bUseUObjectArrayCache": true,
+                        "General.EnableHotReloadSystem": 0
+                    }
                 }
             }
         },
@@ -44,14 +40,29 @@
                     "launchViaStore": true
                 }
             },
-            "modloader": {
-                "channel": "custom",
-                "url": "https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip",
-                "required": false,
-                "stripArchiveRoot": true,
-                "settings": {
-                    "General.bUseUObjectArrayCache": true,
-                    "General.EnableHotReloadSystem": 0
+            "modloaders": {
+                "ue4ss": {
+                    "required": false,
+                    "source": {
+                        "type": "url",
+                        "url": "https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip"
+                    },
+                    "stripArchiveRoot": true,
+                    "settings": {
+                        "General.bUseUObjectArrayCache": true,
+                        "General.EnableHotReloadSystem": 0
+                    }
+                },
+                "dna": {
+                    "enabled": false,
+                    "required": false,
+                    "sources": [
+                        {
+                            "type": "github",
+                            "repo": "dekita/dna-ue",
+                            "asset": "^DNA-.+-StellarBlade\\.zip$"
+                        }
+                    ]
                 }
             }
         }

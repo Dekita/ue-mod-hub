@@ -6,6 +6,9 @@ import type {
     GameDefinition,
     InstalledMod,
     ManagedGame,
+    ModloaderSource,
+    ModloaderSpec,
+    ModloaderStatus,
     NexusFile,
     NexusMod,
     ServerEntry,
@@ -27,15 +30,40 @@ export const PICTURES = [
     'https://staticdelivery.nexusmods.com/mods/6063/images/1678/1678-1720655960-891455967.png',
 ];
 
-const ue4ss = (required: boolean, channel: 'stable' | 'experimental' | 'custom' = 'stable') => ({
-    kind: 'ue4ss' as const,
-    channel,
-    version: channel === 'stable' ? 'v3.0.1' : undefined,
-    url: channel === 'custom' ? 'https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip' : undefined,
-    required,
-    patches: {},
-    settings: {},
-});
+const UE4SS_GITHUB: ModloaderSource = { type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' };
+const UE4SS_CUSTOM: ModloaderSource = { type: 'url', url: 'https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip', version: '3.1.0-6' };
+/** The modding-tools pages live under the "site" Nexus game domain. */
+const UE4SS_NEXUS: ModloaderSource = { type: 'nexus', game: 'site', modId: 896 };
+const DNA_NEXUS: ModloaderSource = { type: 'nexus', game: 'site', modId: 1204 };
+const DNA_GITHUB: ModloaderSource = { type: 'github', repo: 'dekita/DNA-UE', asset: '^DNA-.*\\.zip$' };
+
+const ue4ss = (required: boolean, sources: ModloaderSource[] = [UE4SS_GITHUB]): ModloaderSpec => ({ kind: 'ue4ss', required, sources, patches: {}, settings: {} });
+const dna = (sources: ModloaderSource[] = [DNA_GITHUB, DNA_NEXUS]): ModloaderSpec => ({ kind: 'dna', required: false, sources, patches: {}, settings: {} });
+
+/** Nexus page of a loader's Nexus source, the way main builds it. */
+function nexusPage(sources: readonly ModloaderSource[]): string | null {
+    const source = sources.find((s) => s.type === 'nexus');
+    return source?.type === 'nexus' ? `https://www.nexusmods.com/${source.game}/mods/${source.modId}?tab=files` : null;
+}
+
+/** A fresh (not installed) status for a catalog spec. */
+export function statusFor(spec: ModloaderSpec, canDownloadFromNexus: boolean): ModloaderStatus {
+    return {
+        kind: spec.kind,
+        state: 'notInstalled',
+        required: spec.required,
+        installedVersion: null,
+        installedFrom: null,
+        external: false,
+        needsNexusLink: spec.sources[0]?.type === 'nexus' && !canDownloadFromNexus,
+        nexusUrl: nexusPage(spec.sources),
+    };
+}
+
+/** Seeded status: the catalog spec's defaults plus overrides. */
+function seeded(spec: ModloaderSpec, extra: Partial<ModloaderStatus> = {}): ModloaderStatus {
+    return { ...statusFor(spec, false), ...extra };
+}
 
 /** Sample art bundled for the mock (the real app serves art from app://game-art/…). */
 const ART = {
@@ -57,8 +85,8 @@ export const CATALOG: GameDefinition[] = [
         nexusSlug: 'palworld',
         appNexusModId: 1204,
         variants: {
-            game: { platforms: { steam: { appId: '1623730', projectRoot: 'Pal', exe: 'Palworld' }, xbox: { appId: null, projectRoot: 'Pal', exe: 'gamelaunchhelper' } }, modloader: ue4ss(true) },
-            server: { platforms: { steam: { appId: '2394010', projectRoot: 'PalServer', exe: 'PalServer' } }, modloader: ue4ss(true) },
+            game: { platforms: { steam: { appId: '1623730', projectRoot: 'Pal', exe: 'Palworld' }, xbox: { appId: null, projectRoot: 'Pal', exe: 'gamelaunchhelper' } }, modloaders: [ue4ss(true)] },
+            server: { platforms: { steam: { appId: '2394010', projectRoot: 'PalServer', exe: 'PalServer' } }, modloaders: [ue4ss(true)] },
         },
         ...extras('palworld', 'pals', 'Palworld is a game where you can catch your own party of creatures, have them build and farm at your base, while you explore and enjoy the game world with your friends.'),
     },
@@ -67,8 +95,8 @@ export const CATALOG: GameDefinition[] = [
         name: 'Stellar Blade',
         nexusSlug: 'stellarblade',
         variants: {
-            game: { platforms: { steam: { appId: '3489700', projectRoot: 'SB', exe: 'SB', launchViaStore: true } }, modloader: ue4ss(false, 'custom') },
-            demo: { platforms: { steam: { appId: '3564860', projectRoot: 'SB', exe: 'SB', pathPattern: 'StellarBladeDemo' } }, modloader: ue4ss(false, 'custom') },
+            game: { platforms: { steam: { appId: '3489700', projectRoot: 'SB', exe: 'SB', launchViaStore: true } }, modloaders: [ue4ss(false, [UE4SS_CUSTOM]), dna()] },
+            demo: { platforms: { steam: { appId: '3564860', projectRoot: 'SB', exe: 'SB', pathPattern: 'StellarBladeDemo' } }, modloaders: [ue4ss(false, [UE4SS_CUSTOM]), dna()] },
         },
         ...extras('stellar-blade', 'stellar', 'Stellar Blade is a stylish action-adventure game set in a post-apocalyptic sci-fi world, featuring fast-paced combat, cinematic storytelling, and breathtaking visuals.'),
     },
@@ -76,56 +104,56 @@ export const CATALOG: GameDefinition[] = [
         key: 'ff7rebirth',
         name: 'Final Fantasy VII Rebirth',
         nexusSlug: 'finalfantasy7rebirth',
-        variants: { game: { platforms: { steam: { appId: '2909400', projectRoot: 'End', exe: 'ff7rebirth', launchViaStore: true } } } },
+        variants: { game: { platforms: { steam: { appId: '2909400', projectRoot: 'End', exe: 'ff7rebirth', launchViaStore: true } }, modloaders: [dna()] } },
         ...extras('ff7rebirth', 'mako', 'FF7 Rebirth is the bold continuation of the legendary RPG’s reimagining, expanding its world, deepening its story, and redefining what it means to embark on an epic journey.'),
     },
     {
         key: 'ff7remake',
         name: 'Final Fantasy VII Remake Intergrade',
         nexusSlug: 'finalfantasy7remake',
-        variants: { game: { platforms: { steam: { appId: '1462040', projectRoot: 'End', exe: 'ff7remake', launchViaStore: true } } } },
+        variants: { game: { platforms: { steam: { appId: '1462040', projectRoot: 'End', exe: 'ff7remake', launchViaStore: true } }, modloaders: [] } },
         ...extras('ff7remake', 'ff7', 'Final Fantasy VII Remake Intergrade is a modern reimagining of the iconic RPG that not only defined an entire genre, but also changed the way we tell stories in video games.'),
     },
     {
         key: 'mgs-delta',
         name: 'Metal Gear Solid Delta: Snake Eater',
         nexusSlug: 'metalgearsoliddeltasnakeeater',
-        variants: { game: { platforms: { steam: { appId: '2417610', projectRoot: 'MGSDelta', exe: 'MGSDelta' } }, modloader: ue4ss(false, 'experimental') } },
+        variants: { game: { platforms: { steam: { appId: '2417610', projectRoot: 'MGSDelta', exe: 'MGSDelta' } }, modloaders: [ue4ss(false)] } },
         ...extras('mgs-delta', 'delta', 'A remake of the 2004 game METAL GEAR SOLID 3: SNAKE EATER, with the same gripping story and engrossing world, now with all new graphics and 3D audio.'),
     },
     {
         key: 'hogwarts-legacy',
         name: 'Hogwarts Legacy',
         nexusSlug: 'hogwartslegacy',
-        variants: { game: { platforms: { steam: { appId: '1554650', projectRoot: 'Phoenix', exe: 'HogwartsLegacy' } }, modloader: ue4ss(false) } },
+        variants: { game: { platforms: { steam: { appId: '1554650', projectRoot: 'Phoenix', exe: 'HogwartsLegacy' } }, modloaders: [ue4ss(false)] } },
         ...extras('hogwarts-legacy', 'hogleg', 'Hogwarts Legacy is an immersive, open-world action RPG set in the magical world first introduced in the Harry Potter book series.'),
     },
     {
         key: 'black-myth-wukong',
         name: 'Black Myth: Wukong',
         nexusSlug: 'blackmythwukong',
-        variants: { game: { platforms: { steam: { appId: '2358720', projectRoot: 'b1', exe: 'b1' } }, modloader: ue4ss(false) } },
+        variants: { game: { platforms: { steam: { appId: '2358720', projectRoot: 'b1', exe: 'b1' } }, modloaders: [ue4ss(false, [UE4SS_NEXUS]), dna([DNA_NEXUS])] } },
         ...extras('black-myth-wukong', 'khakii', 'Black Myth: Wukong is an action-adventure game based on the classic Chinese novel Journey to the West.'),
     },
     {
         key: 'tekken8',
         name: 'Tekken 8',
         nexusSlug: 'tekken8',
-        variants: { game: { platforms: { steam: { appId: '2385860', projectRoot: 'Polaris', exe: 'Polaris-Win64-Shipping' } }, modloader: ue4ss(false) } },
+        variants: { game: { platforms: { steam: { appId: '2385860', projectRoot: 'Polaris', exe: 'Polaris-Win64-Shipping' } }, modloaders: [ue4ss(false)] } },
         ...extras('tekken8', 'ikon', 'Tekken 8 is the latest installment in the popular fighting game series, featuring a diverse cast of characters, stunning visuals, and fast-paced gameplay.'),
     },
     {
         key: 'the-killing-antidote',
         name: 'The Killing Antidote',
         nexusSlug: 'thekillingantidote',
-        variants: { game: { platforms: { steam: { appId: '2254890', projectRoot: 'TheKillingAntidote', exe: 'TheKillingAntidote' } }, modloader: ue4ss(false) } },
+        variants: { game: { platforms: { steam: { appId: '2254890', projectRoot: 'TheKillingAntidote', exe: 'TheKillingAntidote' } }, modloaders: [ue4ss(false)] } },
         ...extras('the-killing-antidote', 'dark', 'This is a TPS game. Shooting, fighting, dress-up, puzzle solving, and more.'),
     },
     {
         key: 'orcs-must-die-3',
         name: 'Orcs Must Die! 3',
         nexusSlug: 'orcsmustdie3',
-        variants: { game: { platforms: { steam: { appId: '1029890', projectRoot: 'OMD', exe: 'Orcs Must Die! 3' } }, modloader: ue4ss(false) } },
+        variants: { game: { platforms: { steam: { appId: '1029890', projectRoot: 'OMD', exe: 'Orcs Must Die! 3' } }, modloaders: [ue4ss(false)] } },
         // A game that ships its own theme file (exercises "Match my game" with themeVars).
         ...extras('orcs-must-die-3', '4', 'Orcs Must Die! 3 is a high-octane tower defense and third-person action hybrid where players face relentless waves of orcs using traps, weapons, and magic.', {
             '--dek-body-color': '#120b06',
@@ -146,56 +174,77 @@ export const CATALOG: GameDefinition[] = [
         key: 'my-custom-game',
         name: 'My Custom Game',
         nexusSlug: null,
-        variants: { game: { platforms: { steam: { appId: null, projectRoot: 'Custom', exe: 'Custom' } } } },
+        variants: { game: { platforms: { steam: { appId: null, projectRoot: 'Custom', exe: 'Custom' } }, modloaders: [] } },
         ...extras('my-custom-game', null, 'A game added from a JSON file in the game configs folder (no art yet).'),
         source: 'user',
     },
 ];
 
+/** The catalog spec of one loader of a game variant (the mock's games always have it). */
+function spec(gameKey: string, variant: 'game' | 'demo' | 'server', kind: ModloaderStatus['kind']): ModloaderSpec {
+    const found = CATALOG.find((g) => g.key === gameKey)?.variants[variant]?.modloaders.find((m) => m.kind === kind);
+    if (!found) throw new Error(`mock catalog: ${gameKey}/${variant} has no ${kind}`);
+    return found;
+}
+
+type GameSeed = Pick<ManagedGame, 'id' | 'gameKey' | 'platform' | 'variant' | 'name' | 'nexusSlug' | 'path' | 'modloaders'> & Partial<ManagedGame>;
+const managed = (seed: GameSeed): ManagedGame => ({ custom: false, valid: true, installedModCount: 0, enabledModCount: 0, ...seed });
+
+/**
+ * One game per loader case: UE4SS only (installed / not installed / external), UE4SS + DNA
+ * (DNA missing / installed / Nexus-link only), no loader at all, and a missing install folder.
+ */
 export function initialGames(): ManagedGame[] {
     return [
-        {
-            id: 'palworld.steam.game',
-            gameKey: 'palworld',
-            platform: 'steam',
-            variant: 'game',
-            name: 'Palworld',
-            nexusSlug: 'palworld',
-            custom: false,
+        managed({
+            id: 'palworld.steam.game', gameKey: 'palworld', platform: 'steam', variant: 'game', name: 'Palworld', nexusSlug: 'palworld',
             path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Palworld',
-            valid: true,
-            modloader: { state: 'installed', required: true, channel: 'stable', installedVersion: 'v3.0.1', external: false },
-            installedModCount: 6,
-            enabledModCount: 5,
-        },
-        {
-            id: 'stellar-blade.steam.game',
-            gameKey: 'stellar-blade',
-            platform: 'steam',
-            variant: 'game',
-            name: 'Stellar Blade',
-            nexusSlug: 'stellarblade',
-            custom: false,
+            modloaders: [seeded(spec('palworld', 'game', 'ue4ss'), { state: 'installed', installedVersion: 'v3.0.1', installedFrom: 'github' })],
+            installedModCount: 6, enabledModCount: 5,
+        }),
+        managed({
+            id: 'stellar-blade.steam.game', gameKey: 'stellar-blade', platform: 'steam', variant: 'game', name: 'Stellar Blade', nexusSlug: 'stellarblade',
             path: 'D:\\SteamLibrary\\steamapps\\common\\StellarBlade',
-            valid: true,
-            modloader: { state: 'notInstalled', required: false, channel: 'custom', installedVersion: null, external: false },
-            installedModCount: 2,
-            enabledModCount: 2,
-        },
-        {
-            id: 'ff7rebirth.steam.game',
-            gameKey: 'ff7rebirth',
-            platform: 'steam',
-            variant: 'game',
-            name: 'Final Fantasy VII Rebirth',
-            nexusSlug: 'finalfantasy7rebirth',
-            custom: false,
-            path: 'E:\\Games\\FINAL FANTASY VII REBIRTH',
-            valid: false,
-            modloader: { state: 'unsupported', required: false, channel: null, installedVersion: null, external: false },
-            installedModCount: 0,
-            enabledModCount: 0,
-        },
+            modloaders: [seeded(spec('stellar-blade', 'game', 'ue4ss')), seeded(spec('stellar-blade', 'game', 'dna'))],
+            installedModCount: 3, enabledModCount: 3,
+        }),
+        managed({
+            id: 'stellar-blade.steam.demo', gameKey: 'stellar-blade', platform: 'steam', variant: 'demo', name: 'Stellar Blade Demo', nexusSlug: 'stellarblade',
+            path: 'D:\\SteamLibrary\\steamapps\\common\\StellarBladeDemo',
+            modloaders: [
+                seeded(spec('stellar-blade', 'demo', 'ue4ss'), { state: 'installed', installedVersion: '3.1.0-6', installedFrom: 'url' }),
+                seeded(spec('stellar-blade', 'demo', 'dna'), { state: 'installed', installedVersion: '1.2.0', installedFrom: 'github' }),
+            ],
+            installedModCount: 2, enabledModCount: 2,
+        }),
+        managed({
+            id: 'black-myth-wukong.steam.game', gameKey: 'black-myth-wukong', platform: 'steam', variant: 'game', name: 'Black Myth: Wukong', nexusSlug: 'blackmythwukong',
+            path: 'D:\\SteamLibrary\\steamapps\\common\\BlackMythWukong',
+            // UE4SS: Nexus first but not flagged, so the install command fails with NEXUS_PREMIUM_REQUIRED.
+            // DNA: Nexus only and flagged, so the row sends the user to the Nexus page.
+            modloaders: [seeded(spec('black-myth-wukong', 'game', 'ue4ss'), { needsNexusLink: false }), seeded(spec('black-myth-wukong', 'game', 'dna'), { needsNexusLink: true })],
+            installedModCount: 1, enabledModCount: 1,
+        }),
+        managed({
+            id: 'palworld.steam.server', gameKey: 'palworld', platform: 'steam', variant: 'server', name: 'Palworld', nexusSlug: 'palworld',
+            path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\PalServer',
+            modloaders: [seeded(spec('palworld', 'server', 'ue4ss'), { state: 'installed', external: true })],
+        }),
+        managed({
+            id: 'hogwarts-legacy.epic.game', gameKey: 'hogwarts-legacy', platform: 'epic', variant: 'game', name: 'Hogwarts Legacy', nexusSlug: 'hogwartslegacy',
+            path: 'D:\\Epic Games\\HogwartsLegacy',
+            modloaders: [seeded(spec('hogwarts-legacy', 'game', 'ue4ss'))],
+        }),
+        managed({
+            id: 'ff7remake.steam.game', gameKey: 'ff7remake', platform: 'steam', variant: 'game', name: 'Final Fantasy VII Remake Intergrade', nexusSlug: 'finalfantasy7remake',
+            path: 'E:\\Games\\FINAL FANTASY VII REMAKE',
+            modloaders: [],
+        }),
+        managed({
+            id: 'ff7rebirth.steam.game', gameKey: 'ff7rebirth', platform: 'steam', variant: 'game', name: 'Final Fantasy VII Rebirth', nexusSlug: 'finalfantasy7rebirth',
+            path: 'E:\\Games\\FINAL FANTASY VII REBIRTH', valid: false,
+            modloaders: [seeded(spec('ff7rebirth', 'game', 'dna'))],
+        }),
     ];
 }
 
@@ -430,7 +479,16 @@ export function initialMods(): Record<string, InstalledMod[]> {
         'stellar-blade.steam.game': [
             nexusMod(301, 'Nikke Outfit Pack', '1.2', true, 'pakMods', PICTURES[1] ?? null, 60 * 24),
             nexusMod(302, 'Photo Mode Unlocked', '0.4', true, 'ue4ssMods', null, 60 * 72),
+            nexusMod(305, 'DekCNS Outfit Lists', '1.1.0', true, 'dnaMods', null, 60 * 30),
         ],
+        'stellar-blade.steam.demo': [
+            nexusMod(305, 'DekCNS Outfit Lists', '1.1.0', true, 'dnaMods', null, 60 * 30),
+            nexusMod(306, 'Stellar Blade Tuner', '0.3.0', true, 'dnaPatches', null, 60 * 50),
+        ],
+        'black-myth-wukong.steam.game': [nexusMod(410, 'Faster Staff Spin', '1.0', true, 'dnaPatches', null, 60 * 90)],
+        'palworld.steam.server': [],
+        'hogwarts-legacy.epic.game': [],
+        'ff7remake.steam.game': [],
         'ff7rebirth.steam.game': [],
     };
 }

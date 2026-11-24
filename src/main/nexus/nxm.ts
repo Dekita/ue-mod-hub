@@ -1,6 +1,6 @@
 /** nxm:// link parsing and the in-memory store of their secret download keys. */
 import { randomBytes } from 'node:crypto';
-import type { NxmRequest } from '@shared/types';
+import type { ModloaderKind, NxmRequest } from '@shared/types';
 
 export interface ParsedNxm {
     gameSlug: string;
@@ -74,7 +74,7 @@ export class NxmStore {
     }
 
     /** Stores a parsed link; a newer link for the same file replaces an older one. */
-    add(parsed: ParsedNxm, gameId: string | null): NxmRequest {
+    add(parsed: ParsedNxm, gameId: string | null, modloaderKind: ModloaderKind | null = null): NxmRequest {
         this.purge();
         for (const [token, item] of this.items) {
             const r = item.request;
@@ -91,6 +91,7 @@ export class NxmStore {
             modId: parsed.modId,
             fileId: parsed.fileId,
             gameId,
+            modloaderKind,
             receivedAt: new Date(this.now()).toISOString(),
         };
         this.items.set(request.token, { request, key: parsed.key, expires: parsed.expires });

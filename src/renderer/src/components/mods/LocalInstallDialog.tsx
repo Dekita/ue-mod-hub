@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 import { formatBytes } from '@/lib/format';
 import { useI18n } from '@/i18n';
 import { archiveRows, archiveTotals } from './archive-tree';
-import { INSTALL_TARGETS, targetDescription, targetLabel, targetPathHint } from './targets';
+import { INSTALL_TARGETS, installTargetsFor, targetDescription, targetLabel, targetPathHint } from './targets';
 import type { ResolvedTarget } from './targets';
 
 const MAX_ROWS = 400;
@@ -123,6 +123,7 @@ function LocalInstallView({ game, archivePath, onClose }: { game: ManagedGame; a
                         <TargetPicker
                             value={target}
                             resolved={data.suggestedTarget}
+                            targets={installTargetsFor(game.modloaders.map((m) => m.kind))}
                             choosing={choosing}
                             onChoosingChange={setChoosing}
                             onChange={setTarget}
@@ -146,6 +147,8 @@ export interface TargetPickerProps {
     value: InstallTarget;
     /** What the current choice resolves to (from the preview). */
     resolved: ResolvedTarget;
+    /** Targets to offer (default: all). The DNA folders only make sense when the game supports DNA. */
+    targets?: readonly InstallTarget[];
     choosing: boolean;
     onChoosingChange: (choosing: boolean) => void;
     onChange: (target: InstallTarget) => void;
@@ -154,7 +157,7 @@ export interface TargetPickerProps {
 }
 
 /** Shows where the archive goes; "Choose location" opens every target with a one-line explanation. */
-export function TargetPicker({ value, resolved, choosing, onChoosingChange, onChange, busy, disabled }: TargetPickerProps) {
+export function TargetPicker({ value, resolved, targets = INSTALL_TARGETS, choosing, onChoosingChange, onChange, busy, disabled }: TargetPickerProps) {
     const { t } = useI18n();
     const shown: ResolvedTarget = value === 'auto' ? resolved : value;
     return (
@@ -186,7 +189,7 @@ export function TargetPicker({ value, resolved, choosing, onChoosingChange, onCh
                     disabled={disabled}
                     className="grid grid-cols-2 gap-2 max-[700px]:grid-cols-1"
                 >
-                    {INSTALL_TARGETS.map((target) => {
+                    {targets.map((target) => {
                         const hint = target === 'auto' ? targetLabel(t, resolved) : targetPathHint(target);
                         return (
                             <RadioGroup.Item

@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Job } from '@shared/types';
 import { act, cleanup, render } from '@/test/render';
-import { ModloaderPanelView } from './ModloaderPanel';
-import type { ModloaderPanelViewProps } from './ModloaderPanel';
+import { ModloaderRowView } from './ModloaderPanel';
+import type { ModloaderRowViewProps } from './ModloaderPanel';
 import type { ModloaderView } from './modloader-state';
 
 afterEach(cleanup);
@@ -23,53 +23,71 @@ const runningJob: Job = {
     finishedAt: null,
 };
 
-function renderPanel(view: ModloaderView, overrides: Partial<ModloaderPanelViewProps> = {}) {
+const NEXUS = 'https://www.nexusmods.com/site/mods/1204';
+
+function renderRow(view: ModloaderView, overrides: Partial<ModloaderRowViewProps> = {}) {
     const handlers = {
         onInstall: vi.fn(),
         onReinstall: vi.fn(),
         onUninstall: vi.fn(),
         onConfigure: vi.fn(),
         onReveal: vi.fn(),
+        onOpenNexus: vi.fn(),
         onShowActivity: vi.fn(),
     };
-    const { container } = render(
-        <ModloaderPanelView game={{ name: 'Palworld', valid: true }} view={view} {...handlers} {...overrides} />,
-    );
+    const { container } = render(<ModloaderRowView game={{ id: 'g', name: 'Palworld', valid: true }} view={view} {...handlers} {...overrides} />);
     // Block buttons carry a title line and an optional subtitle; match on the title.
     const button = (label: string) =>
         [...container.querySelectorAll('button')].find((b) => (b.querySelector('.umh-blk-title')?.textContent ?? b.textContent)?.trim() === label);
     return { container, handlers, button };
 }
 
-describe('ModloaderPanelView', () => {
-    it('renders nothing when hidden', () => {
-        const { container } = renderPanel({ kind: 'hidden' });
-        expect(container.innerHTML).toBe('');
-    });
-
-    it('explains and offers install when required and missing', () => {
-        const { container, handlers, button } = renderPanel({ kind: 'notInstalled', required: true, lastError: null });
-        expect(container.textContent).toContain('Not installed');
-        expect(container.textContent).toContain('Most mods for Palworld need UE4SS');
-        const install = button('Install UE4SS');
-        expect(install).toBeDefined();
-        act(() => install!.click());
+describe('ModloaderRowView', () => {
+    it('names the loader, explains it and offers install when required and missing', () => {
+        const { container, handlers, button } = renderRow({ state: 'notInstalled', kind: 'ue4ss', required: true, nexusLink: null, failure: null });
+        expect(container.querySelector('h2')?.textContent).toBe('UE4SS mod loader');
+        expect(container.textContent).toContain('Most mods for this game need it!');
+        expect(container.textContent).toContain('Runs Lua, C++ and Blueprint mods');
+        act(() => button('Install UE4SS')!.click());
         expect(handlers.onInstall).toHaveBeenCalledOnce();
     });
 
-    it('says the loader is optional when not required, and shows the last failure', () => {
-        const { container } = renderPanel({ kind: 'notInstalled', required: false, lastError: 'Connection reset' });
-        expect(container.textContent).toContain('Some mods for Palworld need UE4SS');
-        expect(container.querySelector('[role="alert"]')?.textContent).toContain('Connection reset');
+    it('renders the DNA loader with its own name and install block', () => {
+        const { container, button } = renderRow({ state: 'notInstalled', kind: 'dna', required: false, nexusLink: null, failure: null }, { heading: 'h3' });
+        expect(container.querySelector('h3')?.textContent).toBe('DNA mod loader');
+        expect(container.textContent).toContain('Press F2 in game');
+        expect(button('Install DNA')).toBeDefined();
+    });
+
+    it('sends the user to Nexus instead of installing when it needs a mod manager download', () => {
+        const { container, handlers, button } = renderRow({ state: 'notInstalled', kind: 'dna', required: false, nexusLink: NEXUS, failure: null });
+        expect(button('Install DNA')).toBeUndefined();
+        expect(container.textContent).toContain('Press Mod Manager Download there!');
+        expect(container.textContent).toContain('can’t download it directly');
+        act(() => button('Get It On Nexus Mods')!.click());
+        expect(handlers.onOpenNexus).toHaveBeenCalledOnce();
+    });
+
+    it('explains a premium failure once and offers the Nexus page', () => {
+        const failure = { code: 'NEXUS_PREMIUM_REQUIRED', message: '403' };
+        const { container, button } = renderRow({ state: 'notInstalled', kind: 'ue4ss', required: true, nexusLink: NEXUS, failure });
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain('need Premium');
+        expect(container.textContent).not.toContain('can’t download it directly');
+        expect(button('Get It On Nexus Mods')).toBeDefined();
+    });
+
+    it('turns IO failures into "close the game"', () => {
+        const { container } = renderRow({ state: 'notInstalled', kind: 'dna', required: false, nexusLink: null, failure: { code: 'IO', message: 'EBUSY' } });
+        expect(container.querySelector('[role="alert"]')?.textContent).toContain('Close the game');
     });
 
     it('disables install when the game folder is invalid', () => {
-        const { button } = renderPanel({ kind: 'notInstalled', required: true, lastError: null }, { game: { name: 'Palworld', valid: false } });
+        const { button } = renderRow({ state: 'notInstalled', kind: 'ue4ss', required: true, nexusLink: null, failure: null }, { game: { id: 'g', name: 'Palworld', valid: false } });
         expect(button('Install UE4SS')?.disabled).toBe(true);
     });
 
     it('shows inline progress for a running install', () => {
-        const { container, handlers, button } = renderPanel({ kind: 'installing', job: runningJob, reinstall: false });
+        const { container, handlers, button } = renderRow({ state: 'installing', kind: 'ue4ss', job: runningJob, reinstall: false });
         expect(container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('42');
         expect(container.textContent).toContain('Downloading 4.2 / 10 MB');
         expect(container.textContent).toContain('42%');
@@ -78,29 +96,26 @@ describe('ModloaderPanelView', () => {
         expect(handlers.onShowActivity).toHaveBeenCalledOnce();
     });
 
-    it('shows an indeterminate starting state before the job is reported', () => {
-        const { container } = renderPanel({ kind: 'installing', job: null, reinstall: true });
-        expect(container.textContent).toContain('Reinstalling…');
-        expect(container.textContent).toContain('Starting install…');
-        expect(container.querySelector('[role="progressbar"]')?.hasAttribute('aria-valuenow')).toBe(false);
-    });
-
-    it('shows version, channel and management actions when installed', () => {
-        const { container, handlers, button } = renderPanel({ kind: 'installed', version: 'v3.0.1', channel: 'experimental', external: false, lastError: null });
-        expect(container.textContent).toContain('v3.0.1');
-        expect(container.textContent).toContain('Experimental');
-        act(() => button('UE4SS settings')!.click());
-        act(() => button('Reinstall')!.click());
-        act(() => button('Uninstall')!.click());
-        expect(handlers.onConfigure).toHaveBeenCalledOnce();
-        expect(handlers.onReinstall).toHaveBeenCalledOnce();
-        expect(handlers.onUninstall).toHaveBeenCalledOnce();
+    it('shows UE4SS settings only for UE4SS', () => {
+        const installed = { state: 'installed' as const, version: '1.2.0', from: 'github' as const, external: false, nexusLink: null, failure: null };
+        const ue4ss = renderRow({ ...installed, kind: 'ue4ss' });
+        act(() => ue4ss.button('UE4SS Settings')!.click());
+        act(() => ue4ss.button('Reinstall')!.click());
+        act(() => ue4ss.button('Uninstall')!.click());
+        act(() => ue4ss.button('Open Folder')!.click());
+        expect(ue4ss.handlers.onConfigure).toHaveBeenCalledOnce();
+        expect(ue4ss.handlers.onReinstall).toHaveBeenCalledOnce();
+        expect(ue4ss.handlers.onUninstall).toHaveBeenCalledOnce();
+        expect(ue4ss.handlers.onReveal).toHaveBeenCalledOnce();
+        cleanup();
+        const dna = renderRow({ ...installed, kind: 'dna' });
+        expect(dna.button('UE4SS Settings')).toBeUndefined();
+        expect(dna.container.textContent).toMatch(/1\.2\.0\s+·\s+from GitHub/);
     });
 
     it('explains an install made outside the app and does not offer uninstall', () => {
-        const { container, button } = renderPanel({ kind: 'installed', version: null, channel: null, external: true, lastError: null });
+        const { container, button } = renderRow({ state: 'installed', kind: 'ue4ss', version: null, from: null, external: true, nexusLink: null, failure: null });
         expect(container.textContent).toContain('Installed outside UE Mod Hub');
-        expect(container.textContent).toContain('Unknown');
         expect(button('Uninstall')?.disabled).toBe(true);
         expect(button('Reinstall')?.disabled).toBe(false);
     });

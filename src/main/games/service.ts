@@ -1,8 +1,9 @@
 import { resolve as resolvePath } from 'node:path';
 import { AppError } from '@shared/errors';
-import type { DetectedGame, GameDefinition, ManagedGame, ModloaderSpec, ModloaderStatus, PlatformTarget } from '@shared/types';
+import type { DetectedGame, GameDefinition, ManagedGame, ModloaderSpec, ModloaderStatus, NexusState, PlatformTarget } from '@shared/types';
 import type { Core, GamesService, ResolvedGame } from '../core';
 import { readLegacyStore } from '../base/legacy-store';
+import { baseStatus, NO_NEXUS } from '../modloader/status';
 import { managedGameId } from '../base/ids';
 import type { FoundInstall } from './detect';
 import type { ArtFile } from './catalog/loader';
@@ -42,7 +43,13 @@ export interface GamesManager extends GamesService {
 
 /** Custom Unreal games get the same optional stable UE4SS the catalog uses for most games. */
 function customModloader(): ModloaderSpec {
-    return { kind: 'ue4ss', channel: 'stable', version: 'v3.0.1', required: false, patches: {}, settings: {} };
+    return {
+        kind: 'ue4ss',
+        required: false,
+        sources: [{ type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1', asset: '^UE4SS_v3\\.0\\.1\\.zip$' }],
+        patches: {},
+        settings: {},
+    };
 }
 
 export function customDefinition(record: GameRecord, custom: CustomGameData): GameDefinition {
@@ -59,7 +66,7 @@ export function customDefinition(record: GameRecord, custom: CustomGameData): Ga
         variants: {
             [record.variant]: {
                 platforms: { [record.platform]: { appId: null, projectRoot: custom.projectRoot, exe: custom.exe } },
-                modloader: customModloader(),
+                modloaders: [customModloader()],
             },
         },
     };
@@ -154,14 +161,20 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
             target,
             platform: record.platform,
             variant: record.variant,
-            modloaderSpec: definition.variants[record.variant]?.modloader ?? null,
+            modloaderSpecs: definition.variants[record.variant]?.modloaders ?? [],
             paths: await buildGamePaths(record.path, record.platform, target),
         };
     };
 
-    const fallbackStatus = (definition: GameDefinition | null, record: GameRecord): ModloaderStatus => {
-        const spec = definition?.variants[record.variant]?.modloader;
-        return { state: spec ? 'notInstalled' : 'unsupported', required: spec?.required ?? false, channel: spec?.channel ?? null, installedVersion: null, external: false };
+    /** Loader statuses of a game whose folder cannot be looked at: every supported loader as not installed. */
+    const fallbackStatuses = (definition: GameDefinition | null, record: GameRecord): ModloaderStatus[] => {
+        let nexus: NexusState = NO_NEXUS;
+        try {
+            nexus = core.nexus.state();
+        } catch {
+            // nexus not available yet
+        }
+        return (definition?.variants[record.variant]?.modloaders ?? []).map((spec) => baseStatus(spec, nexus));
     };
 
     const toManaged = async (record: GameRecord): Promise<ManagedGame> => {
@@ -172,10 +185,10 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
         } catch {
             resolved = null;
         }
-        let modloader = fallbackStatus(definition, record);
+        let modloaders = fallbackStatuses(definition, record);
         if (resolved) {
             try {
-                modloader = await core.modloader.status(resolved);
+                modloaders = await core.modloader.status(resolved);
             } catch (error) {
                 log.warn(`modloader status failed for ${record.id}`, error);
             }
@@ -197,7 +210,7 @@ export function createGamesManager(core: Core, deps: GamesDeps): GamesManager {
             custom: !!record.custom,
             path: record.path,
             valid: resolved !== null,
-            modloader,
+            modloaders,
             installedModCount: counts.installed,
             enabledModCount: counts.enabled,
         };

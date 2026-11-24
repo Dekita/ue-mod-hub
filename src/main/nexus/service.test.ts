@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '@shared/errors';
-import type { ManagedGame, NxmRequest } from '@shared/types';
+import type { GameDefinition, ManagedGame, NxmRequest } from '@shared/types';
 import { createNexusServiceImpl } from './service';
 import type { NexusOptions, NexusServiceImpl } from './service';
 import { fakeCore, fakeFetch, json } from './testing';
@@ -50,9 +50,18 @@ afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
 });
 
-function setup(routes: Record<string, Route>, opts: { key?: string | null; games?: ManagedGame[]; findThrows?: boolean; service?: Partial<NexusOptions> } = {}) {
+function setup(
+    routes: Record<string, Route>,
+    opts: { key?: string | null; games?: ManagedGame[]; findThrows?: boolean; catalog?: GameDefinition[]; activeGameId?: string | null; service?: Partial<NexusOptions> } = {},
+) {
     const fetcher = fakeFetch({ '/v1/users/validate.json': () => json(validateBody, { headers: rl }), ...routes });
-    const core = fakeCore(dir, { key: opts.key === undefined ? KEY : opts.key, games: opts.games, findThrows: opts.findThrows });
+    const core = fakeCore(dir, {
+        key: opts.key === undefined ? KEY : opts.key,
+        games: opts.games,
+        findThrows: opts.findThrows,
+        catalog: opts.catalog,
+        activeGameId: opts.activeGameId,
+    });
     const nexus: NexusServiceImpl = createNexusServiceImpl(core.deps, {
         appVersion: '9.9.9',
         fetch: fetcher.impl,
@@ -463,5 +472,48 @@ describe('nxm links', () => {
         expect((received[0]?.payload as NxmRequest).gameId).toBeNull();
         nexus.dismissNxm((received[0]?.payload as NxmRequest).token);
         expect(nexus.pendingNxm()).toEqual([]);
+    });
+
+    describe('for a mod loader release', () => {
+        const loaderGame = (key: string, variants: GameDefinition['variants']): GameDefinition =>
+            ({ key, name: key, nexusSlug: key, variants, description: null, source: 'builtin', art: { card: null, backgrounds: [] }, defaultThemeId: null, themeVars: null }) as GameDefinition;
+        const dnaSpec = { kind: 'dna' as const, required: false, sources: [{ type: 'github' as const, repo: 'a/b' }, { type: 'nexus' as const, game: 'site', modId: 42 }], patches: {}, settings: {} };
+        const catalog = [
+            loaderGame('stellarblade', { game: { platforms: {}, modloaders: [dnaSpec] } }),
+            loaderGame('palworld', { game: { platforms: {}, modloaders: [{ ...dnaSpec, kind: 'ue4ss', sources: [{ type: 'nexus', game: 'palworld', modId: 7 }] }] } }),
+        ];
+        const status = (kind: 'ue4ss' | 'dna') => ({ kind, state: 'notInstalled', required: false, installedVersion: null, installedFrom: null, external: false, needsNexusLink: true, nexusUrl: null }) as const;
+        const managed = [
+            { id: 'palworld.steam.game', nexusSlug: 'palworld', valid: true, modloaders: [status('ue4ss')] },
+            { id: 'stellar-blade.steam.demo', nexusSlug: 'stellarblade', valid: true, modloaders: [status('dna')] },
+            { id: 'stellar-blade.steam.game', nexusSlug: 'stellarblade', valid: true, modloaders: [status('dna')] },
+        ] as ManagedGame[];
+
+        const receive = async (url: string, opts: Parameters<typeof setup>[1]) => {
+            const { nexus, emitted } = setup({}, opts);
+            nexus.receiveNxmUrl(url);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return emitted.find((e) => e.event === 'nxm.received')?.payload as NxmRequest;
+        };
+
+        it('marks the link with the loader and picks the active game when it supports that loader', async () => {
+            const url = `nxm://site/mods/42/files/5?key=K&expires=${future()}`;
+            expect(await receive(url, { games: managed, catalog, activeGameId: 'stellar-blade.steam.game' })).toMatchObject({
+                gameSlug: 'site',
+                modId: 42,
+                fileId: 5,
+                modloaderKind: 'dna',
+                gameId: 'stellar-blade.steam.game',
+            });
+            // The active game has no DNA: the first managed game that does.
+            expect(await receive(url, { games: managed, catalog, activeGameId: 'palworld.steam.game' })).toMatchObject({ modloaderKind: 'dna', gameId: 'stellar-blade.steam.demo' });
+            expect(await receive(url, { games: [managed[0]!], catalog })).toMatchObject({ modloaderKind: 'dna', gameId: null });
+        });
+
+        it('leaves other links as mod downloads', async () => {
+            expect(await receive(`nxm://site/mods/43/files/5?key=K&expires=${future()}`, { games: managed, catalog })).toMatchObject({ modloaderKind: null, gameId: null });
+            expect(await receive(`nxm://palworld/mods/2017/files/1?key=K&expires=${future()}`, { games: managed, catalog })).toMatchObject({ modloaderKind: null, gameId: 'palworld.steam.game' });
+            expect(await receive(`nxm://palworld/mods/7/files/1?key=K&expires=${future()}`, { games: managed, catalog })).toMatchObject({ modloaderKind: 'ue4ss', gameId: 'palworld.steam.game' });
+        });
     });
 });
