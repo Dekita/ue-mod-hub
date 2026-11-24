@@ -15,7 +15,6 @@
         "preview": "electron-vite preview",
         "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
         "lint": "eslint .",
-        "gen:schema": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generate-game-schema.mjs",
         "test": "vitest run",
         "test:watch": "vitest",
         "validate": "yarn typecheck && yarn lint && yarn test",

@@ -1,5 +1,4 @@
 {
-    "$schema": "../game.schema.json",
     "name": "Orcs Must Die! 3",
     "description": "Orcs Must Die! 3 is a high-octane tower defense and third-person action hybrid where players face relentless waves of orcs using traps, weapons, and magic.",
     "nexusSlug": "orcsmustdie3",
@@ -15,7 +14,6 @@
             },
             "modloaders": {
                 "ue4ss": {
-                    "required": false,
                     "source": {
                         "type": "github",
                         "repo": "UE4SS-RE/RE-UE4SS",

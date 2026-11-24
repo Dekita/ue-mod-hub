@@ -21,7 +21,6 @@ If a config has a mistake, the app tells you which file and field, keeps working
 
 ```json
 {
-    "$schema": "../game.schema.json",
     "name": "My Cool Game",
     "description": "A short line about the game.",
     "nexusSlug": "mycoolgame",
@@ -104,9 +103,6 @@ To switch a loader off without deleting its entry, set `"enabled": false`; set i
 Final Fantasy VII Rebirth configs list DNA:UE this way until its downloads are published.
 
 Unknown fields are rejected, so typos are caught.
-
-`game.schema.json` is generated from the app's source (`src/main/games/catalog/schema.ts`) with
-`yarn gen:schema`; don't edit it by hand.
 
 ## Changing a built-in game
 

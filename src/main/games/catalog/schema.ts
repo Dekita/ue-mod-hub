@@ -1,10 +1,7 @@
 /**
- * Schema of a hand-written `games/<key>/game.json`. Electron-free.
- *
- * This file is the single source of truth for the config format: resources/games/game.schema.json is
- * generated from it (`yarn gen:schema`, see scripts/generate-game-schema.mjs), so every field carries its
- * description here. Keep it free of runtime imports other than zod (type imports are fine): the
- * generator script loads it with plain node.
+ * Format of a hand-written `games/<key>/game.json`, and the only place it is defined: the app
+ * validates every config against this when it loads and reports problems by file and field.
+ * Electron-free.
  */
 import { z } from 'zod';
 import type { GameVariantDefinition, ModloaderKind, ModloaderSource, ModloaderSpec, Platform, PlatformTarget, Variant } from '@shared/types';
@@ -203,7 +200,6 @@ const variantSchema = z
 
 export const gameConfigSchema = z
     .strictObject({
-        $schema: z.string().max(500).optional().describe('Path to this schema, for editor completion: "../game.schema.json".'),
         name: z.string().trim().min(1).max(80).describe('Display name, e.g. "Palworld".'),
         description: z.string().trim().max(1000).optional().describe('Short blurb shown on the Play page (plain text).'),
         nexusSlug: z
@@ -240,96 +236,6 @@ export const gameConfigSchema = z
     });
 
 export type GameConfig = z.infer<typeof gameConfigSchema>;
-
-/**
- * Keywords an editor needs for completion and hover help. Everything else zod can emit (length
- * limits, patterns, numeric bounds) is enforced by the app when it loads a config, with a readable
- * error, so it would only be noise in the schema file.
- */
-const KEPT_KEYWORDS = new Set(['$schema', 'title', 'description', 'type', 'enum', 'const', 'properties', 'required', 'additionalProperties', 'items', 'anyOf', 'oneOf']);
-
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
-const isObject = (value: Json | undefined): value is { [key: string]: Json } => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** Drops every keyword outside KEPT_KEYWORDS. */
-function slim(node: Json): Json {
-    if (Array.isArray(node)) return node.map(slim);
-    if (!isObject(node)) return node;
-    const out: { [key: string]: Json } = {};
-    for (const [key, value] of Object.entries(node)) {
-        if (!KEPT_KEYWORDS.has(key)) continue;
-        // `properties` maps field names to schemas: keep every field, slim each schema
-        out[key] = key === 'properties' && isObject(value) ? Object.fromEntries(Object.entries(value).map(([name, schema]) => [name, slim(schema)])) : slim(value);
-    }
-    return out;
-}
-
-/** The shapes that repeat in a config, recognised by a field only they have. */
-function sharedShapeName(node: { [key: string]: Json }): string | null {
-    const properties = node['properties'];
-    if (isObject(properties)) {
-        if ('platforms' in properties) return 'variant';
-        if ('projectRoot' in properties) return 'platform';
-        return null;
-    }
-    const options = node['oneOf'] ?? node['anyOf'];
-    const isSource = (option: Json): boolean => isObject(option) && isObject(option['properties']) && 'type' in option['properties'];
-    return Array.isArray(options) && options.length > 1 && options.every(isSource) ? 'source' : null;
-}
-
-/** Replaces the repeated variant / platform / source shapes with one shared definition each. */
-function share(root: { [key: string]: Json }): { [key: string]: Json } {
-    const definitions: { [key: string]: Json } = {};
-    const visit = (node: Json): Json => {
-        if (Array.isArray(node)) return node.map(visit);
-        if (!isObject(node)) return node;
-        const out: { [key: string]: Json } = {};
-        for (const [key, value] of Object.entries(node)) {
-            out[key] = key === 'properties' && isObject(value) ? Object.fromEntries(Object.entries(value).map(([name, schema]) => [name, visit(schema)])) : visit(value);
-        }
-        const name = sharedShapeName(out);
-        if (!name) return out;
-        // the first occurrence becomes the definition; where it is used keeps no copy of its own
-        definitions[name] ??= out;
-        return { $ref: `#/definitions/${name}` };
-    };
-    const result = visit(root) as { [key: string]: Json };
-    return { ...result, definitions };
-}
-
-/** One-line JSON with a space after separators. */
-function oneLine(value: Json): string {
-    if (Array.isArray(value)) return `[${value.map(oneLine).join(', ')}]`;
-    if (!isObject(value)) return JSON.stringify(value);
-    const entries = Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${oneLine(item)}`);
-    return entries.length > 0 ? `{ ${entries.join(', ')} }` : '{}';
-}
-
-/** JSON with every object or array that fits printed on one line, so the file stays short and readable. */
-function compactJson(value: Json, indent = '', prefix = 0, width = 220): string {
-    if (!isObject(value) && !Array.isArray(value)) return JSON.stringify(value);
-    const flat = oneLine(value);
-    if (indent.length + prefix + flat.length <= width) return flat;
-    const inner = `${indent}    `;
-    if (Array.isArray(value)) return `[\n${value.map((item) => inner + compactJson(item, inner, 0, width)).join(',\n')}\n${indent}]`;
-    return `{\n${Object.entries(value)
-        .map(([key, item]) => `${inner}${JSON.stringify(key)}: ${compactJson(item, inner, key.length + 4, width)}`)
-        .join(',\n')}\n${indent}}`;
-}
-
-/**
- * The JSON Schema written to resources/games/game.schema.json (draft-07, so every editor understands
- * it). It exists for editor completion and hover help only; the app validates with the zod schema.
- */
-export function gameConfigJsonSchema(): Record<string, unknown> {
-    const full = z.toJSONSchema(gameConfigSchema, { target: 'draft-7', io: 'input' }) as { [key: string]: Json };
-    return share(slim(full) as { [key: string]: Json });
-}
-
-/** Text of resources/games/game.schema.json. */
-export function gameConfigJsonSchemaText(): string {
-    return `${compactJson(gameConfigJsonSchema() as { [key: string]: Json })}\n`;
-}
 
 /** Readable one-line messages for a failed parse, e.g. `variants.game.platforms.steam: unknown field "foo"`. */
 export function describeIssues(error: z.ZodError): string[] {

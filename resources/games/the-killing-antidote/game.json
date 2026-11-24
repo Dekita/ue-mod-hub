@@ -1,5 +1,4 @@
 {
-    "$schema": "../game.schema.json",
     "name": "The Killing Antidote",
     "description": "This is a TPS game. Shooting, fighting, dress-up, puzzle solving, and more. In the future, a special germ causes humans to be constantly infected and mutate, and journalist Jodie goes in search of an antidote.",
     "nexusSlug": "thekillingantidote",
@@ -15,7 +14,6 @@
             },
             "modloaders": {
                 "ue4ss": {
-                    "required": false,
                     "source": {
                         "type": "github",
                         "repo": "UE4SS-RE/RE-UE4SS",

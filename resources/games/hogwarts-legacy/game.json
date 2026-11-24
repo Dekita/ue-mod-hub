@@ -1,5 +1,4 @@
 {
-    "$schema": "../game.schema.json",
     "name": "Hogwarts Legacy",
     "description": "Hogwarts Legacy is an immersive, open-world action RPG set in the magical world first introduced in the Harry Potter book series.",
     "nexusSlug": "hogwartslegacy",
@@ -15,7 +14,6 @@
             },
             "modloaders": {
                 "ue4ss": {
-                    "required": false,
                     "source": {
                         "type": "github",
                         "repo": "UE4SS-RE/RE-UE4SS",

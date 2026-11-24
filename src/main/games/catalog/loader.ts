@@ -33,7 +33,7 @@ import { MAX_THEME_FILE_BYTES, parseThemeFile } from './theme-file';
 export const CONFIG_FILE = 'game.json';
 export const DEFAULT_THEME_FILE = 'theme.css';
 /** Files copied into the user's folder so hand-written configs get docs and editor completion. */
-export const SEEDED_FILES = ['README.md', 'game.schema.json'] as const;
+export const SEEDED_FILES = ['README.md'] as const;
 
 export interface ArtFile {
     /** Absolute path of the image. */

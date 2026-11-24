@@ -1,5 +1,4 @@
 {
-    "$schema": "../game.schema.json",
     "name": "Black Myth: Wukong",
     "description": "Black Myth: Wukong is an action-adventure game based on the classic Chinese novel Journey to the West.",
     "nexusSlug": "blackmythwukong",
@@ -15,7 +14,6 @@
             },
             "modloaders": {
                 "ue4ss": {
-                    "required": false,
                     "source": {
                         "type": "github",
                         "repo": "UE4SS-RE/RE-UE4SS",

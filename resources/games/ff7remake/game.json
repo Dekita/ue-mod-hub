@@ -1,5 +1,4 @@
 {
-    "$schema": "../game.schema.json",
     "name": "Final Fantasy VII Remake Integrade",
     "description": "Final Fantasy VII Remake Intergrade is a modern reimagining of the iconic RPG that not only defined an entire genre, but also changed the way we tell stories in video games.",
     "nexusSlug": "finalfantasy7remake",

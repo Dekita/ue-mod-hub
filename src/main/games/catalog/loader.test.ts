@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeTempDir, writeTree } from '../testing/fake-core';
@@ -20,7 +20,6 @@ afterEach(() => temp.cleanup());
 
 const config = (overrides: Record<string, unknown> = {}) =>
     JSON.stringify({
-        $schema: '../game.schema.json',
         name: 'Foo Game',
         nexusSlug: 'foogame',
         variants: { game: { platforms: { steam: { appId: '123', projectRoot: 'Foo', exe: 'Foo' } } } },
@@ -196,16 +195,14 @@ describe('loadGameCatalog', () => {
 });
 
 describe('seedUserConfigsDir', () => {
-    it('creates the folder and keeps the README and schema copies current', () => {
+    it('creates the folder and keeps the README copy current', () => {
         writeFileSync(join(builtinRoot, 'README.md'), 'v1');
-        writeFileSync(join(builtinRoot, 'game.schema.json'), '{}');
         const target = join(temp.dir, 'fresh', 'games');
         seedUserConfigsDir(builtinRoot, target);
         expect(readFileSync(join(target, 'README.md'), 'utf8')).toBe('v1');
         writeFileSync(join(builtinRoot, 'README.md'), 'v2');
         seedUserConfigsDir(builtinRoot, target);
         expect(readFileSync(join(target, 'README.md'), 'utf8')).toBe('v2');
-        expect(existsSync(join(target, 'game.schema.json'))).toBe(true);
         expect(() => seedUserConfigsDir(join(temp.dir, 'nope'), target)).not.toThrow();
     });
 });

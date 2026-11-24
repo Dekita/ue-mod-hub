@@ -1,10 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_GAMES_DIR } from '../testing/builtin-catalog';
-import { describeIssues, gameConfigJsonSchema, gameConfigJsonSchemaText, gameConfigSchema, toVariants } from './schema';
-
-const SCHEMA_FILE = join(BUILTIN_GAMES_DIR, 'game.schema.json');
+import { describeIssues, gameConfigSchema, toVariants } from './schema';
 
 const base = (modloaders: unknown, extra: Record<string, unknown> = {}) => ({
     name: 'Foo',
@@ -16,32 +11,6 @@ function problems(config: unknown): string[] {
     const parsed = gameConfigSchema.safeParse(config);
     return parsed.success ? [] : describeIssues(parsed.error);
 }
-
-describe('game.schema.json', () => {
-    it('game.schema.json is generated from the zod schema (UPDATE_SCHEMA=1 rewrites it)', () => {
-        const generated = gameConfigJsonSchemaText();
-        if (process.env['UPDATE_SCHEMA'] === '1') writeFileSync(SCHEMA_FILE, generated, 'utf8');
-        const current = readFileSync(SCHEMA_FILE, 'utf8').replace(/\r\n/g, '\n');
-        expect(current, 'resources/games/game.schema.json is out of date: run `yarn gen:schema`').toBe(generated);
-    });
-
-    it('carries the descriptions and rejects unknown fields', () => {
-        const schema = gameConfigJsonSchema() as {
-            $schema: string;
-            additionalProperties: boolean;
-            properties: Record<string, { description?: string; $ref?: string }>;
-        };
-        expect(schema.$schema).toBe('http://json-schema.org/draft-07/schema#');
-        expect(schema.additionalProperties).toBe(false);
-        expect(Object.keys(schema.properties).sort()).toEqual(Object.keys(gameConfigSchema.shape).sort());
-        // shared pieces are emitted once and referenced; their description then sits on the definition
-        for (const [key, value] of Object.entries(schema.properties)) expect(value.description ?? value.$ref, key).toBeTruthy();
-        const text = gameConfigJsonSchemaText();
-        for (const word of ['modloaders', 'ue4ss', 'dna', 'sources', 'enabled', 'stripArchiveRoot', 'github', 'nexus', 'fileId']) expect(text).toContain(`"${word}"`);
-        expect(text).not.toContain('"hidden"');
-        expect(text).not.toContain('"theme"');
-    });
-});
 
 describe('modloaders config', () => {
     it('accepts one source or an ordered list, with UE4SS options', () => {
