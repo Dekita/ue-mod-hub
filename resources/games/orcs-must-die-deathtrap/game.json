@@ -2,7 +2,6 @@
     "name": "Orcs Must Die! Deathtrap",
     "description": "Deathtrap is a grim tower defense and action-RPG hybrid set in the same universe as Orcs Must Die, blending tactical trap placement with real-time combat and character progression.",
     "nexusSlug": "orcsmustdiedeathtrap",
-    "defaultTheme": "4",
     "variants": {
         "game": {
             "platforms": {

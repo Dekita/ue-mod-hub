@@ -52,8 +52,8 @@ describe('parseThemeFile', () => {
         expect(Object.keys(parseThemeFile(`:root{${lines}}`).vars)).toHaveLength(MAX_THEME_VARS);
     });
 
-    it('reads a classic theme file', () => {
-        const text = readFileSync(join(process.cwd(), 'src', 'renderer', 'scripts', 'theme-sources', 'pals.css'), 'utf8');
+    it('reads a game folder theme file', () => {
+        const text = readFileSync(join(process.cwd(), 'resources', 'games', 'palworld', 'theme.css'), 'utf8');
         const vars = parseThemeFile(text).vars;
         expect(Object.keys(vars).length).toBeGreaterThan(10);
         for (const value of Object.values(vars)) expect(isPlainColour(value)).toBe(true);

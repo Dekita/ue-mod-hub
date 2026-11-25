@@ -6,17 +6,12 @@ import { ArtThumb } from '@/components/game/ArtThumb';
 import { useActiveGame, useActiveGameDefinition, useGameCatalog, useSettings, useUpdateSettings } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatPercent } from '@/lib/format';
-import { AUTO_THEME_ID, GALLERY_THEMES, applyTheme, gameTheme, getThemeById, parseBackgroundId, resolveTheme, themeGroup, themeStyle } from '@/theme/registry';
-import type { ThemeDefinition, ThemeGroup } from '@/theme/registry';
+import { AUTO_THEME_ID, DEFAULT_THEME_ID, applyTheme, gameTheme, gameThemes, getThemeById, normalizeThemeId, ownGameTheme, parseBackgroundId, resolveTheme, themeStyle } from '@/theme/registry';
+import type { GameThemeSource, ThemeDefinition } from '@/theme/registry';
 import { previewBackdropAmount } from '@/theme/ThemeController';
 import { AVAILABLE_LOCALES, useI18n } from '@/i18n';
 import { FontsSection } from './FontsSection';
 import { SettingsPanel } from './GeneralSections';
-
-/** Gallery themes by group, computed once. */
-const GROUPED: Record<ThemeGroup, ThemeDefinition[]> = { game: [], classic: [], more: [] };
-for (const theme of GALLERY_THEMES) GROUPED[themeGroup(theme)].push(theme);
-const GROUP_ORDER: readonly ThemeGroup[] = ['game', 'classic', 'more'];
 
 /**
  * Keeps a callback's identity stable while always calling the latest version (so memoised
@@ -40,20 +35,22 @@ export function AppearanceSection() {
     const settings = useSettings().data;
     const { update } = useUpdateSettings();
     const definition = useActiveGameDefinition();
-    const appearance = settings?.appearance;
-    const stored = appearance?.theme;
-    const selected = stored === AUTO_THEME_ID ? AUTO_THEME_ID : (getThemeById(stored)?.id ?? resolveTheme(stored).id);
+    const catalog = useGameCatalog().data;
+    const selected = normalizeThemeId(settings?.appearance.theme);
+    const choices = useMemo(() => gameThemes(catalog), [catalog]);
 
     const persist = useStableCallback((patch: SettingsPatch) => update(patch));
     const definitionRef = useRef(definition);
+    const catalogRef = useRef(catalog);
     useEffect(() => {
         definitionRef.current = definition;
+        catalogRef.current = catalog;
     });
 
     // Selecting is instant: write the colours on :root right away, persist after the paint.
     const pickTheme = useCallback(
         (id: string) => {
-            applyTheme(resolveTheme(id, definitionRef.current));
+            applyTheme(resolveTheme(id, definitionRef.current, catalogRef.current));
             afterPaint(() => persist({ appearance: { theme: id } }));
         },
         [persist],
@@ -64,10 +61,10 @@ export function AppearanceSection() {
             <SettingsPanel
                 id="theme-title"
                 title={t('settings.appearance.theme')}
-                actions={<span className="text-sm text-muted">{t('settings.appearance.themeCount', { count: GALLERY_THEMES.length })}</span>}
+                actions={<span className="text-sm text-muted">{t('settings.appearance.themeCount', { count: choices.length + 1 })}</span>}
                 className="gap-4"
             >
-                <ThemeGallery selected={selected} game={definition} onPick={pickTheme} />
+                <ThemeGallery selected={selected} game={definition} choices={choices} onPick={pickTheme} />
             </SettingsPanel>
 
             <FontsSection />
@@ -89,26 +86,26 @@ export function AppearanceSection() {
 
 // ───────────────────────────── themes ─────────────────────────────
 
-/** Which game each built-in palette was made for, from the catalog ("for Palworld"). */
-function usePaletteOwners(): ReadonlyMap<string, string> {
-    const catalog = useGameCatalog().data;
-    return useMemo(() => {
-        const owners = new Map<string, string>();
-        for (const def of catalog ?? []) {
-            if (def.defaultThemeId && !owners.has(def.defaultThemeId)) owners.set(def.defaultThemeId, def.name);
-        }
-        return owners;
-    }, [catalog]);
-}
+type ThemeChoice = { id: string; game: GameThemeSource; theme: ThemeDefinition };
 
-const ThemeGallery = memo(function ThemeGallery({ selected, game, onPick }: { selected: string; game: GameDefinition | null; onPick: (id: string) => void }) {
+const ThemeGallery = memo(function ThemeGallery({
+    selected,
+    game,
+    choices,
+    onPick,
+}: {
+    selected: string;
+    game: GameDefinition | null;
+    choices: readonly ThemeChoice[];
+    onPick: (id: string) => void;
+}) {
     const { t } = useI18n();
-    const owners = usePaletteOwners();
     const match = gameTheme(game);
+    const appTheme = getThemeById(DEFAULT_THEME_ID) ?? match;
     const matchSub = game
-        ? match.source === 'game'
+        ? ownGameTheme(game)
             ? t('settings.appearance.matchGameOwn', { game: game.name })
-            : t('settings.appearance.matchGameUses', { theme: match.name })
+            : t('settings.appearance.matchGameUses', { theme: appTheme.name })
         : t('settings.appearance.matchGameHint');
 
     return (
@@ -117,15 +114,24 @@ const ThemeGallery = memo(function ThemeGallery({ selected, game, onPick }: { se
                 <ThemeCard id={AUTO_THEME_ID} theme={match} label={t('settings.appearance.matchGame')} sublabel={matchSub} selected={selected === AUTO_THEME_ID} onPick={onPick} />
                 <p className="col-span-full self-center text-sm text-muted min-[560px]:col-span-2 min-[560px]:col-start-2">{t('settings.appearance.matchGameExplain')}</p>
             </ThemeGroupBlock>
-            {GROUP_ORDER.map((group) => (
-                <ThemeGroupBlock key={group} title={t(`settings.appearance.groups.${group}`)}>
-                    {GROUPED[group].map((theme) => {
-                        const owner = owners.get(theme.id);
-                        const sub = owner ? t('settings.appearance.usedBy', { game: owner }) : theme.scheme === 'light' ? t('settings.appearance.lightScheme') : null;
-                        return <ThemeCard key={theme.id} id={theme.id} theme={theme} label={theme.name} sublabel={sub} selected={selected === theme.id} onPick={onPick} />;
-                    })}
+            {choices.length ? (
+                <ThemeGroupBlock title={t('settings.appearance.groups.game')}>
+                    {choices.map(({ id, game: owner, theme }) => (
+                        <ThemeCard
+                            key={id}
+                            id={id}
+                            theme={theme}
+                            label={owner.name}
+                            sublabel={theme.scheme === 'light' ? t('settings.appearance.lightScheme') : null}
+                            selected={selected === id}
+                            onPick={onPick}
+                        />
+                    ))}
                 </ThemeGroupBlock>
-            ))}
+            ) : null}
+            <ThemeGroupBlock title={t('settings.appearance.groups.app')}>
+                <ThemeCard id={DEFAULT_THEME_ID} theme={appTheme} label={appTheme.name} sublabel={t('settings.appearance.appThemeHint')} selected={selected === DEFAULT_THEME_ID} onPick={onPick} />
+            </ThemeGroupBlock>
         </div>
     );
 });

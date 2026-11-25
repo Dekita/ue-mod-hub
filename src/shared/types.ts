@@ -148,10 +148,9 @@ export interface GameDefinition {
     /** Where this definition was loaded from: shipped with the app, or the user's game-configs folder. */
     source: 'builtin' | 'user';
     art: GameArt;
-    /** Id of the built-in theme "Match my game" uses for this game, when the game has no theme file of its own. */
-    defaultThemeId: string | null;
     /**
-     * Colours from the game's own theme file, when it ships one: `--dek-*` variable name → CSS colour
+     * Colours from the game's theme.css (its theme in the picker and for "Match my game"; games without one
+     * use the app theme): `--dek-*` variable name → CSS colour
      * (same variables as the classic theme files). Validated to be plain colours by main.
      */
     themeVars: Record<string, string> | null;

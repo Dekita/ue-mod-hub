@@ -3,7 +3,6 @@
     "description": "FF7 Rebirth is the bold continuation of the legendary RPG’s reimagining, expanding its world, deepening its story, and redefining what it means to embark on an epic journey.",
     "nexusSlug": "finalfantasy7rebirth",
     "appNexusModId": 69,
-    "defaultTheme": "mako",
     "variants": {
         "game": {
             "platforms": {

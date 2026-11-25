@@ -5,15 +5,16 @@ import { applyFonts } from './fonts';
 import { applyTheme, backgroundUrl, resolveTheme } from './registry';
 
 /**
- * Applies settings.appearance.theme to :root whenever it (or, for the 'auto' theme, the active
- * game's definition) changes, and the font settings whenever they change. Renders nothing.
+ * Applies settings.appearance.theme to :root whenever it (or the active game's definition, or the
+ * game catalog that holds the game themes) changes, and the font settings whenever they change. Renders nothing.
  */
 export function ThemeController() {
     const theme = useSettings().data?.appearance.theme;
     const definition = useActiveGameDefinition();
+    const catalog = useGameCatalog().data;
     useEffect(() => {
-        if (theme) applyTheme(resolveTheme(theme, definition));
-    }, [theme, definition]);
+        if (theme) applyTheme(resolveTheme(theme, definition, catalog));
+    }, [theme, definition, catalog]);
     const appearance = useSettings().data?.appearance;
     const textFont = appearance?.textFont;
     const headingFont = appearance?.headingFont;

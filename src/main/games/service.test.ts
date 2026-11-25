@@ -295,6 +295,6 @@ describe('catalog reload', () => {
         writeTree(temp.dir, { 'Bar/Bar.exe': '', 'Bar/Bar/Binaries/Win64/x.dll': '', 'Bar/Bar/Content/Paks/a.pak': '' });
         const added = await games.add({ path: join(temp.dir, 'Bar'), custom: { name: 'Bar', nexusSlug: null } });
         const resolved = await games.resolve(added.id);
-        expect(resolved.definition).toMatchObject({ custom: true, source: 'user', description: null, art: { card: null, backgrounds: [] }, defaultThemeId: null, themeVars: null });
+        expect(resolved.definition).toMatchObject({ custom: true, source: 'user', description: null, art: { card: null, backgrounds: [] }, themeVars: null });
     });
 });

@@ -61,7 +61,6 @@ export function customDefinition(record: GameRecord, custom: CustomGameData): Ga
         description: null,
         source: 'user',
         art: { card: null, backgrounds: [] },
-        defaultThemeId: null,
         themeVars: null,
         variants: {
             [record.variant]: {

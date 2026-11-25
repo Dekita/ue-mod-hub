@@ -3,7 +3,6 @@
     "description": "A remake of the 2004 game METAL GEAR SOLID 3: SNAKE EATER, with the same gripping story and engrossing world, now with all new graphics and 3D audio.",
     "nexusSlug": "metalgearsoliddeltasnakeeater",
     "appNexusModId": 43,
-    "defaultTheme": "delta",
     "variants": {
         "game": {
             "platforms": {

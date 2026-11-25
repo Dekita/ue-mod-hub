@@ -306,7 +306,6 @@ export function loadGameCatalog(roots: CatalogRoots): LoadedCatalog {
             description: config.description || null,
             source,
             art: assembler.art(config, artOnlyOverride),
-            defaultThemeId: config.defaultTheme ?? null,
             themeVars: assembler.themeVars(),
         };
         if (config.appNexusModId !== undefined) definition.appNexusModId = config.appNexusModId;

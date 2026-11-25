@@ -125,7 +125,6 @@ export async function createFakeEnv(): Promise<FakeEnv> {
             description: null,
             source: 'builtin',
             art: { card: null, backgrounds: [] },
-            defaultThemeId: null,
             themeVars: null,
         },
         target: { appId: null, projectRoot: 'Pal', exe: 'Palworld' },

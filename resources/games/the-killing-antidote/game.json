@@ -2,7 +2,6 @@
     "name": "The Killing Antidote",
     "description": "This is a TPS game. Shooting, fighting, dress-up, puzzle solving, and more. In the future, a special germ causes humans to be constantly infected and mutate, and journalist Jodie goes in search of an antidote.",
     "nexusSlug": "thekillingantidote",
-    "defaultTheme": "dark",
     "variants": {
         "game": {
             "platforms": {

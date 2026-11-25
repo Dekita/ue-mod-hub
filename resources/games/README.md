@@ -24,7 +24,6 @@ If a config has a mistake, the app tells you which file and field, keeps working
     "name": "My Cool Game",
     "description": "A short line about the game.",
     "nexusSlug": "mycoolgame",
-    "defaultTheme": "dark",
     "variants": {
         "game": {
             "platforms": {
@@ -51,7 +50,6 @@ The `$schema` line gives you completion and checks in editors such as VS Code.
 | `description` | no | Short blurb for the Play page. |
 | `nexusSlug` | no | The Nexus Mods game domain: `nexusmods.com/<slug>`. |
 | `appNexusModId` | no | Nexus mod id of UE Mod Hub's own page for this game. |
-| `defaultTheme` | no | Built-in theme id used by "Match my game" when there is no `theme.css` (e.g. `pals`, `ff7`, `dark`). |
 | `art` | no | Only for unusual file names: `{ "card": "key-art.png", "backgrounds": ["a.webp", "b.webp"] }`. Leave out to pick up `card.*` and `bg*.*` automatically. |
 | `variants` | yes | `game`, `demo` and/or `server`, each with `platforms` and optional `modloaders`. |
 
@@ -124,6 +122,10 @@ Images must be `webp`, `png`, `jpg` or `jpeg`, at most 12 MB each, directly in t
 WebP keeps the app small; most image editors can export it.
 
 ## Theme file
+
+Each game's colours live in its folder as `theme.css`. The app lists every installed game config that has
+one under **Settings → Look & Feel → Theme**, and **Match my game** uses the active game's. A game without a
+`theme.css` uses the app's own Mod Hub theme. (`defaultTheme` in older configs is ignored.)
 
 `theme.css` uses the same variables as the app's classic themes. Only plain colours are read:
 `#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(…)`, `rgba(…)`, `hsl(…)`, `hsla(…)` with numbers. Anything else

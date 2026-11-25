@@ -8,22 +8,11 @@ export type { ThemeDefinition, ThemeToken } from './types';
 
 /** Stored theme id meaning "use the theme that belongs to the active game". */
 export const AUTO_THEME_ID = 'auto';
+/** The app's own theme: the only built-in one, and the fallback for games without a theme.css. */
 export const DEFAULT_THEME_ID = 'modhub';
 
 export const THEMES: readonly ThemeDefinition[] = GENERATED_THEMES;
 const BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
-
-/** Themes shown in the gallery (aliases hidden). */
-export const GALLERY_THEMES = THEMES.filter((theme) => !theme.aliasOf);
-
-/** Gallery groups, in order. Ids not listed in the first two land in "more". */
-const GAME_PALETTES = new Set(['modhub', 'ff7', 'mako', 'pals', 'ikon', 'khakii', 'hogleg', 'stellar', 'delta']);
-export type ThemeGroup = 'game' | 'classic' | 'more';
-export function themeGroup(theme: ThemeDefinition): ThemeGroup {
-    if (GAME_PALETTES.has(theme.id)) return 'game';
-    if (/^\d+$/.test(theme.id)) return 'classic';
-    return 'more';
-}
 
 const defaultTheme = (): ThemeDefinition => {
     const theme = BY_ID.get(DEFAULT_THEME_ID);
@@ -31,12 +20,43 @@ const defaultTheme = (): ThemeDefinition => {
     return theme;
 };
 
+/** A built-in theme by id (only the app's own today). */
 export function getThemeById(id: string | null | undefined): ThemeDefinition | null {
     return (id && BY_ID.get(id)) || null;
 }
 
-/** The game parts "Match my game" needs. */
-export type GameThemeSource = Pick<GameDefinition, 'key' | 'name' | 'defaultThemeId' | 'themeVars'>;
+/** Stored id of a game's theme (its config folder's theme.css). */
+export const gameThemeId = (gameKey: string) => `game:${gameKey}`;
+const GAME_THEME_ID = /^game:([a-z0-9][a-z0-9-]{0,39})$/;
+
+/**
+ * Theme ids from before game themes moved into the game folders, mapped to the game each palette
+ * was made for. Other old palettes are gone: they read as "Match my game".
+ */
+const LEGACY_THEME_GAMES: Readonly<Record<string, string>> = {
+    khakii: 'black-myth-wukong',
+    mako: 'ff7rebirth',
+    ff7: 'ff7remake',
+    hogleg: 'hogwarts-legacy',
+    '5': 'lockdown-protocol',
+    delta: 'mgs-delta',
+    '4': 'orcs-must-die-3',
+    pals: 'palworld',
+    stellar: 'stellar-blade',
+    ikon: 'tekken8',
+    dark: 'the-killing-antidote',
+};
+
+/** A stored theme id as one of today's: 'auto', 'modhub' or 'game:<key>'. */
+export function normalizeThemeId(id: string | null | undefined): string {
+    if (!id) return AUTO_THEME_ID;
+    if (id === AUTO_THEME_ID || BY_ID.has(id) || GAME_THEME_ID.test(id)) return id;
+    const legacy = LEGACY_THEME_GAMES[id];
+    return legacy ? gameThemeId(legacy) : AUTO_THEME_ID;
+}
+
+/** The game parts a game theme needs. */
+export type GameThemeSource = Pick<GameDefinition, 'key' | 'name' | 'themeVars'>;
 
 const derivedCache = new Map<string, ThemeDefinition>();
 
@@ -47,27 +67,45 @@ function themeFromGame(game: GameThemeSource, vars: Readonly<Record<string, stri
     const cacheKey = `${game.key}|${JSON.stringify(src)}`;
     const hit = derivedCache.get(cacheKey);
     if (hit) return hit;
-    const { scheme, tokens } = deriveTokens(`game:${game.key}`, src);
+    const { scheme, tokens } = deriveTokens(gameThemeId(game.key), src);
     const complete = Object.fromEntries(THEME_TOKENS.map((token) => [token, tokens[token] ?? defaultTheme().tokens[token]])) as Record<ThemeToken, string>;
-    const theme: ThemeDefinition = { id: `game:${game.key}`, name: game.name, featured: false, scheme, aliasOf: null, source: 'game', tokens: complete };
+    const theme: ThemeDefinition = { id: gameThemeId(game.key), name: game.name, featured: false, scheme, aliasOf: null, source: 'game', tokens: complete };
     derivedCache.set(cacheKey, theme);
     return theme;
 }
 
-/** "Match my game": the game's own theme file, else its default built-in theme, else the app default. */
-export function gameTheme(game: GameThemeSource | null | undefined): ThemeDefinition {
-    if (!game) return defaultTheme();
-    if (game.themeVars) {
-        const own = themeFromGame(game, game.themeVars);
-        if (own) return own;
-    }
-    return getThemeById(game.defaultThemeId) ?? defaultTheme();
+/** A game's theme (its theme.css), or null when it has none. */
+export function ownGameTheme(game: GameThemeSource | null | undefined): ThemeDefinition | null {
+    return game?.themeVars ? themeFromGame(game, game.themeVars) : null;
 }
 
-/** Resolves a stored theme id (including 'auto') to a concrete theme. */
-export function resolveTheme(id: string | null | undefined, game?: GameThemeSource | null): ThemeDefinition {
-    if (id === AUTO_THEME_ID) return gameTheme(game);
-    return getThemeById(id) ?? defaultTheme();
+/** "Match my game": the active game's theme.css, else the app's own theme. */
+export function gameTheme(game: GameThemeSource | null | undefined): ThemeDefinition {
+    return ownGameTheme(game) ?? defaultTheme();
+}
+
+/** The game themes the picker offers: every installed game config with a theme.css, by name. */
+export function gameThemes(catalog: readonly GameThemeSource[] | null | undefined): { id: string; game: GameThemeSource; theme: ThemeDefinition }[] {
+    return (catalog ?? [])
+        .map((game) => ({ id: gameThemeId(game.key), game, theme: ownGameTheme(game) }))
+        .filter((entry): entry is { id: string; game: GameThemeSource; theme: ThemeDefinition } => entry.theme !== null)
+        .sort((a, b) => a.game.name.localeCompare(b.game.name));
+}
+
+/**
+ * Resolves a stored theme id to a concrete theme. `game` is the active game ('auto'); `catalog`
+ * supplies the other games' theme files ('game:<key>'). A game theme whose config is missing or has
+ * no theme.css falls back to the app's theme.
+ */
+export function resolveTheme(id: string | null | undefined, game?: GameThemeSource | null, catalog?: readonly GameThemeSource[] | null): ThemeDefinition {
+    const normalized = normalizeThemeId(id);
+    if (normalized === AUTO_THEME_ID) return gameTheme(game);
+    const key = GAME_THEME_ID.exec(normalized)?.[1];
+    if (key) {
+        const source = catalog?.find((def) => def.key === key) ?? (game?.key === key ? game : null);
+        return ownGameTheme(source) ?? defaultTheme();
+    }
+    return getThemeById(normalized) ?? defaultTheme();
 }
 
 /** CSS custom properties for a theme, usable as an inline `style` to scope a preview. Cached. */

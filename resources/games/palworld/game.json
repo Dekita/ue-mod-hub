@@ -3,7 +3,6 @@
     "description": "Palworld is a game where you can catch your own party of creatures, have them build and farm at your base, while you explore and enjoy the game world with your friends.",
     "nexusSlug": "palworld",
     "appNexusModId": 2017,
-    "defaultTheme": "pals",
     "variants": {
         "game": {
             "platforms": {

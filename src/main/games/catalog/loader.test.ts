@@ -35,7 +35,7 @@ describe('loadGameCatalog', () => {
         const catalog = load();
         expect(catalog.problems).toEqual([]);
         const foo = game(catalog, 'foo')!;
-        expect(foo).toMatchObject({ key: 'foo', name: 'Foo Game', nexusSlug: 'foogame', description: 'Hi', source: 'builtin', defaultThemeId: null, themeVars: null });
+        expect(foo).toMatchObject({ key: 'foo', name: 'Foo Game', nexusSlug: 'foogame', description: 'Hi', source: 'builtin', themeVars: null });
         expect(foo.variants.game!.platforms.steam).toEqual({ appId: '123', projectRoot: 'Foo', exe: 'Foo' });
         expect(foo.art.card).toMatch(/^app:\/\/game-art\/foo\/card\.webp\?v=\d+$/);
         expect(foo.art.backgrounds.map((u) => u.split('?')[0])).toEqual(['app://game-art/foo/bg1.jpg', 'app://game-art/foo/bg2.webp', 'app://game-art/foo/bg10.png']);
@@ -144,7 +144,7 @@ describe('loadGameCatalog', () => {
         const catalog = load();
         expect(catalog.problems).toEqual([]);
         const foo = game(catalog, 'foo')!;
-        expect(foo).toMatchObject({ name: 'Mine', source: 'user', defaultThemeId: null, themeVars: { '--dek-body-color': '#111111' } });
+        expect(foo).toMatchObject({ name: 'Mine', source: 'user', themeVars: { '--dek-body-color': '#111111' } });
         const files = catalog.files.get('foo')!;
         expect(files.get('card.webp')!.path).toBe(join(builtinRoot, 'foo', 'card.webp'));
         expect(files.get('bg1.webp')!.path).toBe(join(builtinRoot, 'foo', 'bg1.webp'));

@@ -211,9 +211,9 @@ export const gameConfigSchema = z
         appNexusModId: z.number().int().positive().optional().describe("Nexus mod id of UE Mod Hub's own page for this game, if any."),
         defaultTheme: z
             .string()
-            .regex(/^[\w-]{1,40}$/, 'must be a built-in theme id, e.g. "pals"')
+            .max(40)
             .optional()
-            .describe('Built-in theme id that "Match my game" uses when the folder has no theme.css, e.g. "pals".'),
+            .describe("No longer used: a game's colours are the theme.css in its folder. Still accepted so older configs load."),
         art: z
             .strictObject({
                 card: imageFile.nullable().optional().describe('Key art for the game card, e.g. "card.webp". null for none.'),

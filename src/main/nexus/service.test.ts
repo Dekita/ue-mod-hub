@@ -476,7 +476,7 @@ describe('nxm links', () => {
 
     describe('for a mod loader release', () => {
         const loaderGame = (key: string, variants: GameDefinition['variants']): GameDefinition =>
-            ({ key, name: key, nexusSlug: key, variants, description: null, source: 'builtin', art: { card: null, backgrounds: [] }, defaultThemeId: null, themeVars: null }) as GameDefinition;
+            ({ key, name: key, nexusSlug: key, variants, description: null, source: 'builtin', art: { card: null, backgrounds: [] }, themeVars: null }) as GameDefinition;
         const dnaSpec = { kind: 'dna' as const, required: false, sources: [{ type: 'github' as const, repo: 'a/b' }, { type: 'nexus' as const, game: 'site', modId: 42 }], patches: {}, settings: {} };
         const catalog = [
             loaderGame('stellarblade', { game: { platforms: {}, modloaders: [dnaSpec] } }),

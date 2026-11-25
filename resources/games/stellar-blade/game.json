@@ -3,7 +3,6 @@
     "description": "Stellar Blade is a stylish action-adventure game set in a post-apocalyptic sci-fi world, featuring fast-paced combat, cinematic storytelling, and breathtaking visuals.",
     "nexusSlug": "stellarblade",
     "appNexusModId": 206,
-    "defaultTheme": "stellar",
     "variants": {
         "demo": {
             "platforms": {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, deriveTokens, normalizeThemeVars, parseColor } from './derive';
-import { AUTO_THEME_ID, DEFAULT_THEME_ID, backgroundUrl, gameTheme, resolveTheme } from './registry';
+import { AUTO_THEME_ID, DEFAULT_THEME_ID, backgroundUrl, gameTheme, gameThemes, normalizeThemeId, resolveTheme } from './registry';
 import { THEME_TOKENS } from './types';
 
-const game = (over: Partial<Parameters<typeof gameTheme>[0] & object> = {}) => ({ key: 'g', name: 'G', defaultThemeId: null, themeVars: null, ...over });
+const game = (over: Partial<Parameters<typeof gameTheme>[0] & object> = {}) => ({ key: 'g', name: 'G', themeVars: null as Record<string, string> | null, ...over });
 
 describe('parseColor / normalizeThemeVars', () => {
     it('reads the plain colour forms game theme files may use', () => {
@@ -30,25 +30,42 @@ describe('deriveTokens', () => {
     });
 });
 
-describe('"Match my game"', () => {
-    it('uses the game’s own theme file first', () => {
-        const theme = gameTheme(game({ themeVars: { '--dek-body-color': '#120b06', '--dek-modal-body-color': '#1d120a', '--dek-primary-normal': '#7a3d17' }, defaultThemeId: 'pals' }));
+const VARS = { '--dek-body-color': '#120b06', '--dek-modal-body-color': '#1d120a', '--dek-primary-normal': '#7a3d17' };
+
+describe('game themes', () => {
+    it('"Match my game" uses the game’s theme.css, else the app theme', () => {
+        const theme = gameTheme(game({ themeVars: VARS }));
         expect(theme.id).toBe('game:g');
         expect(theme.tokens.body).toBe('#120b06');
         expect(theme.tokens.pri).toBe('#7a3d17');
-    });
-
-    it('falls back to the default theme id, then the app default', () => {
-        expect(gameTheme(game({ defaultThemeId: 'pals' })).id).toBe('pals');
-        expect(gameTheme(game({ defaultThemeId: 'nope' })).id).toBe(DEFAULT_THEME_ID);
+        expect(gameTheme(game()).id).toBe(DEFAULT_THEME_ID);
         expect(gameTheme(game({ themeVars: { '--dek-x': 'url(evil)' } })).id).toBe(DEFAULT_THEME_ID);
         expect(gameTheme(null).id).toBe(DEFAULT_THEME_ID);
     });
 
-    it('resolves stored ids', () => {
-        expect(resolveTheme(AUTO_THEME_ID, game({ defaultThemeId: 'stellar' })).id).toBe('stellar');
-        expect(resolveTheme('ff7').id).toBe('ff7');
-        expect(resolveTheme('missing').id).toBe(DEFAULT_THEME_ID);
+    it('offers one theme per game config that has a theme.css, by name', () => {
+        const catalog = [game({ key: 'zed', name: 'Zed', themeVars: VARS }), game({ key: 'none', name: 'None' }), game({ key: 'alpha', name: 'Alpha', themeVars: VARS })];
+        expect(gameThemes(catalog).map((c) => c.id)).toEqual(['game:alpha', 'game:zed']);
+        expect(gameThemes(undefined)).toEqual([]);
+    });
+
+    it('resolves stored ids against the active game and the catalog', () => {
+        const palworld = game({ key: 'palworld', name: 'Palworld', themeVars: VARS });
+        expect(resolveTheme(AUTO_THEME_ID, palworld).id).toBe('game:palworld');
+        expect(resolveTheme('game:palworld', null, [palworld]).id).toBe('game:palworld');
+        expect(resolveTheme('game:palworld', palworld).id).toBe('game:palworld');
+        expect(resolveTheme('game:gone', null, [palworld]).id).toBe(DEFAULT_THEME_ID);
+        expect(resolveTheme(DEFAULT_THEME_ID, palworld).id).toBe(DEFAULT_THEME_ID);
+    });
+
+    it('maps theme ids from before game themes moved into the game folders', () => {
+        expect(normalizeThemeId('pals')).toBe('game:palworld');
+        expect(normalizeThemeId('stellar')).toBe('game:stellar-blade');
+        expect(normalizeThemeId('4')).toBe('game:orcs-must-die-3');
+        expect(normalizeThemeId('dek-light')).toBe(AUTO_THEME_ID);
+        expect(normalizeThemeId(undefined)).toBe(AUTO_THEME_ID);
+        expect(normalizeThemeId('modhub')).toBe('modhub');
+        expect(resolveTheme('pals', null, [game({ key: 'palworld', name: 'Palworld', themeVars: VARS })]).id).toBe('game:palworld');
     });
 });
 

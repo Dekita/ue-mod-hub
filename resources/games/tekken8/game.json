@@ -2,7 +2,6 @@
     "name": "Tekken 8",
     "description": "Tekken 8 is the latest installment in the popular fighting game series, featuring a diverse cast of characters, stunning visuals, and fast-paced gameplay.",
     "nexusSlug": "tekken8",
-    "defaultTheme": "ikon",
     "variants": {
         "game": {
             "platforms": {

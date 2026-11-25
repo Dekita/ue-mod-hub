@@ -19,11 +19,13 @@ Kit: `@/components/ui`, shell: `@/components/shell`, game helpers: `@/components
 | `name` | mod / server names on cards |
 | `success|warning|danger|info` (+`-ink`, `on-`) | states only. `-ink` is the text colour |
 Older names (`surface-*`, `fg*`, `line*`, `primary*`, `focus`) still resolve; don't use them in new code.
-Themes: `theme/derive.ts` maps a classic `--dek-*` theme onto these (with the text-contrast safety net).
-`scripts/generate-themes.mjs` runs it over `scripts/theme-sources/*.css` (re-run after edits); at runtime it
-turns a game's own theme file (`GameDefinition.themeVars`) into its "Match my game" theme.
-"Match my game" = the game's theme file → its `defaultThemeId` → `modhub`. Apply themes with
-`applyTheme(resolveTheme(id, definition))`: it writes `:root` directly (no React), so pickers feel instant.
+Themes: every game's colours are the `theme.css` in its config folder (`resources/games/<key>/`), in the
+classic `--dek-*` format; `theme/derive.ts` maps them onto these tokens at runtime (with the text-contrast
+safety net). The only built-in theme is the app's own Mod Hub (`scripts/theme-sources/modhub.css` →
+`themes.generated.ts` via `scripts/generate-themes.mjs`). Stored ids: `auto` ("Match my game" = the active
+game's theme.css → Mod Hub), `game:<key>`, `modhub`; ids of the old palettes map to their game (`normalizeThemeId`).
+Apply themes with
+`applyTheme(resolveTheme(id, activeDefinition, catalog))`: it writes `:root` directly (no React), so pickers feel instant.
 
 ## Game art
 Card art and backdrops come only from the catalog (`useGameDefinition(key).art`), never bundled paths.

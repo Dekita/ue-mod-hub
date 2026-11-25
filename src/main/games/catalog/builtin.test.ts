@@ -110,13 +110,15 @@ describe('built-in game configs', () => {
         }
     });
 
-    it('uses only theme ids that exist in the renderer', () => {
-        const ids = rendererThemeIds();
-        expect(ids.size).toBeGreaterThan(10);
+    it('ships a theme.css with usable colours for every game', () => {
         for (const game of catalog) {
-            expect(game.defaultThemeId, game.key).not.toBeNull();
-            expect(ids.has(game.defaultThemeId!), `${game.key}: ${game.defaultThemeId}`).toBe(true);
+            expect(existsSync(join(BUILTIN_GAMES_DIR, game.key, 'theme.css')), game.key).toBe(true);
+            expect(Object.keys(game.themeVars ?? {}).length, game.key).toBeGreaterThan(10);
         }
+    });
+
+    it('leaves only the app theme built into the renderer', () => {
+        expect([...rendererThemeIds()]).toEqual(['modhub']);
     });
 
     it('ships no stray files in the game folders', () => {

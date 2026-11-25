@@ -1,6 +1,6 @@
 /**
- * Generates src/renderer/src/theme/themes.generated.ts from the original theme files in
- * src/renderer/scripts/theme-sources/*.css.
+ * Generates src/renderer/src/theme/themes.generated.ts from src/renderer/scripts/theme-sources/*.css
+ * (today only modhub.css, the app's own theme; game themes are the theme.css in each game folder).
  *
  * The mapping (legacy colour → token, derived tokens and the text-contrast safety net) lives in
  * src/renderer/src/theme/derive.ts, which the app also uses at runtime for games that ship their
@@ -18,50 +18,14 @@ const repo = resolve(here, '../../..');
 const sourceDir = join(repo, 'src/renderer/scripts/theme-sources');
 const outFile = join(repo, 'src/renderer/src/theme/themes.generated.ts');
 
-/** Display names and gallery grouping. `featured` = was in the legacy picker. */
+/**
+ * Display names. Only the app's own theme is built in: every game's colours live in its config
+ * folder (resources/games/<key>/theme.css) and are derived at runtime with the same derive.ts.
+ */
 const META = {
     modhub: { name: 'Mod Hub', featured: true },
-    ff7: { name: 'Midgar', featured: true },
-    mako: { name: 'Mako', featured: true },
-    pals: { name: 'Pal Island', featured: true },
-    ikon: { name: 'Ikon', featured: true },
-    khakii: { name: 'Khaki', featured: true },
-    hogleg: { name: 'Hogsmeade', featured: true },
-    stellar: { name: 'Stellar', featured: true },
-    delta: { name: 'Snake Eater', featured: true },
-    1: { name: 'Lavender', featured: true },
-    2: { name: 'Parchment', featured: true },
-    3: { name: 'Slate Sage', featured: true },
-    4: { name: 'Ember', featured: true },
-    5: { name: 'Graphite', featured: true },
-    6: { name: 'Neon Orchid', featured: true },
-    7: { name: 'Ultraviolet', featured: true },
-    8: { name: 'Copper', featured: true },
-    9: { name: 'Deep Forest', featured: true },
-    vivid1: { name: 'Vivid Night', featured: false },
-    vivid2: { name: 'Vivid Dusk', featured: false },
-    'dek-dark': { name: 'Dekita Dark', featured: false },
-    'dek-light': { name: 'Dekita Light', featured: false },
-    steg1: { name: 'Steel Violet', featured: false },
-    'burnt-orange': { name: 'Burnt Orange', featured: false },
-    nature1: { name: 'Nature I', featured: false },
-    nature2: { name: 'Nature II', featured: false },
-    nature3: { name: 'Nature III', featured: false },
-    nature4: { name: 'Nature IV', featured: false },
-    purple1: { name: 'Purple Haze', featured: false },
-    purple2: { name: 'Amethyst', featured: false },
-    dark: { name: 'Amber Dark', featured: false },
-    dark2: { name: 'Honey Dark', featured: false },
-    metroid1: { name: 'Metroid I', featured: false },
-    metroid2: { name: 'Metroid II', featured: false },
 };
-// Explicit order (numeric object keys would otherwise sort first).
-const ORDER = [
-    'modhub', 'ff7', 'mako', 'pals', 'ikon', 'khakii', 'hogleg', 'stellar', 'delta',
-    '1', '2', '3', '4', '5', '6', '7', '8', '9',
-    'vivid1', 'vivid2', 'dek-dark', 'dek-light', 'steg1', 'burnt-orange',
-    'nature1', 'nature2', 'nature3', 'nature4', 'purple1', 'purple2', 'dark', 'dark2', 'metroid1', 'metroid2',
-];
+const ORDER = ['modhub'];
 
 const report = { nudges: [], replaced: [] };
 
