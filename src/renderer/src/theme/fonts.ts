@@ -1,9 +1,10 @@
 /**
  * Applies the font settings (settings.appearance.textFont / headingFont / textSize) by writing CSS
  * variables on :root, like themes: no React, so picking a font is instant. styles.css consumes
- * --font-text (everything) and --font-heading (brand moments: .umh-brand) and --root-size.
+ * --font-text (everything), --font-heading (brand moments: .umh-brand), --root-size and the
+ * --fw-* weight scale (lighter for the Lexend family).
  */
-import { DEFAULT_HEADING_FONT, DEFAULT_TEXT_FONT, TEXT_SIZES, TEXT_SIZE_PX, fontStack, isFontChoice } from '@shared/fonts';
+import { DEFAULT_HEADING_FONT, DEFAULT_TEXT_FONT, TEXT_SIZES, TEXT_SIZE_PX, fontStack, fontWeights, isFontChoice } from '@shared/fonts';
 import type { TextSize } from '@shared/fonts';
 
 export interface FontSettings {
@@ -25,6 +26,10 @@ export function applyFonts(fonts: FontSettings): void {
     root.style.setProperty('--font-text', fontStack(fonts.textFont, 'text'));
     root.style.setProperty('--font-heading', fontStack(fonts.headingFont, 'heading'));
     root.style.setProperty('--root-size', `${TEXT_SIZE_PX[fonts.textSize] ?? TEXT_SIZE_PX.md}px`);
+    const weights = fontWeights(fonts.textFont);
+    root.style.setProperty('--fw-bold', String(weights.bold));
+    root.style.setProperty('--fw-extrabold', String(weights.extrabold));
+    root.style.setProperty('--fw-black', String(weights.black));
     applied = key;
     try {
         localStorage.setItem(LAST_FONTS_KEY, JSON.stringify(fonts));

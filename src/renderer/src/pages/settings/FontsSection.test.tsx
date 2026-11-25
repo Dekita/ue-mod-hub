@@ -27,11 +27,12 @@ describe('FontPicker', () => {
     it('shows each available font in its own font, and hides missing ones', () => {
         const { container } = render(<FontPicker role="text" value="lexend" sample="Launch Stellar Blade — With Installed Mods!" onPick={vi.fn()} />);
         const labels = tiles(container).map((b) => b.querySelector('span')?.textContent);
-        expect(labels).toEqual(['Lexend', 'System default', 'Verdana', 'Custom…']);
+        expect(labels).toEqual(['Lexend', 'Source Sans 3', 'Lexend Deca', 'Atkinson Hyperlegible', 'Nunito', 'System default', 'Verdana', 'Custom…']);
         expect(tile(container, 'Verdana')!.querySelector('span')!.style.fontFamily).toContain('Verdana');
         expect(tile(container, 'Verdana')!.textContent).toContain('Launch Stellar Blade — With Installed Mods!');
         expect(tile(container, 'Lexend')!.getAttribute('aria-checked')).toBe('true');
         expect(tile(container, 'Verdana')!.getAttribute('aria-checked')).toBe('false');
+        expect(tile(container, 'Nunito')!.textContent).toContain('Comes with');
     });
 
     it('offers "Same as text font" and Lexend Zetta for headings only', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { settingsPatchSchema } from './contract';
-import { customFontChoice, fontStack, isFontChoice, isValidCustomFontName, normalizeCustomFontName, parseFontChoice } from './fonts';
+import { FONT_WEIGHTS, customFontChoice, fontStack, fontWeights, isFontChoice, isValidCustomFontName, normalizeCustomFontName, parseFontChoice } from './fonts';
 
 describe('custom font names', () => {
     it('accepts plain family names', () => {
@@ -55,6 +55,8 @@ describe('fontStack', () => {
         expect(fontStack('georgia', 'text')).toBe("'Georgia', 'Lexend', serif, 'Segoe UI', system-ui, sans-serif");
         expect(fontStack('custom:Comic Neue', 'text')).toBe("'Comic Neue', 'Lexend', 'Segoe UI', system-ui, sans-serif");
         expect(fontStack('system', 'text')).toBe("system-ui, 'Segoe UI', 'Lexend', sans-serif");
+        expect(fontStack('atkinson-hyperlegible', 'text')).toBe("'Atkinson Hyperlegible Next', 'Lexend', 'Segoe UI', system-ui, sans-serif");
+        expect(fontStack('source-sans-3', 'heading')).toBe("'Source Sans 3', 'Lexend Zetta', 'Lexend', 'Segoe UI', system-ui, sans-serif");
     });
 
     it('falls back to Lexend Zetta for headings, or follows the text font', () => {
@@ -66,6 +68,16 @@ describe('fontStack', () => {
     it('uses the default for invalid values', () => {
         expect(fontStack("custom:x'; } * { color: red", 'text')).toBe(fontStack('lexend', 'text'));
         expect(fontStack(undefined, 'heading')).toBe(fontStack('lexend-zetta', 'heading'));
+    });
+});
+
+describe('fontWeights', () => {
+    it('keeps the lighter scale for the Lexend family only', () => {
+        expect(fontWeights('lexend')).toEqual(FONT_WEIGHTS.heavy);
+        expect(fontWeights('lexend-deca')).toEqual(FONT_WEIGHTS.heavy);
+        expect(fontWeights('nunito')).toEqual(FONT_WEIGHTS.normal);
+        expect(fontWeights('custom:Comic Neue')).toEqual(FONT_WEIGHTS.normal);
+        expect(fontWeights('nonsense')).toEqual(FONT_WEIGHTS.heavy);
     });
 });
 

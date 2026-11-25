@@ -42,8 +42,13 @@ name (Play) stay Lexend 800.
 
 **Fonts are a setting** (Settings → Look & Feel → Fonts; `shared/fonts.ts`, `theme/fonts.ts`). Never name a
 font family in a component: use `font-sans` (= `--font-text`, everything) or `umh-brand` (= `--font-heading`).
-- Text font: Lexend (default), System default, the common families found on the PC (Segoe UI, Arial, Verdana,
-  Tahoma, Trebuchet MS, Georgia, Consolas; missing ones are hidden), or a custom installed family.
+- Text font: Lexend (default); bundled Source Sans 3 (the original app's font), Lexend Deca, Atkinson Hyperlegible
+  and Nunito (`public/fonts/<id>`, Fontsource builds of Google Fonts, OFL, latin + latin-ext, 400–900); System
+  default; the common families found on the PC (Segoe UI, Arial, Verdana, Tahoma, Trebuchet MS, Georgia,
+  Consolas; missing ones are hidden); or a custom installed family. A new bundled font = its woff2 files +
+  `@font-face` rules in styles.css + a `FONT_PRESETS` entry with `bundled: true`.
+- Weights follow the text font: the Lexend family keeps the lighter scale (bold 600, extrabold 700, black 800),
+  every other font gets 700 / 800 / 900 (`--fw-*`; kit CSS uses `var(--fw-extrabold)` etc., never a raw 700/800).
 - Heading font: Lexend Zetta (default), "Same as text font", Lexend, the same list, or custom. Lexend Zetta is
   headings-only (it ships one 800 weight).
 - **Decision: the heading font is for the brand moments only.** Page, panel, dialog and card headings follow

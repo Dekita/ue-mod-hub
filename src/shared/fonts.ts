@@ -39,11 +39,18 @@ export interface FontPreset {
     generic?: string;
     /** Only offered for this role (Lexend Zetta ships one 800 weight: headings only). */
     only?: FontRole;
+    /** The Lexend family runs heavy: its weight names are one step lighter (see FONT_WEIGHTS). */
+    heavy?: boolean;
 }
 
 export const FONT_PRESETS: readonly FontPreset[] = [
-    { id: 'lexend', label: 'Lexend', families: ['Lexend'], bundled: true },
+    { id: 'lexend', label: 'Lexend', families: ['Lexend'], bundled: true, heavy: true },
     { id: 'lexend-zetta', label: 'Lexend Zetta', families: ['Lexend Zetta'], bundled: true, only: 'heading' },
+    // Also bundled (public/fonts/<id>, Fontsource builds of Google Fonts, SIL OFL), so every PC has them.
+    { id: 'source-sans-3', label: 'Source Sans 3', families: ['Source Sans 3'], bundled: true },
+    { id: 'lexend-deca', label: 'Lexend Deca', families: ['Lexend Deca'], bundled: true, heavy: true },
+    { id: 'atkinson-hyperlegible', label: 'Atkinson Hyperlegible', families: ['Atkinson Hyperlegible Next'], bundled: true },
+    { id: 'nunito', label: 'Nunito', families: ['Nunito'], bundled: true },
     { id: 'system', label: '', families: [] },
     { id: 'segoe-ui', label: 'Segoe UI', families: ['Segoe UI'] },
     { id: 'arial', label: 'Arial', families: ['Arial'] },
@@ -94,6 +101,21 @@ export function parseFontChoice(value: unknown, role: FontRole): ParsedFont | nu
 }
 
 export const isFontChoice = (value: unknown, role: FontRole): value is string => parseFontChoice(value, role) !== null;
+
+export interface FontWeights {
+    bold: number;
+    extrabold: number;
+    black: number;
+}
+
+/** Lexend-family text fonts use a lighter scale; everything else the usual one. */
+export const FONT_WEIGHTS = { heavy: { bold: 600, extrabold: 700, black: 800 }, normal: { bold: 700, extrabold: 800, black: 900 } } as const satisfies Record<string, FontWeights>;
+
+/** The weight scale for a text font choice (the default for invalid values). */
+export function fontWeights(value: unknown): FontWeights {
+    const parsed = parseFontChoice(value, 'text') ?? parseFontChoice(DEFAULT_TEXT_FONT, 'text');
+    return parsed?.kind === 'preset' && parsed.preset.heavy ? FONT_WEIGHTS.heavy : FONT_WEIGHTS.normal;
+}
 
 /** Quotes a validated family name for CSS. */
 const quote = (family: string) => `'${family}'`;

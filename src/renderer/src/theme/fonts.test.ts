@@ -11,6 +11,8 @@ describe('applyFonts', () => {
         expect(style.getPropertyValue('--font-text')).toBe("'Verdana', 'Lexend', 'Segoe UI', system-ui, sans-serif");
         expect(style.getPropertyValue('--font-heading')).toBe('var(--font-text)');
         expect(style.getPropertyValue('--root-size')).toBe('17px');
+        expect(style.getPropertyValue('--fw-bold')).toBe('700');
+        expect(style.getPropertyValue('--fw-black')).toBe('900');
         expect(lastAppliedFonts()).toEqual({ textFont: 'verdana', headingFont: 'same', textSize: 'lg' });
     });
 });
