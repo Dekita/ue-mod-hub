@@ -118,7 +118,7 @@ function AboutTab() {
             <div className="flex items-start gap-5">
                 <img src="logo.webp" alt="" className="hidden size-[84px] shrink-0 sm:block" draggable={false} />
                 <div className="min-w-0 flex-1">
-                    <Heading className="umh-brand text-[clamp(1.375rem,3.2vw,2.125rem)] tracking-[-0.02em] uppercase">{t('app.name')}</Heading>
+                    <Heading className="umh-brand">{t('app.name')}</Heading>
                     <Facts
                         className="mt-1.5"
                         parts={[

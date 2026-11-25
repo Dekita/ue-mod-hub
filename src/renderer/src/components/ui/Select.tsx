@@ -25,6 +25,8 @@ export interface SelectProps<V extends string = string> {
     className?: string;
 }
 
+const TRIGGER_FIELD_CLASSES = fieldClasses.replace(/(^|\s)w-full(?=\s)/, ' ');
+
 /** Inset field with the chunky caret; opens the chunky menu. */
 export function Select<V extends string = string>({ value, onValueChange, options, placeholder, disabled, size = 'md', id, className, ...aria }: SelectProps<V>) {
     return (
@@ -33,11 +35,12 @@ export function Select<V extends string = string>({ value, onValueChange, option
                 id={id}
                 aria-label={aria['aria-label']}
                 className={cn(
-                    fieldClasses,
+                    // fieldClasses minus its w-full: cn doesn't merge conflicting utilities, so a caller's w-* must not compete with it.
+                    TRIGGER_FIELD_CLASSES,
                     'inline-flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-muted data-[state=open]:border-acc-text',
                     FIELD_SIZES[size],
                     // Full width unless the caller sets a width.
-                    /(^|\s)(w-|min-w-|max-w-|flex-1)/.test(className ?? '') ? null : 'w-full',
+                    /(^|\s)(w-|max-w-|flex-1)/.test(className ?? '') ? null : 'w-full',
                     className,
                 )}
             >

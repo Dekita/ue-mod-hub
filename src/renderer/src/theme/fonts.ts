@@ -52,23 +52,3 @@ export function lastAppliedFonts(): FontSettings {
         return DEFAULT_FONTS;
     }
 }
-
-let canvas: CanvasRenderingContext2D | null | undefined;
-const PROBE = 'mmmmmmmmmmlli1WQ@#';
-
-/**
- * Whether an installed font family resolves on this PC. `document.fonts.check()` answers true for
- * any family it has no @font-face for, so this measures instead: a family that changes the width
- * of a probe string against two different generic fallbacks is really there.
- * `family` must already be a valid family name (see isValidCustomFontName).
- */
-export function isFontInstalled(family: string): boolean {
-    if (canvas === undefined) canvas = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-    if (!canvas) return false;
-    const ctx = canvas;
-    const width = (font: string) => {
-        ctx.font = `72px ${font}`;
-        return ctx.measureText(PROBE).width;
-    };
-    return ['monospace', 'serif'].some((generic) => width(`'${family}', ${generic}`) !== width(generic));
-}

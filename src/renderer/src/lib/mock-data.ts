@@ -263,7 +263,7 @@ export function detectedGames(managed: ManagedGame[]): DetectedGame[] {
 
 export const DEFAULT_SETTINGS: Settings = {
     locale: 'en',
-    appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'lexend-zetta', textSize: 'md' },
+    appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'same', textSize: 'md' },
     startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: true },
     integrations: { nxmLinks: true, discordRpc: true },
     updates: { auto: true },

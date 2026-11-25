@@ -9,8 +9,8 @@
  */
 
 /*
- * Dekita brand type (public/fonts/lexend, SIL OFL): Lexend for everything, Lexend Zetta 800 for
- * brand moments only (.umh-brand). Both are the defaults of the font settings (--font-text, --font-heading). Split latin / latin-ext like Fontsource so only what a string
+ * Dekita brand type (public/fonts/lexend, SIL OFL): Lexend for everything, the default of the
+ * text font setting (--font-text). Split latin / latin-ext like Fontsource so only what a string
  * needs is loaded. The CSP only allows local fonts.
  */
 @font-face {
@@ -112,16 +112,6 @@
     unicode-range:
         U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
         U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Zetta';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-zetta-latin-800-normal.woff') format('woff');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 /* Optional text fonts (Settings → Look & Feel → Fonts). Fontsource builds of Google Fonts, SIL OFL (OFL.txt beside each). */
@@ -652,10 +642,11 @@
 
     /*
      * Fonts (Settings → Look & Feel → Fonts): theme/fonts.ts rewrites these from settings.
-     * --font-text is everything; --font-heading only the brand moments (.umh-brand).
+     * --font-text is everything; --font-heading only the brand moments (.umh-brand), and follows
+     * the text font unless the user picks another.
      */
     --font-text: 'Lexend', 'Segoe UI', system-ui, sans-serif;
-    --font-heading: 'Lexend Zetta', 'Lexend', 'Segoe UI', system-ui, sans-serif;
+    --font-heading: var(--font-text);
     --root-size: 16px;
     /*
      * Weight scale. Lexend gets heavy fast, so for the Lexend family the names are one step lighter
@@ -1062,11 +1053,12 @@
         letter-spacing: -0.2px;
         color: var(--c-heading);
     }
-    /* Brand moments only (app name, the Play heading): Lexend Zetta is very wide, keep it short. */
+    /* Brand moments only (the app name in the title bar and on About): heading font, uppercase. */
     .umh-brand {
         font-family: var(--font-brand);
-        font-weight: 800;
-        letter-spacing: -0.04em;
+        font-weight: var(--fw-black);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
     }
     .umh-facts {
         color: var(--c-muted);

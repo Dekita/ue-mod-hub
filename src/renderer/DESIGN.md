@@ -33,31 +33,24 @@ are `active:<n>` / `<gameKey>:<n>` → `art.backgrounds[n-1]`. Small previews of
 
 ## Type
 Dekita brand kit (self-hosted, OFL): **Lexend** for everything, 15px body (`text-base`), `text-sm` 13,
-`text-xs` 12. Lexend gets heavy fast, so weights are remapped one step lighter: `font-medium` 500 (labels),
+`text-xs` 12. Lexend gets heavy fast, so with Lexend weights are remapped one step lighter: `font-medium` 500 (labels),
 `font-semibold`/`font-bold` 600, `font-extrabold` 700 (titles, block titles), `font-black` 800 (display).
 Heading levels and sizes are in **Sizes** below.
-**Lexend Zetta 800** (`umh-brand`) only for brand moments: the app name in the title bar and on About.
-It is very wide: keep it to short uppercase words and tune size per place; headings that hold a game
-name (Play) stay Lexend 800.
+`umh-brand` (the app name in the title bar and on About): heading font, uppercase, black weight, 0.02em tracking.
 
-**Fonts are a setting** (Settings → Look & Feel → Fonts; `shared/fonts.ts`, `theme/fonts.ts`). Never name a
-font family in a component: use `font-sans` (= `--font-text`, everything) or `umh-brand` (= `--font-heading`).
-- Text font: Lexend (default); bundled Source Sans 3 (the original app's font), Lexend Deca, Atkinson Hyperlegible
-  and Nunito (`public/fonts/<id>`, Fontsource builds of Google Fonts, OFL, latin + latin-ext, 400–900); System
-  default; the common families found on the PC (Segoe UI, Arial, Verdana, Tahoma, Trebuchet MS, Georgia,
-  Consolas; missing ones are hidden); or a custom installed family. A new bundled font = its woff2 files +
-  `@font-face` rules in styles.css + a `FONT_PRESETS` entry with `bundled: true`.
+**Fonts are a setting** (Settings → Look & Feel → Fonts; `shared/fonts.ts`, `theme/fonts.ts`): two dropdowns
+and a size strip. Never name a font family in a component: use `font-sans` (= `--font-text`, everything) or
+`umh-brand` (= `--font-heading`).
+- Only fonts that ship with the app (`public/fonts/<id>`, Fontsource builds of Google Fonts, OFL, latin + latin-ext,
+  400–900): Lexend (default), Source Sans 3 (the original app's font), Lexend Deca, Atkinson Hyperlegible, Nunito.
+  No installed/system or typed-in fonts, so every PC looks the same. A new font = its woff2 files + `@font-face`
+  rules in styles.css + a `FONT_PRESETS` entry. Old values (Lexend Zetta, installed or custom fonts) load as the default.
+- Heading font: "Same as text font" (default) or one of the same fonts. **It is for the brand moments only**;
+  page, panel, dialog and card headings follow the text font (they hold game and mod names).
 - Weights follow the text font: the Lexend family keeps the lighter scale (bold 600, extrabold 700, black 800),
-  every other font gets 700 / 800 / 900 (`--fw-*`; kit CSS uses `var(--fw-extrabold)` etc., never a raw 700/800).
-- Heading font: Lexend Zetta (default), "Same as text font", Lexend, the same list, or custom. Lexend Zetta is
-  headings-only (it ships one 800 weight).
-- **Decision: the heading font is for the brand moments only.** Page, panel, dialog and card headings follow
-  the *text* font: they hold game and mod names, so a display face there would be unreadable or overflow
-  (Zetta is ~1.6× wider), and the defaults must keep today's look.
-- Every stack ends with the bundled font, so a missing family falls back to Lexend (Lexend Zetta for headings).
-  Custom names are validated (letters, digits, spaces, `-`, `_`, ≤60) and emitted quoted; the CSP stays `font-src 'self'`.
+  the others get 700 / 800 / 900 (`--fw-*`; kit CSS uses `var(--fw-extrabold)` etc., never a raw 700/800).
 - Text size Small / Normal / Large sets the root size to 15 / 16 / 17px: type and spacing are rem, control
-  heights stay px (Sizes). Layouts must survive Verdana + Large at 960×600: no fixed widths on things with
+  heights stay px (Sizes). Layouts must survive the widest bundled font (Atkinson) + Large at 960×600: no fixed widths on things with
   text, strip cells never shrink below their label, rows of four blocks drop to 2×2 (`@container`, rem breakpoint).
 - Applied like themes: CSS variables on `:root` at once, saved after the paint, cached in localStorage so the
   first paint already uses them.
@@ -96,7 +89,7 @@ Add Mod From Zip, Preview), `default` = everything else (Cancel and Close includ
 | Sub-section, card title | `umh-h3` (+ `text-name` on mod/server cards) | 16/700 |
 | Group label ("Game themes") | `umh-label` | 13/600 muted |
 | Facts line | `Facts` (`size="sm"` on cards) | 14 (13 on cards), parts joined by "  ·  " |
-| Brand (title bar, About) | `umh-brand` | Lexend Zetta 800, sized per place |
+| Brand (title bar, About) | `umh-brand` | heading font, uppercase, black weight |
 
 | surface | size |
 |---|---|

@@ -45,7 +45,7 @@ export function createFakeCore(base: string): FakeCore {
     };
     const settings: Settings = {
         locale: 'en',
-        appearance: { theme: 'default', background: null, backgroundOpacity: 0.5, textFont: 'lexend', headingFont: 'lexend-zetta', textSize: 'md' },
+        appearance: { theme: 'default', background: null, backgroundOpacity: 0.5, textFont: 'lexend', headingFont: 'same', textSize: 'md' },
         startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
         integrations: { nxmLinks: false, discordRpc: false },
         updates: { auto: false },

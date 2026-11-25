@@ -40,9 +40,9 @@ export interface Settings {
         background: string | null;
         /** 0..1 */
         backgroundOpacity: number;
-        /** Font for all text: a font choice (shared/fonts.ts), default 'lexend'. */
+        /** Font for all text: a bundled font id (shared/fonts.ts), default 'lexend'. */
         textFont: string;
-        /** Font for brand moments (app name in the title bar and on About), or 'same'. Default 'lexend-zetta'. */
+        /** Font for brand moments (app name in the title bar and on About): a bundled font id or 'same' (the default). */
         headingFont: string;
         /** Root text size. */
         textSize: TextSize;

@@ -25,7 +25,7 @@ export function TitleBar() {
             }}
         >
             <div className="pointer-events-none flex min-w-0 items-baseline gap-2 truncate">
-                <b className="umh-brand text-[0.6875rem] tracking-[0.02em] uppercase">{t('app.name')}</b>
+                <b className="umh-brand text-[0.6875rem]">{t('app.name')}</b>
                 {info ? <span className="text-xs opacity-70 tabular">{t('app.version', { version: info.version })}</span> : null}
             </div>
             <div className="flex h-full items-stretch">
