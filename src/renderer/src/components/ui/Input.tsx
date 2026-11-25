@@ -7,7 +7,7 @@ import { CrossIcon } from './Icons';
 
 /** The dark inset well every text control shares. */
 export const fieldClasses =
-    'w-full min-w-0 rounded-lg border-3 border-edge bg-inset text-text placeholder:text-muted transition-colors duration-150 ' +
+    'w-full min-w-0 rounded-lg border-3 border-edge bg-[color-mix(in_oklab,var(--c-inset)_var(--well-alpha),transparent)] text-text placeholder:text-muted transition-colors duration-150 ' +
     'hover:border-[color-mix(in_oklab,var(--c-edge),var(--c-muted)_22%)] focus-visible:border-acc-text focus-visible:outline-none ' +
     'disabled:cursor-not-allowed disabled:opacity-55 aria-invalid:border-danger-ink';
 

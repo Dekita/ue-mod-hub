@@ -61,7 +61,7 @@ export function Dialog({
                     <DialogPrimitive.Content
                         onEscapeKeyDown={(e) => (dismissible ? undefined : e.preventDefault())}
                         onPointerDownOutside={(e) => (dismissible ? undefined : e.preventDefault())}
-                        className={cn('umh-panel pointer-events-auto relative flex max-h-full w-full animate-rise-in flex-col overflow-hidden', SIZES[size], className)}
+                        className={cn('umh-panel bg-panel pointer-events-auto relative flex max-h-full w-full animate-rise-in flex-col overflow-hidden', SIZES[size], className)}
                     >
                         <div className="flex shrink-0 items-start gap-4 border-b-3 border-edge px-[22px] py-[18px]">
                             <div className="min-w-0 flex-1">

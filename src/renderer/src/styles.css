@@ -657,6 +657,14 @@
     --fw-extrabold: 700;
     --fw-black: 800;
 
+    /*
+     * Surfaces (DESIGN.md › Sizes): the edge width of panels, cards, blocks, fields and rules, and how
+     * opaque panels/cards/bars/wells are, so the game art shows through a little. Focus rings stay 3px.
+     */
+    --bw: 2px;
+    --surface-alpha: 82%;
+    --well-alpha: 78%;
+
     --titlebar-h: 34px;
     --nav-h: 68px;
     --footer-h: 62px;
@@ -898,7 +906,7 @@
     }
     ::-webkit-scrollbar-thumb {
         background-color: var(--c-panel);
-        border: 3px solid var(--c-edge);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 6px;
         min-height: 40px;
     }
@@ -941,8 +949,8 @@
 /* ──────────────────────────── kit surfaces ──────────────────────────── */
 @layer components {
     .umh-panel {
-        background: var(--c-panel);
-        border: 3px solid var(--c-edge);
+        background: color-mix(in oklab, var(--c-panel) var(--surface-alpha), transparent);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 10px;
         box-shadow:
             0 0 0 1px var(--c-edge2),
@@ -950,17 +958,17 @@
             0 14px 28px rgb(var(--shade) / var(--shade-a));
     }
     .umh-card {
-        background: var(--c-card);
-        border: 3px solid var(--c-edge);
+        background: color-mix(in oklab, var(--c-card) var(--surface-alpha), transparent);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 10px;
         box-shadow:
             0 0 0 1px var(--c-edge2),
             0 10px 20px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
     }
     .umh-bar {
-        background: var(--c-bar);
+        background: color-mix(in oklab, var(--c-bar) var(--surface-alpha), transparent);
         color: var(--c-on-bar);
-        border: 3px solid var(--c-edge);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 10px;
         box-shadow:
             0 0 0 1px var(--c-edge2),
@@ -974,7 +982,7 @@
         flex-shrink: 0;
         margin: 6px 6px 0;
         overflow: hidden;
-        border: 3px solid var(--c-edge2);
+        border: var(--bw) solid var(--c-edge2);
         border-radius: 6px;
     }
     .umh-card-body {
@@ -993,20 +1001,20 @@
     }
     /* Dark inset well: inputs, the game select field, read-only values. */
     .umh-inset {
-        background: var(--c-inset);
-        border: 3px solid var(--c-edge);
+        background: color-mix(in oklab, var(--c-inset) var(--well-alpha), transparent);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 8px;
         color: var(--c-text);
     }
     .umh-frame {
         display: block;
         overflow: hidden;
-        border: 3px solid var(--c-edge2);
+        border: var(--bw) solid var(--c-edge2);
         border-radius: 8px;
-        box-shadow: 0 0 0 3px var(--c-edge);
+        box-shadow: 0 0 0 var(--bw) var(--c-edge);
     }
     .umh-rule {
-        border-top: 3px solid var(--c-edge);
+        border-top: var(--bw) solid var(--c-edge);
     }
     .umh-h1 {
         margin: 0;
@@ -1089,9 +1097,9 @@
         --blk-h: 64px;
         height: var(--blk-h);
         padding: 0 16px;
-        border: 3px solid var(--c-edge);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 8px;
-        background: var(--c-card);
+        background: color-mix(in oklab, var(--c-card) var(--surface-alpha), transparent);
         color: var(--c-text);
         text-align: center;
         line-height: 1.25;
@@ -1256,9 +1264,9 @@
         overflow: hidden;
         overflow-x: auto;
         scrollbar-width: none;
-        border: 3px solid var(--c-edge);
+        border: var(--bw) solid var(--c-edge);
         border-radius: 8px;
-        background: var(--c-inset);
+        background: color-mix(in oklab, var(--c-inset) var(--well-alpha), transparent);
     }
     .umh-seg-cell {
         /* Equal cells, but never narrower than the label: a wide font or large text takes width
@@ -1266,11 +1274,11 @@
         flex: 1 1 0;
         min-width: max-content;
         padding: 0 10px;
-        line-height: calc(var(--seg-h) - 6px);
+        line-height: calc(var(--seg-h) - 2 * var(--bw));
         text-align: center;
         font-size: 0.9375rem;
         color: var(--c-muted);
-        border-right: 3px solid var(--c-edge);
+        border-right: var(--bw) solid var(--c-edge);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1374,7 +1382,7 @@
 .prose-umh blockquote {
     margin: 0.8em 0;
     padding: 0.5em 1em;
-    border-left: 3px solid var(--c-edge);
+    border-left: var(--bw) solid var(--c-edge);
     background: var(--c-inset);
     border-radius: 0 6px 6px 0;
     color: var(--c-muted);
@@ -1391,7 +1399,7 @@
     padding: 0.75em 1em;
     overflow-x: auto;
     background: var(--c-inset);
-    border: 3px solid var(--c-edge);
+    border: var(--bw) solid var(--c-edge);
     border-radius: 8px;
 }
 .prose-umh pre code {
@@ -1400,7 +1408,7 @@
 }
 .prose-umh hr {
     border: 0;
-    border-top: 3px solid var(--c-edge);
+    border-top: var(--bw) solid var(--c-edge);
     margin: 1.2em 0;
 }
 .prose-umh table {
@@ -1435,4 +1443,21 @@
        scrolling page and a short one, or when a dialog locks scrolling. */
     overflow-y: scroll;
     scrollbar-gutter: stable;
+}
+
+/* The kit's "3" border utilities are the surface edge width (--bw), so one variable sets every edge. */
+@utility border-3 {
+    border-width: var(--bw);
+}
+@utility border-t-3 {
+    border-top-width: var(--bw);
+}
+@utility border-b-3 {
+    border-bottom-width: var(--bw);
+}
+@utility border-l-3 {
+    border-left-width: var(--bw);
+}
+@utility border-r-3 {
+    border-right-width: var(--bw);
 }

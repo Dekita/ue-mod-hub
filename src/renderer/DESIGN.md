@@ -9,7 +9,7 @@ Kit: `@/components/ui`, shell: `@/components/shell`, game helpers: `@/components
 | `body` | window background behind the art |
 | `text` / `heading` / `muted` | body copy (≥7:1) / titles, block labels (white on dark themes) / secondary copy |
 | `panel` / `card` | big panels and dialogs / cards in grids, default blocks |
-| `edge` / `edge2` | the 3px borders / dark outer line and block ledges |
+| `edge` / `edge2` | the edges (`--bw`, 2px) / dark outer line and block ledges |
 | `inset` | fields, segmented strips, read-only wells |
 | `nav` | nav/footer strip (used translucent) |
 | `bar` + `on-bar` | title bar, "Select Active Game" bar, update strip |
@@ -96,9 +96,10 @@ Add Mod From Zip, Preview), `default` = everything else (Cancel and Close includ
 | surface | size |
 |---|---|
 | Panel padding | `Panel padding=`: `md` 20 (text, settings, forms) · `frame` 10 (framed art, the log well) · `row` 12/12/12/20 (one-line notice + block) · `none` (EmptyState, lists) |
-| Panel / card / bar radius | 10, 3px border; blocks, fields, strips 8 (xs blocks 7); frames 8 |
+| Panel / card / bar radius | 10, `--bw` (2px) edge; blocks, fields, strips 8 (xs blocks 7); frames 8 |
+| Translucency | panels, cards, bars and default blocks at `--surface-alpha` (82%), wells, fields and strips at `--well-alpha` (78%), so the art shows through a little; dialogs and menus stay opaque. No `backdrop-filter`. |
 | Card | 6px art inset, 12px text padding, `umh-h3` title, `Facts size="sm"`, flag strip 13/700 |
-| Dialog | `size`: `sm` 460 · `md` 580 · `lg` 800. Header 18/22 padding with `umh-h-dialog` + facts line, body 16/22, footer 12/10 above a 3px rule |
+| Dialog | `size`: `sm` 460 · `md` 580 · `lg` 800. Header 18/22 padding with `umh-h-dialog` + facts line, body 16/22, footer 12/10 above a rule |
 | Empty / error state | `EmptyState` / `ErrorState`: `xl` title, muted line, block button(s); `size="sm"` inside cards and dialogs |
 | Page | `Page`: 28 top, 80 sides (32 under 1200px), 20 between stacked blocks, max 1280 |
 | Gaps | 22 between cards and between page-level block rows · 12 inside toolbars, dialog footers and panel button rows · 20 between panel sections |
@@ -112,7 +113,7 @@ toasts and body copy in sentence case. Quoted Nexus UI keeps its own casing: “
 - `Button` / `IconButton` — older API, same block look (Button drops `icon` when it has a label; `variant="link"` is the text link). `CloseButton` = modal ✕, `CrossIcon` the one ✕ glyph.
 - `Panel padding`, `Card` (variant default=panel, raised=card, inset), `CardHeader/Body/Footer` — chunky surfaces.
 - `Bar` — tinted bar row. `Inset` — dark well. `Frame` / `FrameBox` — double-framed image/content.
-- `Heading level=1|2`, `Rule` (3px divider), `Facts parts={[{em:'17 mods'},' ready to go', …]}` — the "a · b · c" line.
+- `Heading level=1|2`, `Rule` (edge-width divider), `Facts parts={[{em:'17 mods'},' ready to go', …]}` — the "a · b · c" line.
 - `Tabs/TabsList/TabsTrigger/TabsContent` and `SegTabs` — the segmented strip (`adornment` → "Installed · 17").
 - `Input`, `SearchInput` (the one search field: magnifier, ✕ to clear, Esc clears), `Textarea`, `Select`, `Field`, `SettingRow` (text left, control right), `Switch`, `Checkbox`, `Slider`.
 - `Dialog title description footer media size=sm|md|lg` — the mockup modal; footer takes BlockButtons (see Sizes).
@@ -140,7 +141,7 @@ toasts and body copy in sentence case. Quoted Nexus UI keeps its own casing: “
 
 ## Do
 - Friendly, slightly cheeky copy with exclamation marks on block subtitles ("With Installed Mods!").
-- 3px borders, 8–10px radii, heavy titles, accent only for the one main action and emphasis.
+- One edge width (`--bw`, 2px: `border-3`/`border-t-3`… are mapped to it in styles.css), 8–10px radii, heavy titles, accent only for the one main action and emphasis.
 - 120–180ms transitions; the press moves the block into its ledge. Respect reduced motion (global).
 - Keep focus visible (global `acc-text` outline) and every control reachable by keyboard.
 
