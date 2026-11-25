@@ -8,6 +8,7 @@
  *                ?mock=slow    add 1.5 s latency to every command
  *                ?mock=many    hundreds of installed Palworld mods and a 150+ mod Nexus feed
  *                ?mock=badconfig  "Reload Game Configs" fails with a config error
+ *                ?mock=jobs    start with sample activity (a running download, a done and a failed job)
  * Console helpers: window.umhMock.nxm(), .nxmLoader(kind, gameId), .loaderFail(), .job(), .fail(), .reset(), .update()
  */
 import type { AppEvents, CommandArgs, CommandName, CommandResult, EventName, PreloadApi } from '@shared/contract';
@@ -338,10 +339,13 @@ const handlers: Handlers = {
         return game;
     },
     'games.pickAndAdd': async () => {
-        await sleep(500);
-        const candidate = detectedGames(state.games).find((d) => !d.alreadyManaged);
-        if (!candidate) return null;
-        return handlers['games.add']({ path: candidate.path });
+        // The real app opens a folder picker here; a browser can't, so ask for the path instead
+        // (prefilled with a detected game that isn't managed yet). Cancel = closed the picker.
+        const suggestion = detectedGames(state.games).find((d) => !d.alreadyManaged)?.path ?? '';
+        const path = window.prompt('Select the game install folder (dev:web stands in for the folder picker)', suggestion)?.trim();
+        if (!path) return null;
+        await sleep(300);
+        return handlers['games.add']({ path });
     },
     'games.remove': ({ gameId }) => {
         findGame(gameId);
@@ -707,7 +711,9 @@ export function installMockApi(): void {
         pathForFile: (file) => `C:\\Users\\Demo\\Downloads\\${(file as { name?: string }).name ?? 'archive.zip'}`,
     };
     window.api = api;
-    seedJobs();
+    // Sample activity (a running download, a done and a failed job) only on request, so a plain
+    // reload starts quiet instead of "downloading" again every time.
+    if (modes.has('jobs')) seedJobs();
     if (modes.has('nxm')) window.setTimeout(() => emitNxm(), 3000);
     if (modes.has('nxmloader')) {
         window.setTimeout(() => {
