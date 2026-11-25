@@ -10,6 +10,7 @@ import { AUTO_THEME_ID, GALLERY_THEMES, applyTheme, gameTheme, getThemeById, par
 import type { ThemeDefinition, ThemeGroup } from '@/theme/registry';
 import { previewBackdropAmount } from '@/theme/ThemeController';
 import { AVAILABLE_LOCALES, useI18n } from '@/i18n';
+import { FontsSection } from './FontsSection';
 import { SettingsPanel } from './GeneralSections';
 
 /** Gallery themes by group, computed once. */
@@ -68,6 +69,8 @@ export function AppearanceSection() {
             >
                 <ThemeGallery selected={selected} game={definition} onPick={pickTheme} />
             </SettingsPanel>
+
+            <FontsSection />
 
             <BackdropSection />
 

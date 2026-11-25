@@ -2,6 +2,7 @@
  * Domain types shared by main, preload and renderer.
  * Everything here must be plain serialisable data (it crosses IPC).
  */
+import type { TextSize } from './fonts';
 
 // ───────────────────────────── app ─────────────────────────────
 
@@ -39,6 +40,12 @@ export interface Settings {
         background: string | null;
         /** 0..1 */
         backgroundOpacity: number;
+        /** Font for all text: a font choice (shared/fonts.ts), default 'lexend'. */
+        textFont: string;
+        /** Font for brand moments (app name in the title bar and on About), or 'same'. Default 'lexend-zetta'. */
+        headingFont: string;
+        /** Root text size. */
+        textSize: TextSize;
     };
     startup: {
         launchAtLogin: boolean;

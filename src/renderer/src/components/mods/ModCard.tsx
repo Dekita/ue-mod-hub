@@ -86,7 +86,7 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                 </h3>
                 <PlainText as="p" text={by} lines={1} className="umh-card-meta" />
                 {summary ? <PlainText as="p" text={summary} lines={2} className="mt-1 text-[0.875rem] leading-[1.35] text-heading" /> : null}
-                <p className="umh-card-meta mt-auto truncate pt-1.5 tabular">{meta}</p>
+                <p className="umh-card-meta mt-auto pt-1.5 tabular">{meta}</p>
             </div>
             {flag ? (
                 <div className={cn('relative flex min-h-[31px] items-center gap-3 border-t-3 border-edge px-3 py-1 text-sm font-bold', FLAG_TONES[flag.tone])}>

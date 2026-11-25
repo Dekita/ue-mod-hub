@@ -250,7 +250,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                     <BlockButton
                         variant="primary"
                         size="sm"
-                        className="w-[250px] shrink-0 max-[1100px]:w-[200px]"
+                        className="min-w-[200px] shrink-0"
                         title={t('mods.page.addFromZip')}
                         loading={pick.isPending}
                         onClick={installFromFile}

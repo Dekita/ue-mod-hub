@@ -12,6 +12,7 @@
 import { z } from 'zod';
 import type { EVENT_NAMES as EventNamesList } from './channels';
 import type { IpcResponse } from './errors';
+import { TEXT_SIZES, isFontChoice } from './fonts';
 import type {
     AppInfo,
     CachedArchive,
@@ -69,6 +70,9 @@ export const settingsPatchSchema = z.strictObject({
             theme: z.string().min(1).max(64),
             background: z.string().min(1).max(64).nullable(),
             backgroundOpacity: z.number().min(0).max(1),
+            textFont: z.string().max(80).refine((v) => isFontChoice(v, 'text'), 'not a font choice'),
+            headingFont: z.string().max(80).refine((v) => isFontChoice(v, 'heading'), 'not a font choice'),
+            textSize: z.enum(TEXT_SIZES),
         })
         .partial()
         .optional(),

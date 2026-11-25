@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { applyFonts, lastAppliedFonts } from './theme/fonts';
 import { applyTheme, lastAppliedTheme } from './theme/registry';
 import './styles.css';
 
@@ -13,6 +14,7 @@ async function bootstrap() {
     }
     // Paint with the last theme before settings arrive, so there is no colour flash on start.
     applyTheme(lastAppliedTheme());
+    applyFonts(lastAppliedFonts());
 
     const root = document.getElementById('root');
     if (!root) throw new Error('root element missing');

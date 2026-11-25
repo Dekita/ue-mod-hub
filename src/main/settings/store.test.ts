@@ -36,7 +36,7 @@ describe('SettingsStore', () => {
         expect(store.get()).toEqual(defaultSettings(cacheDefault));
         expect(store.get()).toMatchObject({
             locale: 'en',
-            appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35 },
+            appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'lexend-zetta', textSize: 'md' },
             startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
             integrations: { nxmLinks: false, discordRpc: true },
             updates: { auto: true },
@@ -87,7 +87,7 @@ describe('SettingsStore', () => {
         const store = open();
         const s = store.get();
         expect(s.locale).toBe('en');
-        expect(s.appearance).toEqual({ theme: 'dark', background: 'active:1', backgroundOpacity: 0.35 });
+        expect(s.appearance).toEqual({ theme: 'dark', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'lexend-zetta', textSize: 'md' });
         expect(s.startup).toEqual(defaultSettings(cacheDefault).startup);
         expect(s.integrations).toEqual({ nxmLinks: true, discordRpc: true });
         expect(s.updates).toEqual({ auto: true });
@@ -96,6 +96,29 @@ describe('SettingsStore', () => {
         expect(store.uuid).toMatch(/^[0-9a-f-]{36}$/);
         expect(store.windowState).toBeNull();
         expect(s).not.toHaveProperty('unknownField');
+    });
+
+    it('keeps font choices across reloads and drops invalid ones field by field', () => {
+        const first = open();
+        first.update({ appearance: { textFont: 'custom:Comic Neue', headingFont: 'same', textSize: 'lg' } });
+        expect(open().get().appearance).toMatchObject({ textFont: 'custom:Comic Neue', headingFont: 'same', textSize: 'lg' });
+
+        writeFileSync(
+            join(stateDir, 'settings.json'),
+            JSON.stringify({
+                version: 1,
+                settings: { appearance: { theme: 'dark', textFont: "custom:x'; } body { color: red", headingFont: 'same', textSize: 'huge' } },
+            }),
+        );
+        expect(open().get().appearance).toMatchObject({ theme: 'dark', textFont: 'lexend', headingFont: 'same', textSize: 'md' });
+    });
+
+    it('rejects font updates that are not valid choices', () => {
+        const store = open();
+        expect(() => store.update({ appearance: { textFont: 'custom:Arial, url(x)' } })).toThrow(/Invalid settings/);
+        expect(() => store.update({ appearance: { textFont: 'same' } })).toThrow(/Invalid settings/);
+        expect(() => store.update({ appearance: { textSize: 'xl' as never } })).toThrow(/Invalid settings/);
+        expect(store.get().appearance.textFont).toBe('lexend');
     });
 
     it('moves a corrupt file aside and uses defaults', () => {
@@ -112,7 +135,7 @@ describe('SettingsStore', () => {
     it('deep-merges updates and validates them', () => {
         const store = open();
         const next = store.update({ appearance: { theme: 'ocean' }, startup: { minimizeToTray: true } });
-        expect(next.appearance).toEqual({ theme: 'ocean', background: 'active:1', backgroundOpacity: 0.35 });
+        expect(next.appearance).toEqual({ theme: 'ocean', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'lexend-zetta', textSize: 'md' });
         expect(next.startup).toEqual({ launchAtLogin: false, startMinimized: false, minimizeToTray: true });
         expect(readFile()['settings']).toEqual(next);
 
@@ -217,7 +240,7 @@ describe('legacy migration', () => {
         expect(store.migratedFromLegacy).toBe(true);
         expect(store.get()).toEqual({
             locale: 'ja',
-            appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35 },
+            appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'lexend-zetta', textSize: 'md' },
             startup: { launchAtLogin: true, startMinimized: true, minimizeToTray: true },
             integrations: { nxmLinks: true, discordRpc: false },
             updates: { auto: false },

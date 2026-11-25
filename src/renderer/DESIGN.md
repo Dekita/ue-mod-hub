@@ -40,6 +40,23 @@ Heading levels and sizes are in **Sizes** below.
 It is very wide: keep it to short uppercase words and tune size per place; headings that hold a game
 name (Play) stay Lexend 800.
 
+**Fonts are a setting** (Settings → Look & Feel → Fonts; `shared/fonts.ts`, `theme/fonts.ts`). Never name a
+font family in a component: use `font-sans` (= `--font-text`, everything) or `umh-brand` (= `--font-heading`).
+- Text font: Lexend (default), System default, the common families found on the PC (Segoe UI, Arial, Verdana,
+  Tahoma, Trebuchet MS, Georgia, Consolas; missing ones are hidden), or a custom installed family.
+- Heading font: Lexend Zetta (default), "Same as text font", Lexend, the same list, or custom. Lexend Zetta is
+  headings-only (it ships one 800 weight).
+- **Decision: the heading font is for the brand moments only.** Page, panel, dialog and card headings follow
+  the *text* font: they hold game and mod names, so a display face there would be unreadable or overflow
+  (Zetta is ~1.6× wider), and the defaults must keep today's look.
+- Every stack ends with the bundled font, so a missing family falls back to Lexend (Lexend Zetta for headings).
+  Custom names are validated (letters, digits, spaces, `-`, `_`, ≤60) and emitted quoted; the CSP stays `font-src 'self'`.
+- Text size Small / Normal / Large sets the root size to 15 / 16 / 17px: type and spacing are rem, control
+  heights stay px (Sizes). Layouts must survive Verdana + Large at 960×600: no fixed widths on things with
+  text, strip cells never shrink below their label, rows of four blocks drop to 2×2 (`@container`, rem breakpoint).
+- Applied like themes: CSS variables on `:root` at once, saved after the paint, cached in localStorage so the
+  first paint already uses them.
+
 ## Sizes
 One measurement per element kind. Sizes live in the kit (`styles.css` `umh-*` classes and `components/ui`);
 pages never set `h-`, `py-`, `text-`, `rounded-` or `border-` on a kit component.

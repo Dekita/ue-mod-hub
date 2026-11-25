@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { useActiveGame, useActiveGameDefinition, useGameCatalog, useSettings } from '@/data';
 import { cn } from '@/lib/cn';
+import { applyFonts } from './fonts';
 import { applyTheme, backgroundUrl, resolveTheme } from './registry';
 
 /**
  * Applies settings.appearance.theme to :root whenever it (or, for the 'auto' theme, the active
- * game's definition) changes. Renders nothing.
+ * game's definition) changes, and the font settings whenever they change. Renders nothing.
  */
 export function ThemeController() {
     const theme = useSettings().data?.appearance.theme;
@@ -13,6 +14,13 @@ export function ThemeController() {
     useEffect(() => {
         if (theme) applyTheme(resolveTheme(theme, definition));
     }, [theme, definition]);
+    const appearance = useSettings().data?.appearance;
+    const textFont = appearance?.textFont;
+    const headingFont = appearance?.headingFont;
+    const textSize = appearance?.textSize;
+    useEffect(() => {
+        if (textFont && headingFont && textSize) applyFonts({ textFont, headingFont, textSize });
+    }, [textFont, headingFont, textSize]);
     return null;
 }
 

@@ -10,7 +10,7 @@
 
 /*
  * Dekita brand type (public/fonts/lexend, SIL OFL): Lexend for everything, Lexend Zetta 800 for
- * brand moments only (.umh-brand). Split latin / latin-ext like Fontsource so only what a string
+ * brand moments only (.umh-brand). Both are the defaults of the font settings (--font-text, --font-heading). Split latin / latin-ext like Fontsource so only what a string
  * needs is loaded. The CSP only allows local fonts.
  */
 @font-face {
@@ -188,6 +188,14 @@
     --shade-a: 0.4;
     --hi-a: 0.06;
 
+    /*
+     * Fonts (Settings → Look & Feel → Fonts): theme/fonts.ts rewrites these from settings.
+     * --font-text is everything; --font-heading only the brand moments (.umh-brand).
+     */
+    --font-text: 'Lexend', 'Segoe UI', system-ui, sans-serif;
+    --font-heading: 'Lexend Zetta', 'Lexend', 'Segoe UI', system-ui, sans-serif;
+    --root-size: 16px;
+
     --titlebar-h: 34px;
     --nav-h: 68px;
     --footer-h: 62px;
@@ -199,8 +207,8 @@
 }
 
 @theme inline {
-    --font-sans: 'Lexend', 'Segoe UI', system-ui, sans-serif;
-    --font-brand: 'Lexend Zetta', 'Lexend', 'Segoe UI', system-ui, sans-serif;
+    --font-sans: var(--font-text);
+    --font-brand: var(--font-heading);
     --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
 
     /*
@@ -345,7 +353,8 @@
         height: 100%;
     }
     html {
-        font-size: 16px;
+        /* Text size setting: 15 / 16 / 17px. Type and spacing are in rem; control heights stay in px. */
+        font-size: var(--root-size, 16px);
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
     }
@@ -354,7 +363,7 @@
         overflow: hidden;
         background: var(--c-body);
         color: var(--c-text);
-        font-family: var(--font-sans);
+        font-family: var(--font-text);
         font-size: var(--text-base);
         line-height: 1.45;
         user-select: none;
@@ -783,13 +792,17 @@
         --seg-h: 46px;
         height: var(--seg-h);
         overflow: hidden;
+        overflow-x: auto;
+        scrollbar-width: none;
         border: 3px solid var(--c-edge);
         border-radius: 8px;
         background: var(--c-inset);
     }
     .umh-seg-cell {
+        /* Equal cells, but never narrower than the label: a wide font or large text takes width
+           from the shorter labels instead of clipping (the strip scrolls in the extreme case). */
         flex: 1 1 0;
-        min-width: 0;
+        min-width: max-content;
         padding: 0 10px;
         line-height: calc(var(--seg-h) - 6px);
         text-align: center;

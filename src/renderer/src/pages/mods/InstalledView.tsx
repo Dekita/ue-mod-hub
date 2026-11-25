@@ -140,8 +140,9 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
     }));
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-4 gap-[22px] max-[1100px]:gap-3.5">
+        <div className="@container flex flex-col gap-4">
+            {/* Four across; two by two when the text is too large for four (rem follows the text size). */}
+            <div className="grid grid-cols-2 gap-[22px] max-[1100px]:gap-3.5 @min-[52rem]:grid-cols-4">
                 <BlockButton
                     size="md"
                     title={t('mods.installed.checkMods')}
