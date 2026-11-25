@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { ExternalLink as ExternalIcon, KeyRound } from 'lucide-react';
-import { Button, Input } from '@/components/ui';
+import { ExternalLink as ExternalIcon } from 'lucide-react';
+import { BlockButton, Button, Input } from '@/components/ui';
 import { openExternal } from '@/components/safe';
 import { useCommandMutation } from '@/data';
 import { errorMessage } from '@/lib/api';
@@ -39,15 +39,14 @@ export function NexusKeyForm({ onSaved, autoFocus, replacing }: { onSaved?: () =
     };
 
     return (
-        <form onSubmit={submit} className="flex flex-col gap-1.5" autoComplete="off">
-            <label htmlFor="nexus-api-key" className="text-sm font-medium">
+        <form onSubmit={submit} className="flex flex-col gap-2" autoComplete="off">
+            <label htmlFor="nexus-api-key" className="text-base font-bold text-heading">
                 {t('settings.nexus.keyLabel')}
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-3">
                 <Input
                     id="nexus-api-key"
                     type="password"
-                    icon={KeyRound}
                     value={key}
                     onChange={(e) => {
                         setKey(e.target.value);
@@ -62,11 +61,9 @@ export function NexusKeyForm({ onSaved, autoFocus, replacing }: { onSaved?: () =
                     containerClassName="flex-1"
                     maxLength={512}
                 />
-                <Button type="submit" variant="primary" loading={save.isPending} disabled={!key.trim()}>
-                    {replacing ? t('settings.nexus.replace') : t('settings.nexus.save')}
-                </Button>
+                <BlockButton type="submit" size="sm" variant="primary" title={replacing ? t('settings.nexus.replace') : t('settings.nexus.save')} loading={save.isPending} disabled={!key.trim()} />
             </div>
-            <p id="nexus-api-key-help" className={error ? 'text-xs text-danger-ink' : 'text-xs text-fg-muted'} role={error ? 'alert' : undefined}>
+            <p id="nexus-api-key-help" className={error ? 'text-sm font-semibold text-danger-ink' : 'text-sm text-muted'} role={error ? 'alert' : undefined}>
                 {error ?? t('settings.nexus.keyHint')}
             </p>
             <div>

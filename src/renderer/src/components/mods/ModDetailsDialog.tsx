@@ -3,12 +3,11 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { NexusFile } from '@shared/types';
-import { Badge, BlockButton, Dialog, ErrorState, Facts, FrameBox, Inset, Rule, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@/components/ui';
+import { Badge, BlockButton, BlockLink, Dialog, ErrorState, Facts, FrameBox, Inset, Rule, Skeleton, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@/components/ui';
 import { PlainText, SafeBBCode, openExternal } from '@/components/safe';
 import { queryKeys, useCommandMutation, useCommandQuery } from '@/data';
 import { formatBytes, formatCompact, formatDate, formatRelative } from '@/lib/format';
 import { useI18n } from '@/i18n';
-import { BlockNav } from './BlockNav';
 import { useAdultReveal } from './install-context';
 import type { InstallContext } from './install-context';
 import { ManageInstalled } from './ManageInstalled';
@@ -240,7 +239,7 @@ function DetailsFooter({ ctx, modId, main, filesLoading, pageUrl }: { ctx: Insta
 
     let accent: ReactNode;
     if (!ctx.hasKey) {
-        accent = <BlockNav to="/settings/nexus" variant="accent" title={t('mods.browse.connect')} subtitle={t('mods.browse.connectSub')} />;
+        accent = <BlockLink to="/settings/nexus" variant="accent" title={t('mods.browse.connect')} subtitle={t('mods.browse.connectSub')} />;
     } else if (filesLoading) {
         accent = <BlockButton variant="accent" loading title={t('mods.details.installMain')} subtitle={t('mods.details.lookingForFiles')} />;
     } else if (!main || state.mode === 'none') {
@@ -298,7 +297,7 @@ function FileRow({ ctx, modId, file, first }: { ctx: InstallContext; modId: numb
                     {t('mods.details.installedBadge')}
                 </Badge>
             ) : null}
-            <NexusInstallButton ctx={ctx} modId={modId} fileId={file.fileId} size="xs" variant={file.category === 'main' && !installed ? 'primary' : 'default'} className="min-w-[96px] shrink-0" />
+            <NexusInstallButton ctx={ctx} modId={modId} fileId={file.fileId} variant={file.category === 'main' && !installed ? 'primary' : 'default'} className="min-w-[96px] shrink-0" />
         </li>
     );
 }

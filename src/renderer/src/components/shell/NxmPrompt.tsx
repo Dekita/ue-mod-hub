@@ -63,11 +63,10 @@ function NxmDialog({ request, waiting }: { request: NxmRequest; waiting: number 
             footer={
                 <>
                     {waiting > 0 ? <span className="mr-auto pl-3 text-sm text-muted">{t('nxm.queued', { count: waiting })}</span> : null}
-                    <BlockButton size="sm" className="min-w-[150px]" title={t('nxm.dismiss')} subtitle={t('nxm.dismissSub')} onClick={onCancel} />
+                    <BlockButton size="md" title={t('nxm.dismiss')} subtitle={t('nxm.dismissSub')} onClick={onCancel} />
                     <BlockButton
-                        size="sm"
+                        size="md"
                         variant="accent"
-                        className="min-w-[210px]"
                         title={t('nxm.install')}
                         subtitle={game ? t('nxm.installSub', { game: game.name }) : t('nxm.installNoGame')}
                         disabled={!game || !game.valid}
@@ -180,12 +179,11 @@ export function NxmLoaderDialog({ request, kind, waiting }: { request: NxmReques
             footer={
                 <>
                     {waiting > 0 ? <span className="mr-auto pl-3 text-sm text-muted">{t('nxm.queued', { count: waiting })}</span> : null}
-                    <BlockButton size="sm" className="min-w-[150px]" title={t('nxm.dismiss')} subtitle={t('nxm.dismissSub')} onClick={onCancel} />
+                    <BlockButton size="md" title={t('nxm.dismiss')} subtitle={t('nxm.dismissSub')} onClick={onCancel} />
                     {game && status ? (
                         <BlockButton
-                            size="sm"
+                            size="md"
                             variant="accent"
-                            className="min-w-[210px]"
                             title={t('nxm.loader.install', { loader })}
                             subtitle={t('nxm.loader.installSub', { game: game.name })}
                             disabled={!game.valid}
@@ -212,7 +210,7 @@ export function NxmLoaderDialog({ request, kind, waiting }: { request: NxmReques
                             <GameArt gameKey={game.gameKey} name={game.name} className="h-[30px] w-[54px] shrink-0 rounded-[4px] border-2 border-edge" />
                             <div className="min-w-0">
                                 <p className="font-semibold">{game.name}</p>
-                                <Facts className="text-sm" parts={[t('nxm.loader.current', { loader }), ...current]} />
+                                <Facts parts={[t('nxm.loader.current', { loader }), ...current]} />
                             </div>
                         </Inset>
                     ) : (

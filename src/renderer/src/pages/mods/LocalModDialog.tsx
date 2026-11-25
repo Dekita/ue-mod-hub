@@ -35,7 +35,7 @@ export function LocalModDialog({ game, mod, onClose }: { game: ManagedGame; mod:
                     </FrameBox>
                 ) : undefined
             }
-            footer={<BlockButton size="sm" className="min-w-[150px]" title={t('common.close')} onClick={onClose} />}
+            footer={<BlockButton size="sm" title={t('common.close')} onClick={onClose} />}
             bodyClassName="flex flex-col gap-5"
         >
             <section className="flex flex-col gap-1">
@@ -52,7 +52,7 @@ export function LocalModDialog({ game, mod, onClose }: { game: ManagedGame; mod:
             <ManageInstalled gameId={game.id} nexusSlug={game.nexusSlug} mod={mod} onUninstalled={onClose} />
 
             <section className="flex flex-col gap-2">
-                <h3 className="font-extrabold text-heading">
+                <h3 className="umh-h3 text-heading">
                     {t('mods.details.localFiles')} <span className="font-normal text-muted tabular">· {mod.files.length}</span>
                 </h3>
                 <Inset asChild>

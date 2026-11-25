@@ -1,9 +1,8 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Search, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { LogSource } from '@shared/types';
-import { BlockButton, ErrorState, IconButton, Input, Panel, SegTabs, Switch, Tabs, TabsList, TabsTrigger, toast } from '@/components/ui';
+import { BlockButton, ErrorState, Panel, SearchInput, SegTabs, Switch, Tabs, TabsList, TabsTrigger, toast } from '@/components/ui';
 import { Page, PageHeader } from '@/components/shell/Page';
 import { loaderStatus } from '@/components/game/modloaders';
 import { skipToken, useActiveGame, useCommandMutation, useCommandQuery } from '@/data';
@@ -52,7 +51,7 @@ export function LogsPage() {
 /** The tall panel: an optional control row, the dark log well, an optional status line. */
 function LogPanel({ controls, footer, children }: { controls?: ReactNode; footer?: ReactNode; children: ReactNode }) {
     return (
-        <Panel className="flex min-h-[300px] flex-1 flex-col gap-3 p-3.5">
+        <Panel padding="frame" className="flex min-h-[300px] flex-1 flex-col gap-2.5">
             {controls ? <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">{controls}</div> : null}
             <div className="relative min-h-[220px] flex-1">{children}</div>
             {footer ? <div className="flex items-center gap-3 px-1 text-xs text-muted">{footer}</div> : null}
@@ -129,15 +128,14 @@ function LogViewer({ source, gameId }: { source: LogSource; gameId: string | nul
         <LogPanel
             controls={
                 <>
-                    <Input
+                    <SearchInput
                         size="sm"
-                        icon={Search}
                         value={query}
-                        onChange={(e) => setQuery(e.target.value)}
+                        onValueChange={setQuery}
                         placeholder={t('logs.filter')}
                         aria-label={t('logs.filter')}
+                        clearLabel={t('common.clear')}
                         containerClassName="w-60 max-w-full"
-                        trailing={query ? <IconButton icon={X} size="xs" label={t('common.clear')} tooltip={false} onClick={() => setQuery('')} /> : null}
                     />
                     <SegTabs<LevelFilter>
                         aria-label={t('logs.levelLabel')}

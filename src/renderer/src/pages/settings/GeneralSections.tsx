@@ -23,9 +23,9 @@ export function SettingsPanel({
     className?: string;
 }) {
     return (
-        <Panel asChild className={cn('flex flex-col gap-3 px-5 py-[18px]', className)}>
+        <Panel asChild padding="md" className={cn('flex flex-col gap-3', className)}>
             <section aria-labelledby={id}>
-                <div className="flex flex-wrap items-center gap-3.5">
+                <div className="flex flex-wrap items-center gap-3">
                     <div className="min-w-0 flex-1">
                         <h2 id={id} className="umh-h2">
                             {title}
@@ -179,8 +179,8 @@ export function GameConfigsSection() {
     return (
         <SettingsPanel id="game-configs-title" title={t('settings.configs.title')} description={t('settings.configs.description')}>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
-                <BlockButton size="sm" title={t('settings.configs.open')} subtitle={t('settings.configs.openSub')} onClick={() => reveal.mutate({ target: { kind: 'gameConfigs' } })} />
-                <BlockButton size="sm" title={t('settings.configs.reload')} subtitle={t('settings.configs.reloadSub')} onClick={() => reload.mutate()} loading={reload.isPending} />
+                <BlockButton size="md" title={t('settings.configs.open')} subtitle={t('settings.configs.openSub')} onClick={() => reveal.mutate({ target: { kind: 'gameConfigs' } })} />
+                <BlockButton size="md" title={t('settings.configs.reload')} subtitle={t('settings.configs.reloadSub')} onClick={() => reload.mutate()} loading={reload.isPending} />
             </div>
         </SettingsPanel>
     );

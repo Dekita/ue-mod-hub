@@ -54,7 +54,7 @@ function NoGames() {
     const t = useT();
     return (
         <Page>
-            <Panel className="flex flex-col items-center gap-5 px-8 py-12 text-center">
+            <Panel padding="md" className="flex flex-col items-center gap-5 text-center">
                 <div className="max-w-xl">
                     <Heading>{t('play.empty.title')}</Heading>
                     <p className="mt-3 text-base leading-relaxed">{t('play.empty.body')}</p>
@@ -74,7 +74,7 @@ function ChooseGame({ games }: { games: ManagedGame[] }) {
     return (
         <Page>
             <GameSelectBar />
-            <Panel className="flex flex-col gap-5 px-[34px] py-7">
+            <Panel padding="md" className="flex flex-col gap-5">
                 <div>
                     <Heading>{t('play.choose.title')}</Heading>
                     <p className="mt-2 text-base">{t('play.choose.body')}</p>

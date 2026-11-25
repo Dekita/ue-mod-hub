@@ -37,22 +37,20 @@ export function ListsView({ game }: { game: ManagedGame }) {
 
     return (
         <div className="grid grid-cols-2 gap-[22px] max-[1100px]:grid-cols-1">
-            <Panel className="flex flex-col gap-4 p-5">
+            <Panel padding="md" className="flex flex-col gap-4">
                 <div>
                     <Heading level={2}>{t('mods.lists.exportTitle')}</Heading>
                     <p className="mt-1 text-muted">{t('mods.lists.exportDesc')}</p>
                 </div>
                 <div className="flex-1">
                     <Facts
-                        className="text-base"
                         parts={[nexusCount ? { em: t('mods.lists.exportCount', { count: nexusCount }) } : t('mods.lists.exportCount', { count: 0 }), localCount ? t('mods.lists.localNote', { count: localCount }) : null]}
                     />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                    <BlockButton size="sm" title={t('mods.lists.save')} subtitle={t('mods.lists.saveSub')} onClick={() => save.mutate({ gameId: game.id })} loading={save.isPending} disabled={nexusCount === 0} />
+                    <BlockButton size="md" title={t('mods.lists.save')} subtitle={t('mods.lists.saveSub')} onClick={() => save.mutate({ gameId: game.id })} loading={save.isPending} disabled={nexusCount === 0} />
                     <BlockButton
-                        size="sm"
-                        variant="primary"
+                        size="md"
                         title={t('mods.lists.copy')}
                         subtitle={t('mods.lists.copySub')}
                         onClick={() => exportList.mutate({ gameId: game.id })}
@@ -62,7 +60,7 @@ export function ListsView({ game }: { game: ManagedGame }) {
                 </div>
             </Panel>
 
-            <Panel className="flex flex-col gap-4 p-5">
+            <Panel padding="md" className="flex flex-col gap-4">
                 <div>
                     <Heading level={2}>{t('mods.lists.importTitle')}</Heading>
                     <p className="mt-1 text-muted">{t('mods.lists.importDesc')}</p>
@@ -83,7 +81,7 @@ export function ListsView({ game }: { game: ManagedGame }) {
                 </Field>
                 <div className="grid grid-cols-2 gap-3">
                     <BlockButton
-                        size="sm"
+                        size="md"
                         title={t('mods.lists.openFile')}
                         subtitle={t('mods.lists.openFileSub')}
                         onClick={() => planFromFile.mutate({ gameId: game.id, source: { kind: 'file' } })}
@@ -91,7 +89,7 @@ export function ListsView({ game }: { game: ManagedGame }) {
                         disabled={busy}
                     />
                     <BlockButton
-                        size="sm"
+                        size="md"
                         variant="primary"
                         title={t('mods.lists.preview')}
                         subtitle={t('mods.lists.previewSub')}

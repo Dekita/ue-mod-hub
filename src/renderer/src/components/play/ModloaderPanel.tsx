@@ -46,7 +46,7 @@ export function ModloaderRowView({ game, view, heading = 'h2', onInstall, onRein
     return (
         <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-x-6 gap-y-3" data-loader={view.kind} data-state={view.state}>
             <div className="min-w-0 flex-1 basis-[300px]">
-                <Heading id={titleId} className={heading === 'h2' ? 'umh-h2' : 'text-[1rem] leading-snug font-extrabold text-heading'}>
+                <Heading id={titleId} className={heading === 'h2' ? 'umh-h2' : 'umh-h3 text-heading'}>
                     {loaderName(t, view.kind)}
                 </Heading>
                 <Facts parts={modloaderFacts(view, t)} className="mt-0.5 tabular" aria-live={view.state === 'installing' ? 'polite' : undefined} />
@@ -225,13 +225,13 @@ export function ModloadersPanel({ game }: { game: ManagedGame }) {
     if (!first) return null;
     if (game.modloaders.length === 1) {
         return (
-            <Panel className="px-5 py-4">
+            <Panel padding="md">
                 <ModloaderRow key={`${game.id}:${first.kind}`} game={game} status={first} heading="h2" />
             </Panel>
         );
     }
     return (
-        <Panel asChild className="flex flex-col gap-3 px-5 pt-4 pb-5">
+        <Panel asChild padding="md" className="flex flex-col gap-3">
             <section aria-labelledby="modloaders-title">
                 <h2 id="modloaders-title" className="umh-h2">
                     {t('modloaders.title')}

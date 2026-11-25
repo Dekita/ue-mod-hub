@@ -80,11 +80,10 @@ function PlanDialogView({ plan, open, onOpenChange }: { plan: ModListPlan; open:
             footer={
                 summary.changes > 0 ? (
                     <>
-                        <BlockButton size="sm" className="min-w-[150px]" title={t('common.cancel')} onClick={() => onOpenChange(false)} disabled={apply.isPending} />
+                        <BlockButton size="md" title={t('common.cancel')} onClick={() => onOpenChange(false)} disabled={apply.isPending} />
                         <BlockButton
-                            size="sm"
+                            size="md"
                             variant={removeUnlisted && summary.remove.length ? 'danger' : 'accent'}
-                            className="min-w-[240px]"
                             title={skipBlocked ? t('mods.plan.applyRest', { count: summary.changes }) : t('mods.plan.apply', { count: summary.changes })}
                             subtitle={applySummary(t, summary, removeUnlisted)}
                             loading={apply.isPending}
@@ -93,7 +92,7 @@ function PlanDialogView({ plan, open, onOpenChange }: { plan: ModListPlan; open:
                         />
                     </>
                 ) : (
-                    <BlockButton size="sm" variant="primary" className="min-w-[150px]" title={t('common.close')} onClick={() => onOpenChange(false)} />
+                    <BlockButton size="sm" title={t('common.close')} onClick={() => onOpenChange(false)} />
                 )
             }
             bodyClassName="flex flex-col gap-5"
@@ -207,7 +206,7 @@ function VersionChange({ item, installed }: { item: ModListPlanItem; installed: 
 function PlanGroup({ id, title, count, note, role, children }: { id: string; title: string; count: number; note?: ReactNode; role?: 'alert'; children: ReactNode }) {
     return (
         <section aria-labelledby={`plan-${id}`} data-section={id} role={role} className="flex flex-col gap-1">
-            <h3 id={`plan-${id}`} className={cn('font-extrabold', id === 'blocked' ? 'text-acc-text' : 'text-heading')}>
+            <h3 id={`plan-${id}`} className={cn('umh-h3', id === 'blocked' ? 'text-acc-text' : 'text-heading')}>
                 {title} <span className="font-normal text-muted tabular">· {count}</span>
             </h3>
             {typeof note === 'string' ? <p className="text-sm text-muted">{note}</p> : note}

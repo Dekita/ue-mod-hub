@@ -1,7 +1,7 @@
 import { Component, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BlockButton } from '@/components/ui';
+import { BlockButton, Button } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
 import { useT } from '@/i18n';
 
@@ -48,9 +48,9 @@ function Details({ error }: { error: unknown }) {
     const stack = error instanceof Error ? error.stack : undefined;
     return (
         <div className="w-full max-w-xl">
-            <button type="button" className="text-sm font-bold text-acc-text underline-offset-2 hover:underline" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            <Button variant="link" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
                 {t('errors.showDetails')}
-            </button>
+            </Button>
             {open ? (
                 <pre className="umh-inset selectable mt-2 max-h-56 overflow-auto p-3 text-left font-mono text-xs whitespace-pre-wrap text-muted">
                     {errorMessage(error)}
@@ -68,14 +68,13 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
     return (
         <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 px-6 py-16 text-center">
             <div className="max-w-md">
-                <h2 className="umh-h2 text-2xl">{t('errors.boundaryTitle')}</h2>
+                <h2 className="umh-h2">{t('errors.boundaryTitle')}</h2>
                 <p className="mt-1.5 text-muted">{t('errors.boundaryBody')}</p>
             </div>
             <div className="grid grid-cols-2 gap-4">
-                <BlockButton variant="accent" size="sm" className="min-w-[160px]" title={t('common.retry')} onClick={reset} />
+                <BlockButton variant="accent" size="sm" title={t('common.retry')} onClick={reset} />
                 <BlockButton
                     size="sm"
-                    className="min-w-[160px]"
                     title={t('errors.goHome')}
                     onClick={() => {
                         navigate('/play');
@@ -94,10 +93,10 @@ export function AppErrorFallback({ error }: { error: unknown }) {
     return (
         <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 bg-body px-6 text-center text-text">
             <div className="max-w-md">
-                <h1 className="umh-h1 text-[1.75rem]">{t('errors.appTitle')}</h1>
+                <h1 className="umh-h1 umh-h1-page">{t('errors.appTitle')}</h1>
                 <p className="mt-1.5 text-muted">{t('errors.appBody')}</p>
             </div>
-            <BlockButton variant="accent" size="sm" className="min-w-[200px]" title={t('errors.reload')} onClick={() => window.location.reload()} />
+            <BlockButton variant="accent" size="sm" title={t('errors.reload')} onClick={() => window.location.reload()} />
             <Details error={error} />
         </div>
     );

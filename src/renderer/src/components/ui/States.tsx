@@ -15,7 +15,7 @@ export interface EmptyStateProps {
     icon?: IconComponent;
     title: ReactNode;
     description?: ReactNode;
-    /** Buttons (BlockButton). */
+    /** Block buttons, at least 220px wide: `md` (two-line) in a page-sized state, `sm` in a small one. */
     action?: ReactNode;
     /** Artwork above the text (e.g. GameArt in a FrameBox). */
     media?: ReactNode;
@@ -32,7 +32,7 @@ export function EmptyState({ title, description, action, media, size = 'md', cla
                 <h3 className={cn('font-extrabold text-heading', size === 'md' ? 'text-xl' : 'text-lg')}>{title}</h3>
                 {description ? <p className={cn('mt-1 text-muted', size === 'md' ? 'text-base' : 'text-sm')}>{description}</p> : null}
             </div>
-            {action ? <div className="mt-1 flex flex-wrap items-center justify-center gap-3">{action}</div> : null}
+            {action ? <div className="mt-1 flex flex-wrap items-center justify-center gap-3 [&_.umh-blk]:min-w-[220px]">{action}</div> : null}
         </div>
     );
 }
@@ -55,7 +55,7 @@ export function ErrorState({ title, error, onRetry, retrying, size = 'md', class
                 <h3 className={cn('font-extrabold text-heading', size === 'md' ? 'text-xl' : 'text-lg')}>{title ?? t('errors.loadFailed')}</h3>
                 {error !== undefined ? <p className="selectable mt-1 text-sm break-words text-danger-ink">{errorMessage(error)}</p> : null}
             </div>
-            {onRetry ? <BlockButton size={size === 'md' ? 'sm' : 'xs'} title={t('common.retry')} onClick={onRetry} loading={retrying} /> : null}
+            {onRetry ? <BlockButton size="sm" title={t('common.retry')} onClick={onRetry} loading={retrying} /> : null}
         </div>
     );
 }

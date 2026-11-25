@@ -1,4 +1,4 @@
-import { Crown, Gem, UserRound } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 import type { NexusState } from '@shared/types';
 import { Badge, ProgressBar } from '@/components/ui';
 import { PlainText } from '@/components/safe';
@@ -26,14 +26,14 @@ export function NexusAccount({ state }: { state: NexusState }) {
                             {t('settings.nexus.connected')}
                         </Badge>
                         {account.isPremium ? (
-                            <Badge tone="warning" icon={Crown}>
+                            <Badge tone="warning">
                                 {t('settings.nexus.premium')}
                             </Badge>
                         ) : (
                             <Badge>{t('settings.nexus.free')}</Badge>
                         )}
                         {account.isSupporter && !account.isPremium ? (
-                            <Badge tone="secondary" icon={Gem}>
+                            <Badge tone="secondary">
                                 {t('settings.nexus.supporter')}
                             </Badge>
                         ) : null}

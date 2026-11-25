@@ -72,7 +72,7 @@ describe('NxmPrompt for mod loaders', () => {
         show(request());
         await flush();
         const body = document.body.textContent ?? '';
-        expect(body).toContain('Install the DNA mod loader for Stellar Blade?');
+        expect(body).toContain('Install the DNA Mod Loader for Stellar Blade?');
         expect(body).toContain('File #12047');
         expect(body).toContain('DNA now');
         expect(body).toContain('1.1.0');
@@ -87,7 +87,7 @@ describe('NxmPrompt for mod loaders', () => {
     it('dismisses the link on cancel', async () => {
         show(request());
         await flush();
-        await act(async () => block('Don’t install').click());
+        await act(async () => block('Don’t Install').click());
         await flush();
         expect(invoke).toHaveBeenCalledWith('nxm.dismiss', { token: 'nxm-1' });
         expect(invoke).not.toHaveBeenCalledWith('modloader.install', expect.anything());
@@ -96,7 +96,7 @@ describe('NxmPrompt for mod loaders', () => {
     it('only offers Dismiss when no managed game supports the loader', async () => {
         show(request({ gameId: null }));
         await flush();
-        expect(document.body.textContent).toContain('None of your games can use the DNA mod loader.');
-        expect(blocks()).toEqual(['Don’t install']);
+        expect(document.body.textContent).toContain('None of your games can use the DNA Mod Loader.');
+        expect(blocks()).toEqual(['Don’t Install']);
     });
 });

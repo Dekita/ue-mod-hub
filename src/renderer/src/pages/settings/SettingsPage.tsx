@@ -28,7 +28,7 @@ export function SettingsPage() {
     const tab = toTab(params.tab);
 
     return (
-        <Page className="gap-[18px] pt-[26px]">
+        <Page>
             <h1 className="sr-only">{t('settings.title')}</h1>
             <Tabs value={tab} onValueChange={(value) => navigate(`/settings/${value}`, { replace: true })} className="gap-[18px]">
                 <TabsList aria-label={t('settings.sectionsLabel')}>

@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import type { CachedArchive, ManagedGame } from '@shared/types';
-import { BlockNav } from '@/components/mods/BlockNav';
-import { BlockButton, EmptyState, ErrorState, Facts, Heading, Panel, Skeleton, confirm } from '@/components/ui';
+import { BlockButton, BlockLink, EmptyState, ErrorState, Facts, Heading, Panel, Skeleton, confirm } from '@/components/ui';
 import { PlainText } from '@/components/safe';
 import { queryKeys, useCommandMutation, useCommandQuery } from '@/data';
 import { cn } from '@/lib/cn';
@@ -51,10 +50,10 @@ export function CacheView({ game }: { game: ManagedGame }) {
                 </div>
             </div>
             <div className="grid grid-cols-3 gap-[22px] max-[1100px]:gap-3.5">
-                <BlockButton size="sm" title={t('mods.cache.openFolder')} subtitle={t('mods.cache.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'cache' } })} />
-                <BlockNav to="/settings/storage" size="sm" title={t('mods.cache.settings')} subtitle={t('mods.cache.settingsSub')} />
+                <BlockButton size="md" title={t('mods.cache.openFolder')} subtitle={t('mods.cache.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'cache' } })} />
+                <BlockLink to="/settings/storage" size="md" title={t('mods.cache.settings')} subtitle={t('mods.cache.settingsSub')} />
                 <BlockButton
-                    size="sm"
+                    size="md"
                     variant="danger"
                     title={t('mods.cache.clearUnusedNone')}
                     subtitle={summary.unused.length ? t('mods.cache.clearUnusedSub', { size: formatBytes(summary.unusedBytes, locale) }) : t('mods.cache.nothingUnused')}

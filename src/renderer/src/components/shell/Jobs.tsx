@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Job } from '@shared/types';
-import { Badge, BlockButton, Dialog, ProgressBar, Spinner, confirm } from '@/components/ui';
+import { Badge, BlockButton, Button, Dialog, EmptyState, ProgressBar, Spinner, confirm } from '@/components/ui';
 import type { Tone } from '@/components/ui';
 import { useCommandMutation, useJobs, useUiStore } from '@/data';
 import { cn } from '@/lib/cn';
@@ -69,15 +69,12 @@ export function JobsDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                     {finished.length ? (
                         <BlockButton size="sm" title={t('activity.clearFinished')} onClick={() => finished.forEach((j) => dismiss.mutate({ jobId: j.id }))} />
                     ) : null}
-                    <BlockButton size="sm" variant="primary" className="min-w-[132px]" title={t('common.close')} onClick={() => onOpenChange(false)} />
+                    <BlockButton size="sm" title={t('common.close')} onClick={() => onOpenChange(false)} />
                 </>
             }
         >
             {list.length === 0 ? (
-                <div className="py-8 text-center">
-                    <p className="text-lg font-extrabold text-heading">{t('activity.empty')}</p>
-                    <p className="mt-1 text-muted">{t('activity.emptyHint')}</p>
-                </div>
+                <EmptyState size="sm" title={t('activity.empty')} description={t('activity.emptyHint')} />
             ) : (
                 <div className="flex flex-col gap-5">
                     {active.length ? <JobSection title={t('activity.sections.active')} jobs={active} /> : null}
@@ -91,7 +88,7 @@ export function JobsDialog({ open, onOpenChange }: { open: boolean; onOpenChange
 function JobSection({ title, jobs }: { title: string; jobs: Job[] }) {
     return (
         <section aria-label={title}>
-            <h3 className="mb-2 text-base font-extrabold text-heading">{title}</h3>
+            <h3 className="umh-h3 mb-2 text-heading">{title}</h3>
             <ul className="flex flex-col gap-3">
                 {jobs.map((job) => (
                     <JobRow key={job.id} job={job} />
@@ -150,15 +147,9 @@ function JobRow({ job }: { job: Job }) {
                 </div>
             ) : null}
             {job.error ? <p className="selectable mt-2 text-sm font-semibold break-words text-danger-ink">{job.error.message}</p> : null}
-            <button
-                type="button"
-                onClick={() => setShowLog((v) => !v)}
-                aria-expanded={showLog}
-                aria-controls={logId}
-                className="mt-2 text-sm font-bold text-acc-text underline-offset-2 hover:underline"
-            >
+            <Button variant="link" onClick={() => setShowLog((v) => !v)} aria-expanded={showLog} aria-controls={logId} className="mt-2">
                 {showLog ? t('activity.hideLog') : t('activity.showLog')}
-            </button>
+            </Button>
             {showLog ? (
                 <ol id={logId} className="umh-inset selectable mt-2 max-h-44 overflow-y-auto px-3 py-2 font-mono text-xs leading-relaxed">
                     {job.log.length === 0 ? <li className="text-muted">{t('activity.noLog')}</li> : null}

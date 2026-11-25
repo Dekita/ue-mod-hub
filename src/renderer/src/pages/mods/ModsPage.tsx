@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ManagedGame, NexusFeed } from '@shared/types';
-import { BlockButton, EmptyState, Input, Panel, SegTabs, Skeleton, toast } from '@/components/ui';
+import { BlockButton, BlockLink, EmptyState, Panel, SearchInput, SegTabs, Skeleton, toast } from '@/components/ui';
 import { loaderName, loaderShort, loaderWarnings } from '@/components/game/modloaders';
 import { isArchiveName } from '@/components/mods/archive-tree';
-import { BlockNav } from '@/components/mods/BlockNav';
 import { useInstallContext } from '@/components/mods/install-context';
 import { LocalInstallDialog } from '@/components/mods/LocalInstallDialog';
 import { ModDetailsDialog } from '@/components/mods/ModDetailsDialog';
@@ -71,7 +70,7 @@ export function ModsPage() {
                         <EmptyState
                             title={t('pages.noGame')}
                             description={t('pages.noGameHint')}
-                            action={<BlockNav to="/settings/games" variant="primary" size="sm" className="min-w-[220px]" title={t('pages.addGame')} subtitle={t('mods.page.addGameSub')} />}
+                            action={<BlockLink to="/settings/games" variant="primary" size="md" title={t('pages.addGame')} subtitle={t('mods.page.addGameSub')} />}
                         />
                     </Panel>
                 )}
@@ -145,7 +144,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                     <EmptyState
                         title={t('mods.invalidGame.title', { game: game.name })}
                         description={t('mods.invalidGame.body')}
-                        action={<BlockNav to="/settings/games" variant="primary" size="sm" className="min-w-[220px]" title={t('mods.invalidGame.action')} subtitle={t('mods.invalidGame.actionSub')} />}
+                        action={<BlockLink to="/settings/games" variant="primary" size="md" title={t('mods.invalidGame.action')} subtitle={t('mods.invalidGame.actionSub')} />}
                     />
                 </Panel>
             </Page>
@@ -237,7 +236,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
 
     return (
         <div className="relative min-h-full" onDragEnter={onDragEnter} onDragLeave={onDragLeave} onDragOver={onDragOver} onDrop={onDrop}>
-            <Page className="gap-3.5 pt-[22px]">
+            <Page>
                 <p className="text-right text-sm text-muted">
                     {game.nexusSlug ? (
                         <>
@@ -247,7 +246,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                         t('mods.browse.noNexus', { game: game.name })
                     )}
                 </p>
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3">
                     <BlockButton
                         variant="primary"
                         size="sm"
@@ -258,18 +257,15 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                     />
                     {game.nexusSlug ? (
                         <>
-                            <Input
+                            <SearchInput
                                 value={input}
-                                onChange={(e) => setInput(e.target.value.slice(0, 100))}
+                                onValueChange={(v) => setInput(v.slice(0, 100))}
                                 placeholder={t('mods.browse.searchPlaceholder')}
                                 aria-label={t('mods.browse.searchLabel')}
+                                clearLabel={t('common.clear')}
                                 containerClassName="flex-1"
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter') find();
-                                    if (e.key === 'Escape' && input) {
-                                        e.stopPropagation();
-                                        setInput('');
-                                    }
                                 }}
                             />
                             <BlockButton variant="primary" size="sm" className="w-24 shrink-0" title={t('mods.page.find')} disabled={!input.trim()} onClick={find} />
@@ -281,7 +277,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                 <SegTabs<Cell | ''> aria-label={t('mods.page.viewsLabel')} value={activeCell} onValueChange={(v) => (v ? goTo(v) : undefined)} items={cells} />
 
                 {modRef ? (
-                    <Panel className="flex flex-wrap items-center gap-4 py-3 pr-3 pl-5">
+                    <Panel padding="row" className="flex flex-wrap items-center gap-4">
                         <p className="min-w-0 flex-1">
                             <span className="font-extrabold text-heading">{t('mods.browse.openById', { id: modRef })}</span>
                             <span className="text-muted"> · {t('mods.browse.openByIdHint')}</span>
@@ -294,7 +290,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                     ? warnings.map(({ kind, required, affected }) => {
                           const loader = loaderShort(t, kind);
                           return (
-                              <Panel key={kind} role="status" data-loader={kind} className="flex flex-wrap items-center gap-4 py-3 pr-3 pl-5">
+                              <Panel key={kind} role="status" data-loader={kind} padding="row" className="flex flex-wrap items-center gap-4">
                                   <p className="min-w-0 flex-1">
                                       <span className="font-extrabold text-warning-ink">{t('mods.loader.title', { loader })}</span>{' '}
                                       <span className="text-muted">
@@ -302,7 +298,7 @@ function ModsArea({ game, splat }: { game: ManagedGame; splat: string }) {
                                           {required ? t('mods.loader.body', { game: game.name, name: loaderName(t, kind) }) : t('mods.loader.bodyOptional')}
                                       </span>
                                   </p>
-                                  <BlockNav to="/play" size="sm" variant="primary" title={t('mods.loader.action', { loader })} subtitle={t('mods.loader.actionSub')} />
+                                  <BlockLink to="/play" size="md" variant="primary" title={t('mods.loader.action', { loader })} subtitle={t('mods.loader.actionSub')} />
                               </Panel>
                           );
                       })

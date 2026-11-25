@@ -108,7 +108,7 @@ describe('PlanDialog', () => {
         expect(remove?.textContent).toContain('Old Thing');
         expect(remove?.textContent).toContain('Stays installed');
         // install + re-enable; the removal is not counted until the box is ticked
-        expect(button(/Skip blocked, apply 2/).disabled).toBe(false);
+        expect(button(/Skip Blocked, Apply 2/).disabled).toBe(false);
     });
 
     it('applies with removeUnlisted only after the user opts in', async () => {
@@ -118,7 +118,7 @@ describe('PlanDialog', () => {
         const checkbox = document.body.querySelector('[data-section="remove"] button[role="checkbox"]') as HTMLButtonElement;
         await act(async () => checkbox.click());
         expect(document.body.querySelector('[data-section="remove"]')?.textContent).toContain('Will be removed');
-        await act(async () => button(/Skip blocked, apply 3/).click());
+        await act(async () => button(/Skip Blocked, Apply 3/).click());
         await flush();
         expect(invoke).toHaveBeenCalledWith('mods.applyPlan', { planId: 'plan-1', removeUnlisted: true, skipBlocked: true });
         expect(onOpenChange).toHaveBeenCalledWith(false);
@@ -153,7 +153,7 @@ describe('LocalInstallDialog', () => {
         const onClose = vi.fn();
         render(wrap(<LocalInstallDialog game={game} archivePath={preview.archivePath} onClose={onClose} />));
         await flush();
-        await act(async () => button(/Choose location/).click());
+        await act(async () => button(/Choose Location/).click());
         const radio = [...document.body.querySelectorAll('button[role="radio"]')].find((r) => r.textContent?.includes('Pak mods')) as HTMLButtonElement;
         // Radix radios select on focus/keyboard; click works in jsdom through the same handler.
         await act(async () => {
@@ -172,7 +172,7 @@ describe('LocalInstallDialog', () => {
     it('offers the DNA folders only for games that support DNA', async () => {
         render(wrap(<LocalInstallDialog game={game} archivePath={preview.archivePath} onClose={() => undefined} />));
         await flush();
-        await act(async () => button(/Choose location/).click());
+        await act(async () => button(/Choose Location/).click());
         const labels = () => [...document.body.querySelectorAll('button[role="radio"]')].map((r) => r.textContent ?? '');
         expect(labels().some((l) => l.includes('DNA mods (DNA\\Mods)'))).toBe(true);
         expect(labels().some((l) => l.includes('DNA patches (DNA\\Patches)'))).toBe(true);
@@ -180,7 +180,7 @@ describe('LocalInstallDialog', () => {
         const ue4ssOnly = { ...game, modloaders: game.modloaders.filter((m) => m.kind !== 'dna') };
         render(wrap(<LocalInstallDialog game={ue4ssOnly} archivePath={preview.archivePath} onClose={() => undefined} />));
         await flush();
-        await act(async () => button(/Choose location/).click());
+        await act(async () => button(/Choose Location/).click());
         expect(labels().some((l) => l.includes('DNA'))).toBe(false);
     });
 });

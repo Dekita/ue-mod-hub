@@ -9,7 +9,7 @@ import type { TFunction } from '@/i18n';
 /** Every loader kind, in the order the app presents them when it has no other order. */
 export const MODLOADER_KINDS: readonly ModloaderKind[] = ['ue4ss', 'dna'];
 
-/** "UE4SS mod loader" / "DNA mod loader". */
+/** "UE4SS Mod Loader" / "DNA Mod Loader". */
 export const loaderName = (t: TFunction, kind: ModloaderKind) => t(`modloaders.kinds.${kind}.name`);
 /** "UE4SS" / "DNA", for tight places ("UE4SS needed", "Install DNA"). */
 export const loaderShort = (t: TFunction, kind: ModloaderKind) => t(`modloaders.kinds.${kind}.short`);

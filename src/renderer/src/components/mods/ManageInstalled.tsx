@@ -98,7 +98,7 @@ export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninsta
         <section aria-labelledby={titleId} className="flex flex-col gap-3.5">
             <div className="flex items-center gap-4">
                 <div className="min-w-0 flex-1">
-                    <h3 id={titleId} className="umh-h2 text-lg">
+                    <h3 id={titleId} className="umh-h3 text-heading">
                         {t('mods.manage.title')}
                     </h3>
                     <Facts
@@ -122,10 +122,10 @@ export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninsta
             </div>
             {!mod.archiveAvailable ? <p className="text-sm text-warning-ink">{t('mods.row.archiveMissingHint')}</p> : null}
             <div className="grid grid-cols-3 gap-3 max-[760px]:grid-cols-2">
-                <BlockButton size="sm" title={t('mods.manage.verify')} subtitle={t('mods.manage.verifySub')} loading={verify.isPending} onClick={() => verify.mutate({ gameId, modKey: mod.key })} />
+                <BlockButton size="md" title={t('mods.manage.verify')} subtitle={t('mods.manage.verifySub')} loading={verify.isPending} onClick={() => verify.mutate({ gameId, modKey: mod.key })} />
                 {mod.archiveAvailable || !onReinstall ? (
                     <BlockButton
-                        size="sm"
+                        size="md"
                         title={t('mods.manage.repair')}
                         subtitle={t('mods.manage.repairSub')}
                         loading={repair.isPending}
@@ -133,11 +133,11 @@ export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninsta
                         onClick={() => repair.mutate({ gameId, modKey: mod.key })}
                     />
                 ) : (
-                    <BlockButton size="sm" title={t('mods.manage.reinstall')} subtitle={t('mods.manage.reinstallSub')} onClick={onReinstall} />
+                    <BlockButton size="md" title={t('mods.manage.reinstall')} subtitle={t('mods.manage.reinstallSub')} onClick={onReinstall} />
                 )}
-                <BlockButton size="sm" title={t('mods.manage.reveal')} subtitle={t('mods.manage.revealSub')} onClick={() => reveal.mutate({ target: revealTargetFor(gameId, mod.target) })} />
-                {modUrl ? <BlockButton size="sm" title={t('mods.manage.openNexus')} subtitle={t('mods.manage.openNexusSub')} onClick={() => void openExternal(modUrl)} /> : null}
-                <BlockButton size="sm" variant="danger" title={t('mods.manage.uninstall')} subtitle={t('mods.manage.uninstallSub')} loading={uninstall.isPending} onClick={() => void onUninstall()} />
+                <BlockButton size="md" title={t('mods.manage.reveal')} subtitle={t('mods.manage.revealSub')} onClick={() => reveal.mutate({ target: revealTargetFor(gameId, mod.target) })} />
+                {modUrl ? <BlockButton size="md" title={t('mods.manage.openNexus')} subtitle={t('mods.manage.openNexusSub')} onClick={() => void openExternal(modUrl)} /> : null}
+                <BlockButton size="md" variant="danger" title={t('mods.manage.uninstall')} subtitle={t('mods.manage.uninstallSub')} loading={uninstall.isPending} onClick={() => void onUninstall()} />
             </div>
         </section>
     );

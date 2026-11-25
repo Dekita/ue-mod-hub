@@ -1,7 +1,7 @@
 import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { create } from 'zustand';
 import type { InstalledMod, ManagedGame, ModloaderKind, ModUpdate, VerifyReport } from '@shared/types';
-import { BlockButton, EmptyState, ErrorState, Input, Panel, SegTabs, Select, Skeleton, Spinner, confirm } from '@/components/ui';
+import { BlockButton, EmptyState, ErrorState, Panel, SearchInput, SegTabs, Select, Skeleton, Spinner, confirm } from '@/components/ui';
 import type { InstallContext } from '@/components/mods/install-context';
 import { isJobActive, useTrackedJob } from '@/components/mods/install-tracker';
 import { InstalledSwitch } from '@/components/mods/ManageInstalled';
@@ -124,8 +124,8 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                     description={t('mods.installed.emptyHint')}
                     action={
                         <>
-                            {game.nexusSlug ? <BlockButton variant="primary" size="sm" className="min-w-[220px]" title={t('mods.installed.browse')} subtitle={t('mods.installed.browseSub')} onClick={onBrowse} /> : null}
-                            <BlockButton size="sm" className="min-w-[220px]" title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} loading={picking} />
+                            {game.nexusSlug ? <BlockButton variant="primary" size="md" title={t('mods.installed.browse')} subtitle={t('mods.installed.browseSub')} onClick={onBrowse} /> : null}
+                            <BlockButton size="md" title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} loading={picking} />
                         </>
                     }
                 />
@@ -143,14 +143,14 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
         <div className="flex flex-col gap-4">
             <div className="grid grid-cols-4 gap-[22px] max-[1100px]:gap-3.5">
                 <BlockButton
-                    size="sm"
+                    size="md"
                     title={t('mods.installed.checkMods')}
                     subtitle={t('mods.installed.checkModsSub')}
                     loading={updates.isFetching || verify.isFetching}
                     onClick={runCheck}
                 />
                 <BlockButton
-                    size="sm"
+                    size="md"
                     title={t('mods.installed.enableAll')}
                     subtitle={counts.disabled ? t('mods.installed.enableAllSub', { count: counts.disabled }) : t('mods.installed.allOnSub')}
                     disabled={counts.disabled === 0}
@@ -158,37 +158,33 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                     onClick={() => setAll.mutate({ gameId: game.id, enabled: true })}
                 />
                 <BlockButton
-                    size="sm"
+                    size="md"
                     title={t('mods.installed.disableAll')}
                     subtitle={counts.enabled ? t('mods.installed.disableAllSub', { count: counts.enabled }) : t('mods.installed.allOffSub')}
                     disabled={counts.enabled === 0}
                     loading={setAll.isPending && setAll.variables?.enabled === false}
                     onClick={() => void onDisableAll()}
                 />
-                <BlockButton size="sm" title={t('mods.installed.openFolder')} subtitle={t('mods.installed.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
+                <BlockButton size="md" title={t('mods.installed.openFolder')} subtitle={t('mods.installed.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
             </div>
 
-            {/* Search · filters · sort; under 1180px the filter strip gets its own row so labels never truncate. */}
-            <div className="grid grid-cols-[13rem_minmax(0,1fr)_12rem] items-center gap-3.5 max-[1180px]:grid-cols-[minmax(0,1fr)_12rem]">
-                <Input
+            {/* Search · filters · sort; under 1320px the filter strip gets its own row so labels never truncate. */}
+            <div className="grid grid-cols-[13rem_minmax(0,1fr)_12rem] items-center gap-3 max-[1320px]:grid-cols-[minmax(0,1fr)_12rem]">
+                <SearchInput
                     size="sm"
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Escape' && search) {
-                            e.stopPropagation();
-                            setSearch('');
-                        }
-                    }}
+                    onValueChange={setSearch}
                     placeholder={t('mods.installed.searchPlaceholder')}
                     aria-label={t('mods.installed.searchPlaceholder')}
+                    clearLabel={t('common.clear')}
                     containerClassName="w-full"
                 />
-                <div className="min-w-0 max-[1180px]:col-span-2 max-[1180px]:row-start-2">
+                <div className="min-w-0 max-[1320px]:col-span-2 max-[1320px]:row-start-2">
                     <SegTabs<InstalledFilter> size="sm" aria-label={t('mods.installed.filterLabel')} value={filter} onValueChange={setFilter} items={filterItems} />
                 </div>
                 <div className="min-w-0">
                     <Select<InstalledSort>
+                        size="sm"
                         aria-label={t('mods.installed.sortLabel')}
                         value={sort}
                         onValueChange={setSort}

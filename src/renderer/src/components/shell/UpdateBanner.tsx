@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BlockButton, ProgressBar } from '@/components/ui';
+import { BlockButton, CrossIcon, IconButton, ProgressBar } from '@/components/ui';
 import { useCommandMutation, useUpdaterState } from '@/data';
 import { formatPercent } from '@/lib/format';
 import { useI18n } from '@/i18n';
@@ -42,17 +42,7 @@ export function UpdateBanner() {
             {phase === 'ready' ? <BlockButton size="xs" variant="accent" title={t('updater.install')} onClick={() => install.mutate()} loading={install.isPending} /> : null}
             {phase === 'error' ? <BlockButton size="xs" title={t('common.retry')} onClick={() => check.mutate()} loading={check.isPending} /> : null}
             {phase !== 'downloading' ? (
-                <button
-                    type="button"
-                    onClick={() => setHiddenFor(hideKey)}
-                    aria-label={t('updater.later')}
-                    title={t('updater.later')}
-                    className="-mr-2 grid size-8 shrink-0 place-items-center rounded-md opacity-80 transition-[opacity,background-color] duration-150 hover:bg-black/20 hover:opacity-100"
-                >
-                    <svg viewBox="0 0 14 14" className="size-3" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden>
-                        <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" />
-                    </svg>
-                </button>
+                <IconButton icon={CrossIcon} size="sm" label={t('updater.later')} onClick={() => setHiddenFor(hideKey)} className="-mr-2 text-on-bar/85 hover:bg-black/20 hover:text-on-bar" />
             ) : null}
         </div>
     );

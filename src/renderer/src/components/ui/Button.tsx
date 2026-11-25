@@ -8,8 +8,23 @@ export type IconComponent = ComponentType<{ className?: string; 'aria-hidden'?: 
 // ─────────────────────────────── BlockButton ───────────────────────────────
 
 export type BlockVariant = 'default' | 'accent' | 'primary' | 'danger' | 'ghost';
-/** lg: the big launch block · md: page actions · sm: toolbars · xs: compact rows. */
+/**
+ * One height per size (DESIGN.md › Sizes):
+ * lg 78 (the launch block) · md 64 (two-line page/dialog actions) · sm 46 (toolbars, beside fields) · xs 34 (compact rows).
+ * Only lg and md have a subtitle; sm and xs are single-line.
+ */
 export type BlockSize = 'lg' | 'md' | 'sm' | 'xs';
+export type TwoLineSize = 'lg' | 'md';
+export type OneLineSize = 'sm' | 'xs';
+
+/** `subtitle` only exists on the two-line sizes, so a toolbar block can never grow a second line. */
+export type BlockSizing =
+    | {
+          size?: TwoLineSize;
+          /** Short, playful second line ending in "!" ("With Installed Mods!"). */
+          subtitle?: ReactNode;
+      }
+    | { size: OneLineSize; subtitle?: never };
 
 const BLOCK_VARIANTS: Record<BlockVariant, string> = {
     default: '',
@@ -23,22 +38,21 @@ const BLOCK_SIZES: Record<BlockSize, string> = { lg: 'umh-blk-lg', md: '', sm: '
 export const blockClasses = (variant: BlockVariant = 'default', size: BlockSize = 'md', className?: string) =>
     cn('umh-blk', BLOCK_VARIANTS[variant], BLOCK_SIZES[size], className);
 
-export interface BlockButtonProps extends Omit<ComponentProps<'button'>, 'title'> {
-    /** Bold first line. */
-    title: ReactNode;
-    /** Short, playful second line ("With Installed Mods!"). */
-    subtitle?: ReactNode;
-    variant?: BlockVariant;
-    size?: BlockSize;
-    /** Shows a spinner beside the title, disables the button and sets aria-busy. */
-    loading?: boolean;
-    /** Render the child element (e.g. a router Link) with block styles; title/subtitle are ignored. */
-    asChild?: boolean;
-}
+export type BlockButtonProps = Omit<ComponentProps<'button'>, 'title'> &
+    BlockSizing & {
+        /** Bold first line. */
+        title: ReactNode;
+        variant?: BlockVariant;
+        /** Shows a spinner beside the title, disables the button and sets aria-busy. */
+        loading?: boolean;
+        /** Render the child element (e.g. a router Link) with block styles; title/subtitle are ignored. */
+        asChild?: boolean;
+    };
 
 /**
  * The chunky, pressable block button with a ledge. The primary action of a screen is
- * `variant="accent"`; toolbars use `size="sm"` with a title only.
+ * `variant="accent"`, destructive actions `variant="danger"`, everything else `default`
+ * (`primary` for a secondary emphasis such as "Find" or "Browse"). Toolbars use `size="sm"`.
  *
  *   <BlockButton variant="accent" size="lg" title="Launch Stellar Blade" subtitle="With Installed Mods!" />
  */
@@ -95,7 +109,8 @@ const TO_BLOCK_SIZE: Record<ButtonSize, BlockSize> = { sm: 'xs', md: 'sm', lg: '
 export const buttonClasses = (variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string) =>
     variant === 'link'
         ? cn(
-              'inline-flex items-center gap-1 font-semibold text-acc-text underline-offset-2 transition-colors duration-150 hover:underline',
+              // The one text link-button: 13px bold accent text ("Show log", "Use the saved password").
+              'inline-flex items-center gap-1 text-sm font-bold text-acc-text underline-offset-2 transition-colors duration-150 hover:underline',
               'disabled:pointer-events-none disabled:opacity-50',
               className,
           )

@@ -69,11 +69,11 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
                   : t('play.launch.noMods');
 
     return (
-        <Panel asChild className="flex flex-col gap-3 p-2.5">
+        <Panel asChild padding="frame" className="flex flex-col gap-3">
             <section aria-labelledby="play-title">
                 <div className="grid gap-2.5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4 pb-2.5 md:pt-[26px] md:pr-[26px] md:pl-[34px]">
-                        <Heading id="play-title" className="max-[1100px]:text-[1.75rem]">{isServer ? t('play.serverHeading', { game: game.name }) : t('play.heading', { game: game.name })}</Heading>
+                        <Heading id="play-title">{isServer ? t('play.serverHeading', { game: game.name }) : t('play.heading', { game: game.name })}</Heading>
                         <Facts parts={playFacts(game, updateCount, t)} />
                         {game.valid ? (
                             <>
@@ -83,7 +83,7 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
                         ) : (
                             <div role="alert" className="flex flex-col items-start gap-3.5">
                                 <p className="text-base leading-[1.55]">{t('play.invalid.body', { game: game.name })}</p>
-                                <BlockLink to="/settings/games" size="sm" title={t('play.invalid.fix')} subtitle={t('play.invalid.fixHint')} />
+                                <BlockLink to="/settings/games" size="md" title={t('play.invalid.fix')} subtitle={t('play.invalid.fixHint')} />
                             </div>
                         )}
                     </div>

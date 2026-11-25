@@ -130,7 +130,7 @@ const ThemeGallery = memo(function ThemeGallery({ selected, game, onPick }: { se
 function ThemeGroupBlock({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="flex flex-col gap-2.5">
-            <h3 className="text-sm font-bold text-heading">{title}</h3>
+            <h3 className="umh-label">{title}</h3>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-x-4 gap-y-3.5">{children}</div>
         </section>
     );

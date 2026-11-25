@@ -45,7 +45,7 @@ function renderRow(view: ModloaderView, overrides: Partial<ModloaderRowViewProps
 describe('ModloaderRowView', () => {
     it('names the loader, explains it and offers install when required and missing', () => {
         const { container, handlers, button } = renderRow({ state: 'notInstalled', kind: 'ue4ss', required: true, nexusLink: null, failure: null });
-        expect(container.querySelector('h2')?.textContent).toBe('UE4SS mod loader');
+        expect(container.querySelector('h2')?.textContent).toBe('UE4SS Mod Loader');
         expect(container.textContent).toContain('Most mods for this game need it!');
         expect(container.textContent).toContain('Runs Lua, C++ and Blueprint mods');
         act(() => button('Install UE4SS')!.click());
@@ -54,7 +54,7 @@ describe('ModloaderRowView', () => {
 
     it('renders the DNA loader with its own name and install block', () => {
         const { container, button } = renderRow({ state: 'notInstalled', kind: 'dna', required: false, nexusLink: null, failure: null }, { heading: 'h3' });
-        expect(container.querySelector('h3')?.textContent).toBe('DNA mod loader');
+        expect(container.querySelector('h3')?.textContent).toBe('DNA Mod Loader');
         expect(container.textContent).toContain('Press F2 in game');
         expect(button('Install DNA')).toBeDefined();
     });
@@ -92,7 +92,7 @@ describe('ModloaderRowView', () => {
         expect(container.textContent).toContain('Downloading 4.2 / 10 MB');
         expect(container.textContent).toContain('42%');
         expect(button('Install UE4SS')).toBeUndefined();
-        act(() => button('Show activity')!.click());
+        act(() => button('Show Activity')!.click());
         expect(handlers.onShowActivity).toHaveBeenCalledOnce();
     });
 

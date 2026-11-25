@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Caret } from './Caret';
-import { fieldClasses } from './Input';
+import { FIELD_SIZES, fieldClasses } from './Input';
 import { menuContentClasses, menuItemClasses } from './DropdownMenu';
 
 export interface SelectOption<V extends string = string> {
@@ -35,7 +35,7 @@ export function Select<V extends string = string>({ value, onValueChange, option
                 className={cn(
                     fieldClasses,
                     'inline-flex cursor-pointer items-center justify-between gap-2 text-left data-[placeholder]:text-muted data-[state=open]:border-acc-text',
-                    size === 'sm' ? 'h-9 px-3 text-sm' : 'h-11 px-3.5 text-base',
+                    FIELD_SIZES[size],
                     // Full width unless the caller sets a width.
                     /(^|\s)(w-|min-w-|max-w-|flex-1)/.test(className ?? '') ? null : 'w-full',
                     className,

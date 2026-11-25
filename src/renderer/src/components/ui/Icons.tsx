@@ -26,6 +26,15 @@ export function DiscordIcon({ className }: IconProps) {
     );
 }
 
+/** The one ✕ (dialog close, dismiss, clear a field): square caps, heavy stroke, like the mockup. */
+export function CrossIcon({ className }: IconProps) {
+    return (
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="square" className={cn('size-3.5', className)} aria-hidden>
+            <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" />
+        </svg>
+    );
+}
+
 export type WindowGlyph = 'minimize' | 'maximize' | 'restore' | 'close';
 
 /** Window caption glyphs drawn on a 12px grid, like the native Windows ones but a touch bolder. */

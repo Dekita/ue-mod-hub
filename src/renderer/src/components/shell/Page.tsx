@@ -13,11 +13,11 @@ export interface PageProps {
 const WIDTHS = { narrow: 'max-w-[960px]', default: 'max-w-[1280px]', wide: 'max-w-[1600px]', full: 'max-w-none' } as const;
 
 /**
- * Standard page container inside the main scroll area: the mockup's 34px top / 80px side padding
- * (32px on narrow windows), children stacked with a 20px gap.
+ * Standard page container inside the main scroll area: 28px top, 80px sides (32px under 1200px),
+ * children stacked with a 20px gap. Every screen uses these; don't override the gap or padding.
  */
 export function Page({ children, className, width = 'default' }: PageProps) {
-    return <div className={cn('mx-auto flex w-full flex-col gap-5 px-8 pt-[34px] pb-10 min-[1200px]:px-20', WIDTHS[width], className)}>{children}</div>;
+    return <div className={cn('mx-auto flex w-full flex-col gap-5 px-8 pt-7 pb-10 min-[1200px]:px-20', WIDTHS[width], className)}>{children}</div>;
 }
 
 export interface PageHeaderProps {
@@ -32,7 +32,7 @@ export interface PageHeaderProps {
     icon?: ReactNode;
     /** Row under the title (a segmented strip, filters). */
     children?: ReactNode;
-    /** lg: the 40px display title (Play); md: 32px (most pages). */
+    /** lg: the 36px display title; md: the 28px page title (every page header). */
     size?: 'md' | 'lg';
     className?: string;
 }
@@ -43,10 +43,10 @@ export function PageHeader({ title, description, facts, actions, icon: _icon, ch
         <header className={cn('flex flex-col gap-4', className)}>
             <div className="flex items-center gap-3.5">
                 <div className="min-w-0 flex-1">
-                    <h1 className={cn('umh-h1', size === 'md' && 'text-[1.75rem]')}>{title}</h1>
-                    {facts ? <Facts parts={facts} className="mt-1" /> : description ? <p className="mt-1 text-[0.875rem] text-muted">{description}</p> : null}
+                    <h1 className={cn('umh-h1', size === 'md' && 'umh-h1-page')}>{title}</h1>
+                    {facts ? <Facts parts={facts} className="mt-1" /> : description ? <p className="umh-facts mt-1">{description}</p> : null}
                 </div>
-                {actions ? <div className="flex shrink-0 flex-wrap items-center gap-3.5">{actions}</div> : null}
+                {actions ? <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div> : null}
             </div>
             {children}
         </header>

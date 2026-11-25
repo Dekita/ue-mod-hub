@@ -1,8 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { NexusFeed, NexusMod } from '@shared/types';
-import { BlockButton, EmptyState, ErrorState, Panel, Spinner } from '@/components/ui';
-import { BlockNav } from '@/components/mods/BlockNav';
+import { BlockButton, BlockLink, EmptyState, ErrorState, Panel, Spinner } from '@/components/ui';
 import { useAdultReveal } from '@/components/mods/install-context';
 import type { InstallContext } from '@/components/mods/install-context';
 import { isJobActive, useTrackedJob } from '@/components/mods/install-tracker';
@@ -36,7 +35,7 @@ function ConnectNexus({ description }: { description: string }) {
             <EmptyState
                 title={t('mods.browse.noKey')}
                 description={description}
-                action={<BlockNav to="/settings/nexus" variant="primary" size="sm" className="min-w-[220px]" title={t('mods.browse.connect')} subtitle={t('mods.browse.connectSub')} />}
+                action={<BlockLink to="/settings/nexus" variant="primary" size="md" title={t('mods.browse.connect')} subtitle={t('mods.browse.connectSub')} />}
             />
         </Panel>
     );
@@ -51,7 +50,7 @@ function NexusErrorState({ error, onRetry, retrying }: { error: unknown; onRetry
                 <EmptyState
                     title={t('mods.browse.rateLimited')}
                     description={t('mods.browse.rateLimitedHint')}
-                    action={<BlockButton size="sm" title={t('common.retry')} subtitle={t('mods.browse.retrySub')} onClick={onRetry} loading={retrying} />}
+                    action={<BlockButton size="md" title={t('common.retry')} subtitle={t('mods.browse.retrySub')} onClick={onRetry} loading={retrying} />}
                 />
             </Panel>
         );
@@ -81,7 +80,7 @@ export function BrowseFeed({ ctx, feed, onOpen, onInstallFile }: BrowseFeedProps
                 <EmptyState
                     title={t('mods.browse.noNexus', { game: ctx.game.name })}
                     description={t('mods.browse.noNexusHint')}
-                    action={<BlockButton variant="primary" size="sm" title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} />}
+                    action={<BlockButton variant="primary" size="md" title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} />}
                 />
             </Panel>
         );

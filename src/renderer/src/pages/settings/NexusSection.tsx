@@ -26,7 +26,7 @@ export function NexusSection() {
     const hasKey = state?.hasKey ?? false;
 
     return (
-        <Panel asChild className="flex flex-col gap-3 px-5 py-[18px]">
+        <Panel asChild padding="md" className="flex flex-col gap-3">
             <section aria-labelledby="nexus-title">
                 <h2 id="nexus-title" className="umh-h2">
                     {t('settings.nexus.title')}

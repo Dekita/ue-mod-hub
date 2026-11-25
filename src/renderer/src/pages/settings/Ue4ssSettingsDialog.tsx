@@ -85,7 +85,7 @@ export function Ue4ssSettingsDialog({ game, open, onOpenChange }: { game: Manage
             ) : settings.data ? (
                 <div className="flex flex-col gap-4">
                     <section>
-                        <h3 className="text-lg font-extrabold text-heading">{t('ue4ss.common')}</h3>
+                        <h3 className="umh-h3 text-heading">{t('ue4ss.common')}</h3>
                         <div className="flex flex-col">
                             <SettingRow
                                 title={t('ue4ss.console')}
@@ -132,7 +132,7 @@ export function Ue4ssSettingsDialog({ game, open, onOpenChange }: { game: Manage
                             className="flex w-full items-center gap-2.5 rounded-md text-left"
                         >
                             <span className="min-w-0 flex-1">
-                                <span className="block text-lg font-extrabold text-heading">{t('ue4ss.showAll')}</span>
+                                <span className="umh-h3 block text-heading">{t('ue4ss.showAll')}</span>
                                 <span className="block text-sm text-muted">{t('ue4ss.showAllDescription')}</span>
                             </span>
                             <Caret open={showAll} />

@@ -21,8 +21,8 @@ const text = (parts: ReturnType<typeof loaderSummary>) => parts.map((p) => (type
 
 describe('loader names', () => {
     it('has a name per kind', () => {
-        expect(loaderName(t, 'ue4ss')).toBe('UE4SS mod loader');
-        expect(loaderName(t, 'dna')).toBe('DNA mod loader');
+        expect(loaderName(t, 'ue4ss')).toBe('UE4SS Mod Loader');
+        expect(loaderName(t, 'dna')).toBe('DNA Mod Loader');
     });
 });
 

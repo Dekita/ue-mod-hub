@@ -1,7 +1,6 @@
 import { useId, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BlockButton, Button, Caret, Facts, Heading, Input, Panel, Rule, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
+import { BlockButton, Button, Caret, Facts, Heading, Panel, Rule, SearchInput, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
 import { SafeMarkdown, openExternal } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
 import { Page } from '@/components/shell/Page';
@@ -58,17 +57,17 @@ export function AboutPage() {
                     <FaqTab />
                 </TabsContent>
                 <TabsContent value="changelog">
-                    <Panel className="px-6 py-7 sm:px-10">
+                    <Panel padding="md">
                         <SafeMarkdown source={changelog} className={DOC_PROSE} />
                     </Panel>
                 </TabsContent>
                 <TabsContent value="privacy">
-                    <Panel className="px-6 py-7 sm:px-10">
+                    <Panel padding="md">
                         <SafeMarkdown source={getDocument('privacy', locale)} className={DOC_PROSE} />
                     </Panel>
                 </TabsContent>
                 <TabsContent value="terms">
-                    <Panel className="px-6 py-7 sm:px-10">
+                    <Panel padding="md">
                         <SafeMarkdown source={getDocument('terms', locale)} className={DOC_PROSE} />
                     </Panel>
                 </TabsContent>
@@ -115,7 +114,7 @@ function AboutTab() {
                       : t('updater.idle');
 
     return (
-        <Panel className="flex flex-col gap-6 px-6 py-7 sm:px-9">
+        <Panel padding="md" className="flex flex-col gap-6">
             <div className="flex items-start gap-5">
                 <img src="logo.webp" alt="" className="hidden size-[84px] shrink-0 sm:block" draggable={false} />
                 <div className="min-w-0 flex-1">
@@ -193,10 +192,9 @@ function AboutTab() {
                     ) : null}
                 </div>
                 <BlockButton
-                    size="sm"
+                    size="md"
                     title={t('about.checkTitle')}
                     subtitle={t('about.checkSub')}
-                    className="min-w-[220px]"
                     loading={check.isPending || phase === 'checking'}
                     disabled={phase === 'disabled' || phase === 'downloading'}
                     onClick={() => check.mutate()}
@@ -224,12 +222,12 @@ function FaqTab() {
                     <Heading level={2}>{t('about.faqHead')}</Heading>
                     <p className="mt-0.5 text-muted">{t('about.faqDesc')}</p>
                 </div>
-                <Input
-                    icon={Search}
+                <SearchInput
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onValueChange={setQuery}
                     placeholder={t('common.search')}
                     aria-label={t('common.search')}
+                    clearLabel={t('common.clear')}
                     containerClassName="w-72 max-w-full"
                 />
             </div>

@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react';
 import { BlockButton } from '@/components/ui';
-import type { BlockSize, BlockVariant } from '@/components/ui';
+import type { BlockVariant } from '@/components/ui';
 import { openExternal } from '@/components/safe';
 import { isApiError } from '@/lib/api';
 import { formatPercent } from '@/lib/format';
@@ -66,31 +65,27 @@ export interface NexusInstallButtonProps {
     ctx: InstallContext;
     modId: number;
     fileId: number;
-    size?: BlockSize;
     variant?: BlockVariant;
-    /** Second line for the direct-install state. */
-    subtitle?: ReactNode;
     className?: string;
 }
 
-/** Install / update / reinstall one Nexus file as a block button (or "Mod Manager Download" on free accounts). */
-export function NexusInstallButton({ ctx, modId, fileId, size = 'xs', variant = 'default', subtitle, className }: NexusInstallButtonProps) {
+/** Install / update / reinstall one Nexus file as a compact (xs) block (or "Mod Manager Download" on free accounts). */
+export function NexusInstallButton({ ctx, modId, fileId, variant = 'default', className }: NexusInstallButtonProps) {
     const { t } = useI18n();
     const state = useNexusFileInstall(ctx, modId, fileId);
     if (state.mode === 'none') return null;
-    if (state.mode === 'busy') return <BlockButton size={size} variant={variant} loading title={<span className="tabular">{state.busyLabel}</span>} className={className} />;
+    if (state.mode === 'busy') return <BlockButton size="xs" variant={variant} loading title={<span className="tabular">{state.busyLabel}</span>} className={className} />;
     if (state.mode === 'browser') {
         return (
             <BlockButton
-                size={size}
+                size="xs"
                 variant={state.isInstalledFile ? 'default' : variant}
                 title={t('mods.install.mmDownload')}
-                subtitle={size === 'xs' ? undefined : state.premiumFailed ? t('mods.install.premiumFailedSub') : t('mods.install.mmDownloadSub')}
                 className={className}
                 onClick={state.run}
             />
         );
     }
     const label = state.isInstalledFile ? t('mods.install.reinstall') : state.isOtherFileInstalled ? t('mods.install.update') : t('mods.install.install');
-    return <BlockButton size={size} variant={state.isInstalledFile ? 'default' : variant} title={label} subtitle={size === 'xs' ? undefined : subtitle} className={className} onClick={state.run} />;
+    return <BlockButton size="xs" variant={state.isInstalledFile ? 'default' : variant} title={label} className={className} onClick={state.run} />;
 }

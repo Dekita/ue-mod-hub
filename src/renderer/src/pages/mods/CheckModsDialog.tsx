@@ -130,12 +130,11 @@ export function CheckModsDialog({ game, ctx, mods, updateMap, updates, verify, o
             footer={
                 <>
                     {updateCount > 0 && direct.length < updateCount ? <p className="mr-auto max-w-[46%] pl-3 text-sm text-muted">{t('mods.installed.updateAllPremium')}</p> : null}
-                    <BlockButton size="sm" className="min-w-[150px]" title={t('mods.check.again')} subtitle={t('mods.check.againSub')} loading={loading} onClick={onCheckAgain} />
-                    {repairable.length > 1 ? <BlockButton size="sm" className="min-w-[150px]" title={t('mods.verify.repairAll')} subtitle={t('mods.check.repairAllSub', { count: repairable.length })} onClick={onRepairAll} /> : null}
+                    <BlockButton size="md" title={t('mods.check.again')} subtitle={t('mods.check.againSub')} loading={loading} onClick={onCheckAgain} />
+                    {repairable.length > 1 ? <BlockButton size="md" title={t('mods.verify.repairAll')} subtitle={t('mods.check.repairAllSub', { count: repairable.length })} onClick={onRepairAll} /> : null}
                     <BlockButton
-                        size="sm"
+                        size="md"
                         variant="accent"
-                        className="min-w-[190px]"
                         title={t('mods.check.updateAll')}
                         subtitle={direct.length ? t('mods.check.updateAllSub', { count: direct.length }) : t('mods.check.updateAllNone')}
                         loading={updating}

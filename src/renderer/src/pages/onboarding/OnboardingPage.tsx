@@ -44,7 +44,7 @@ export function OnboardingPage() {
                         <header className="flex shrink-0 items-start gap-5 px-8 pt-7 pb-5 [@media(max-height:720px)]:pt-4 [@media(max-height:720px)]:pb-3">
                             <img src="logo.webp" alt="" className="mt-1 hidden size-16 shrink-0 sm:block [@media(max-height:720px)]:hidden" draggable={false} />
                             <div className="min-w-0 flex-1">
-                                <Heading className="[@media(max-height:720px)]:text-[1.75rem]">{t('onboarding.title')}</Heading>
+                                <Heading>{t('onboarding.title')}</Heading>
                                 <p className="mt-1 text-[0.875rem] text-muted">{t('onboarding.tagline')}</p>
                             </div>
                         </header>
@@ -185,7 +185,7 @@ function GamesStep() {
                 <p className="min-w-[220px] flex-1 text-sm text-muted">
                     <strong className="font-bold text-text">{t('onboarding.games.cantSee')}</strong> {t('onboarding.games.addFolderHint')}
                 </p>
-                <BlockButton size="sm" title={t('onboarding.games.pickTitle')} subtitle={t('onboarding.games.pickSub')} onClick={() => pick.mutate()} loading={pick.isPending} />
+                <BlockButton size="md" title={t('onboarding.games.pickTitle')} subtitle={t('onboarding.games.pickSub')} onClick={() => pick.mutate()} loading={pick.isPending} />
             </div>
             {games.length === 0 ? <p className="text-sm text-muted">{t('onboarding.games.needOne')}</p> : null}
         </>
@@ -207,7 +207,7 @@ function NexusStep({ onSaved }: { onSaved: () => void }) {
             ) : (
                 <>
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                        <BlockButton size="sm" className="min-w-[220px]" title={t('onboarding.nexus.getKeyTitle')} subtitle={t('onboarding.nexus.getKeySub')} onClick={() => void openExternal(NEXUS_API_KEYS_URL)} />
+                        <BlockButton size="md" title={t('onboarding.nexus.getKeyTitle')} subtitle={t('onboarding.nexus.getKeySub')} onClick={() => void openExternal(NEXUS_API_KEYS_URL)} />
                         <p className="min-w-[220px] flex-1 text-sm text-muted">{t('onboarding.nexus.howTo')}</p>
                     </div>
                     <KeyForm onSaved={onSaved} />

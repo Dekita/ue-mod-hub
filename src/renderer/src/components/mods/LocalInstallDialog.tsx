@@ -83,11 +83,10 @@ function LocalInstallView({ game, archivePath, onClose }: { game: ManagedGame; a
             }
             footer={
                 <>
-                    <BlockButton size="sm" className="min-w-[150px]" title={t('common.cancel')} onClick={close} disabled={install.isPending} />
+                    <BlockButton size="md" title={t('common.cancel')} onClick={close} disabled={install.isPending} />
                     <BlockButton
-                        size="sm"
+                        size="md"
                         variant="accent"
-                        className="min-w-[220px]"
                         title={t('mods.local.install')}
                         subtitle={shownTarget ? t('mods.local.installSub', { target: targetLabel(t, shownTarget) }) : t('mods.local.reading')}
                         loading={install.isPending}

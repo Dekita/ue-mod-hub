@@ -64,7 +64,7 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                 className,
             )}
         >
-            <div className="relative mx-1.5 mt-1.5 h-32 shrink-0 overflow-hidden rounded-md border-3 border-edge2">
+            <div className="umh-card-art h-32">
                 <ModArt url={pictureUrl} blurred={hidden} muted={muted} className="size-full" />
                 {hidden && onReveal ? (
                     <div className="absolute inset-0 z-10 grid place-items-center">
@@ -72,8 +72,8 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                     </div>
                 ) : null}
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-px px-3 pt-[9px] pb-2.5">
-                <h3 className="min-w-0 text-[1rem] leading-tight font-extrabold text-name">
+            <div className="umh-card-body">
+                <h3 className="umh-h3 min-w-0 text-name">
                     <button
                         type="button"
                         data-open
@@ -84,12 +84,12 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                         <PlainText text={name} lines={2} />
                     </button>
                 </h3>
-                <PlainText as="p" text={by} lines={1} className="text-xs text-muted" />
+                <PlainText as="p" text={by} lines={1} className="umh-card-meta" />
                 {summary ? <PlainText as="p" text={summary} lines={2} className="mt-1 text-[0.875rem] leading-[1.35] text-heading" /> : null}
-                <p className="mt-auto truncate pt-1.5 text-xs text-muted tabular">{meta}</p>
+                <p className="umh-card-meta mt-auto truncate pt-1.5 tabular">{meta}</p>
             </div>
             {flag ? (
-                <div className={cn('relative flex min-h-[31px] items-center gap-3 border-t-3 border-edge px-3 py-1 text-xs font-bold', FLAG_TONES[flag.tone])}>
+                <div className={cn('relative flex min-h-[31px] items-center gap-3 border-t-3 border-edge px-3 py-1 text-sm font-bold', FLAG_TONES[flag.tone])}>
                     <div className="min-w-0 flex-1">
                         <p className="truncate tabular">{flag.label}</p>
                         {flag.progress !== undefined ? <ProgressBar value={flag.progress} size="xs" tone="accent" label={typeof flag.label === 'string' ? flag.label : name} className="mt-1 mb-0.5" /> : null}

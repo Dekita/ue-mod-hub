@@ -252,7 +252,7 @@ function ServerDetails({ game, server, open, onOpenChange }: { game: ManagedGame
                                                 {t('servers.join.remember')}
                                             </label>
                                             {server.hasSavedPassword ? (
-                                                <Button size="sm" variant="link" className="text-sm" onClick={() => setReplaceSaved(false)}>
+                                                <Button variant="link" onClick={() => setReplaceSaved(false)}>
                                                     {t('servers.join.useSaved')}
                                                 </Button>
                                             ) : null}
@@ -283,7 +283,7 @@ function Step({ title, done, children }: { title: string; done: boolean; childre
     const { t } = useI18n();
     return (
         <div>
-            <h4 className="text-lg font-extrabold text-heading">
+            <h4 className="umh-h3 text-heading">
                 {title}
                 {done ? <span className="ml-2 text-sm font-bold text-acc-text">{t('servers.join.done')}</span> : null}
             </h4>

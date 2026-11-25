@@ -498,6 +498,29 @@
             0 10px 22px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
         font-weight: 600;
     }
+    /* Card anatomy (mods, servers, games): art inset 6px in a dark frame, then the text block. */
+    .umh-card-art {
+        position: relative;
+        flex-shrink: 0;
+        margin: 6px 6px 0;
+        overflow: hidden;
+        border: 3px solid var(--c-edge2);
+        border-radius: 6px;
+    }
+    .umh-card-body {
+        display: flex;
+        min-width: 0;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 1px;
+        padding: 10px 12px;
+    }
+    /* Muted 13px lines on cards (author, meta). */
+    .umh-card-meta {
+        color: var(--c-muted);
+        font-size: 0.8125rem;
+        line-height: 1.15rem;
+    }
     /* Dark inset well: inputs, the game select field, read-only values. */
     .umh-inset {
         background: var(--c-inset);
@@ -517,11 +540,40 @@
     }
     .umh-h1 {
         margin: 0;
-        font-size: 2.25rem;
+        /* 36px, easing to 28px on narrow windows (960 wide). */
+        font-size: clamp(1.75rem, 2.8vw, 2.25rem);
         line-height: 1.15;
         font-weight: 800;
         letter-spacing: -0.5px;
         color: var(--c-heading);
+    }
+    /* Page title (PageHeader): every screen but Play's display title. */
+    .umh-h1-page {
+        font-size: 1.75rem;
+        line-height: 1.15;
+    }
+    /* Dialog title. */
+    .umh-h-dialog {
+        margin: 0;
+        font-size: 1.4375rem;
+        line-height: 1.25;
+        font-weight: 700;
+        color: var(--c-heading);
+    }
+    /* Card titles (mods, servers, games). */
+    .umh-h3 {
+        margin: 0;
+        font-size: 1rem;
+        line-height: 1.25;
+        font-weight: 700;
+    }
+    /* Small muted group label above a run of options ("Game themes"). */
+    .umh-label {
+        margin: 0;
+        font-size: 0.8125rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        color: var(--c-muted);
     }
     .umh-h2 {
         margin: 0;
@@ -540,6 +592,12 @@
     .umh-facts {
         color: var(--c-muted);
         font-size: 0.875rem;
+        line-height: 1.25rem;
+    }
+    /* On cards. */
+    .umh-facts-sm {
+        font-size: 0.8125rem;
+        line-height: 1.15rem;
     }
     .umh-facts em {
         font-style: normal;
@@ -556,7 +614,10 @@
         justify-content: center;
         gap: 1px;
         min-width: 0;
-        padding: 12px 16px;
+        /* One height per size (DESIGN.md › Sizes): md 64 two-line, lg 78, sm 46 = fields, xs 34. */
+        --blk-h: 64px;
+        height: var(--blk-h);
+        padding: 0 16px;
         border: 3px solid var(--c-edge);
         border-radius: 8px;
         background: var(--c-card);
@@ -577,7 +638,7 @@
             filter 140ms var(--ease-out),
             background-color 140ms var(--ease-out);
     }
-    .umh-blk > .umh-blk-title {
+    .umh-blk .umh-blk-title {
         font-size: 1rem;
         font-weight: 700;
         letter-spacing: -0.1px;
@@ -587,7 +648,7 @@
         text-overflow: ellipsis;
         white-space: nowrap;
     }
-    .umh-blk > .umh-blk-sub {
+    .umh-blk .umh-blk-sub {
         font-size: 0.8125rem;
         font-weight: 400;
         max-width: 100%;
@@ -636,9 +697,9 @@
             0 1px 0 var(--c-acc-lo),
             0 8px 16px rgb(var(--shade) / calc(var(--shade-a) * 0.88));
     }
-    .umh-blk-accent > .umh-blk-title,
-    .umh-blk-primary > .umh-blk-title,
-    .umh-blk-danger > .umh-blk-title {
+    .umh-blk-accent .umh-blk-title,
+    .umh-blk-primary .umh-blk-title,
+    .umh-blk-danger .umh-blk-title {
         color: inherit;
     }
     .umh-blk-primary {
@@ -658,7 +719,7 @@
         color: var(--c-muted);
         box-shadow: none;
     }
-    .umh-blk-ghost > .umh-blk-title {
+    .umh-blk-ghost .umh-blk-title {
         color: inherit;
     }
     .umh-blk-ghost:hover:not(:disabled, [aria-disabled='true']) {
@@ -672,24 +733,27 @@
     }
 
     .umh-blk-lg {
-        padding: 16px 20px;
+        --blk-h: 78px;
+        padding: 0 20px;
     }
-    .umh-blk-lg > .umh-blk-title {
+    .umh-blk-lg .umh-blk-title {
         font-size: 1.125rem;
     }
     .umh-blk-sm {
-        padding: 9px 18px;
+        --blk-h: 46px;
+        padding: 0 18px;
     }
-    .umh-blk-sm > .umh-blk-title {
+    .umh-blk-sm .umh-blk-title {
         font-size: 0.9375rem;
         font-weight: 600;
     }
     .umh-blk-xs {
-        padding: 5px 12px;
+        --blk-h: 34px;
+        padding: 0 12px;
         border-radius: 7px;
         --ledge-h: 3px;
     }
-    .umh-blk-xs > .umh-blk-title {
+    .umh-blk-xs .umh-blk-title {
         font-size: 0.8125rem;
         font-weight: 600;
     }
@@ -699,20 +763,25 @@
             inset 0 1px 0 rgb(255 255 255 / 0.22),
             0 3px 0 var(--c-acc-lo);
     }
-    /* Horizontal content (icon-only, label + spinner) */
-    .umh-blk-row {
+    /* Single-line sizes (sm, xs) lay their content out in a row: label + caret/spinner/count. */
+    .umh-blk-row,
+    .umh-blk-sm,
+    .umh-blk-xs {
         flex-direction: row;
         gap: 8px;
     }
     .umh-blk-square {
         padding: 0;
-        aspect-ratio: 1;
+        width: var(--blk-h);
     }
 
     /* ── segmented tab strip ── */
     .umh-seg {
         display: flex;
         min-width: 0;
+        /* Same heights as fields and sm/xs blocks so toolbars line up. */
+        --seg-h: 46px;
+        height: var(--seg-h);
         overflow: hidden;
         border: 3px solid var(--c-edge);
         border-radius: 8px;
@@ -721,7 +790,8 @@
     .umh-seg-cell {
         flex: 1 1 0;
         min-width: 0;
-        padding: 10px 8px;
+        padding: 0 10px;
+        line-height: calc(var(--seg-h) - 6px);
         text-align: center;
         font-size: 0.9375rem;
         color: var(--c-muted);
@@ -756,8 +826,10 @@
         opacity: 0.5;
         cursor: not-allowed;
     }
+    .umh-seg-sm {
+        --seg-h: 34px;
+    }
     .umh-seg-sm .umh-seg-cell {
-        padding: 6px 8px;
         font-size: 0.8125rem;
     }
 }

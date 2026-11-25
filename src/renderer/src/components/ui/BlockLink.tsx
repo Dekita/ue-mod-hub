@@ -2,19 +2,18 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { LinkProps } from 'react-router-dom';
 import { blockClasses } from './Button';
-import type { BlockSize, BlockVariant } from './Button';
+import type { BlockSizing, BlockVariant } from './Button';
 
-export interface BlockLinkProps extends Omit<LinkProps, 'title'> {
-    /** Bold first line. */
-    title: ReactNode;
-    /** Short, playful second line ("Change your active mods!"). */
-    subtitle?: ReactNode;
-    variant?: BlockVariant;
-    size?: BlockSize;
-}
+export type BlockLinkProps = Omit<LinkProps, 'title'> &
+    BlockSizing & {
+        /** Bold first line. */
+        title: ReactNode;
+        variant?: BlockVariant;
+    };
 
 /**
- * A BlockButton that navigates: a router Link with the same two-line block look.
+ * A BlockButton that navigates: a router Link with the same block look and sizes. Use it for
+ * every block that goes to another screen ("Connect Nexus Mods" → Settings).
  *
  *   <BlockLink to="/mods/lists" title="Load New Modlist" subtitle="Change your active mods!" />
  */

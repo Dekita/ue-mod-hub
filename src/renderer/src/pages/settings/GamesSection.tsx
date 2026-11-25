@@ -48,7 +48,7 @@ export function GamesSection() {
         >
             {showDetect ? (
                 <div id="detected-games" className="flex animate-fade-in flex-col gap-2.5 border-t-3 border-edge pt-3.5">
-                    <h3 className="text-base font-extrabold text-heading">{t('settings.games.detected')}</h3>
+                    <h3 className="umh-h3 text-heading">{t('settings.games.detected')}</h3>
                     <DetectedGames hideManaged />
                 </div>
             ) : null}
@@ -137,12 +137,12 @@ function GameCard({ game, onOpen }: { game: ManagedGame; onOpen: () => void }) {
                 isActive && 'border-acc-hi',
             )}
         >
-            <div className="relative mx-1.5 mt-1.5 aspect-video shrink-0 overflow-hidden rounded-md border-3 border-edge2">
+            <div className="umh-card-art aspect-video">
                 <GameArt gameKey={game.gameKey} name={game.name} muted={!game.valid} className="size-full" />
                 <ArtFlags game={game} isActive={isActive} />
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pt-2.5 pb-3">
-                <h3 className="min-w-0 text-[1rem] leading-snug font-extrabold text-heading">
+            <div className="umh-card-body">
+                <h3 className="umh-h3 min-w-0 text-heading">
                     <button
                         type="button"
                         data-open
@@ -153,7 +153,7 @@ function GameCard({ game, onOpen }: { game: ManagedGame; onOpen: () => void }) {
                         {game.name}
                     </button>
                 </h3>
-                <Facts parts={facts} className="truncate text-xs" />
+                <Facts parts={facts} size="sm" className="truncate" />
                 <p className={cn('selectable relative mt-1 truncate font-mono text-xs', game.valid ? 'text-muted' : 'text-warning-ink line-through')} title={game.path}>
                     {game.path}
                 </p>
@@ -228,11 +228,11 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                 footerClassName="justify-between"
                 footer={
                     <>
-                        <BlockButton size="sm" variant="danger" title={t('settings.games.unmanage')} subtitle={t('settings.games.unmanageSub')} onClick={() => void onRemove()} loading={remove.isPending} />
+                        <BlockButton size="md" variant="danger" title={t('settings.games.unmanage')} subtitle={t('settings.games.unmanageSub')} onClick={() => void onRemove()} loading={remove.isPending} />
                         <div className="flex flex-wrap gap-3">
                             {!isActive ? (
                                 <BlockButton
-                                    size="sm"
+                                    size="md"
                                     variant="primary"
                                     title={t('settings.games.setActive')}
                                     subtitle={t('settings.games.setActiveSub')}
@@ -240,13 +240,13 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                                     loading={setActive.isPending}
                                 />
                             ) : null}
-                            <BlockButton size="sm" title={t('common.done')} onClick={onClose} className="min-w-28 self-stretch" />
+                            <BlockButton size="md" title={t('common.done')} onClick={onClose} />
                         </div>
                     </>
                 }
             >
                 <section className="flex flex-col gap-1.5" aria-labelledby="game-folder-title">
-                    <h3 id="game-folder-title" className="text-base font-bold text-heading">
+                    <h3 id="game-folder-title" className="umh-h3 text-heading">
                         {t('settings.games.dialogFolder')}
                     </h3>
                     <div className="flex flex-wrap items-center gap-3">
@@ -268,7 +268,7 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                 <Rule />
 
                 <section className="flex flex-col gap-2.5" aria-labelledby="game-loader-title">
-                    <h3 id="game-loader-title" className="text-base font-bold text-heading">
+                    <h3 id="game-loader-title" className="umh-h3 text-heading">
                         {t('settings.games.loaderTitle')}
                     </h3>
                     {game.modloaders.length === 0 ? <p className="text-sm text-muted">{t('settings.games.loaderNone')}</p> : <ModloaderList game={game} heading="h4" />}

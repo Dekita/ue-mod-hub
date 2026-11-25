@@ -1,26 +1,8 @@
 import { useDeferredValue, useState } from 'react';
-import { Search, X } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ManagedGame } from '@shared/types';
-import {
-    BlockButton,
-    BlockLink,
-    Caret,
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuTrigger,
-    EmptyState,
-    ErrorState,
-    FrameBox,
-    IconButton,
-    Input,
-    Panel,
-    SegTabs,
-    Skeleton,
-} from '@/components/ui';
+import { BlockButton, BlockLink, Caret, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger, EmptyState, ErrorState, FrameBox, Panel, SearchInput, SegTabs, Skeleton } from '@/components/ui';
 import { Page, PageHeader } from '@/components/shell/Page';
 import { GameArt } from '@/components/game/GameArt';
 import { hasServerBrowser } from '@/components/game/labels';
@@ -40,7 +22,7 @@ export function ServersPage() {
 
     if (isLoading) {
         return (
-            <Page className="gap-[18px] pt-7">
+            <Page>
                 <PageHeader title={t('servers.browserTitle')} description={t('servers.description')} />
                 <ServerGridSkeleton />
             </Page>
@@ -89,7 +71,7 @@ function ServerBrowser({ game }: { game: ManagedGame }) {
     const totalPlayers = all.reduce((sum, s) => sum + (s.players ?? 0), 0);
 
     return (
-        <Page className="gap-[18px] pt-7">
+        <Page>
             <PageHeader
                 title={t('servers.browserTitle')}
                 facts={
@@ -108,21 +90,20 @@ function ServerBrowser({ game }: { game: ManagedGame }) {
                 }
                 actions={
                     <>
-                        <Input
-                            icon={Search}
+                        <SearchInput
                             value={filter.query}
-                            onChange={(e) => set('query', e.target.value)}
+                            onValueChange={(v) => set('query', v)}
                             placeholder={t('servers.search')}
                             aria-label={t('servers.search')}
+                            clearLabel={t('common.clear')}
                             containerClassName="w-[320px] max-[1000px]:w-[220px]"
                             maxLength={100}
-                            trailing={filter.query ? <IconButton icon={X} size="xs" label={t('common.clear')} tooltip={false} onClick={() => set('query', '')} /> : null}
                         />
                         <BlockButton variant="primary" size="sm" title={t('servers.refresh')} onClick={onRefresh} loading={refresh.isPending} disabled={servers.isLoading} />
                     </>
                 }
             >
-                <div className="flex flex-wrap items-center gap-3.5">
+                <div className="flex flex-wrap items-center gap-3">
                     <SegTabs<ServerSort>
                         aria-label={t('servers.sort.label')}
                         size="sm"
@@ -137,7 +118,7 @@ function ServerBrowser({ game }: { game: ManagedGame }) {
                     />
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <BlockButton size="xs" className="umh-blk-row" title={filters ? `${t('servers.filters.label')} · ${filters}` : t('servers.filters.label')}>
+                            <BlockButton size="xs" title={filters ? `${t('servers.filters.label')} · ${filters}` : t('servers.filters.label')}>
                                 <Caret />
                             </BlockButton>
                         </DropdownMenuTrigger>
