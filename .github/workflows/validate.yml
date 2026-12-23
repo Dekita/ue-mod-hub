@@ -1,0 +1,34 @@
+# Type-checks, lints, tests (`yarn validate`) and builds every push and pull request, on Windows: the app's
+# main target, and where the file-system tests (junctions, locked files, drive paths) mean something.
+name: Validate
+
+on:
+    # Pushes to the long-lived branches only: a branch with a pull request open is covered by the
+    # pull_request run, and would otherwise be checked twice.
+    push:
+        branches: [master, rewrite]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: validate-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    validate:
+        runs-on: windows-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  # The oldest line package.json allows ("engines": { "node": ">=22.18" }), not whatever is
+                  # newest: a new major must not start failing runs on its own.
+                  node-version: 22.x
+                  cache: yarn
+            - run: yarn install --frozen-lockfile
+            - run: yarn validate
+            # The tests never bundle the app: this catches what only the bundler sees.
+            - run: yarn build
