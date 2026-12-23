@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/safe/ExternalLink.tsx
+* 
+* Opens http(s) links in the OS browser through the main process, never in the app window.
+* 
+*/
 import type { MouseEvent, ReactNode } from 'react';
 import { call, errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';

@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/base/events.ts
+* 
+* Event bus that broadcasts main-process events to every open window.
+* 
+*/
 import { BrowserWindow } from 'electron';
 import { IPC_EVENT_CHANNEL } from '@shared/contract';
 import type { EventBus } from '../core';

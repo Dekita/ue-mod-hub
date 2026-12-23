@@ -1,9 +1,16 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/States.tsx
+* 
+* Loading skeleton, empty state and error state placeholders for screens and lists.
+* 
+*/
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { errorMessage } from '@/lib/api';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { BlockButton } from './Button';
-import type { IconComponent } from './Button';
 
 /** A loading placeholder in the card colour. */
 export function Skeleton({ className, ...rest }: ComponentProps<'div'>) {
@@ -11,8 +18,6 @@ export function Skeleton({ className, ...rest }: ComponentProps<'div'>) {
 }
 
 export interface EmptyStateProps {
-    /** @deprecated Ignored: empty states are plain text plus a button. */
-    icon?: IconComponent;
     title: ReactNode;
     description?: ReactNode;
     /** Block buttons, at least 220px wide: `md` (two-line) in a page-sized state, `sm` in a small one. */
@@ -48,7 +53,7 @@ export interface ErrorStateProps {
 }
 
 export function ErrorState({ title, error, onRetry, retrying, size = 'md', className }: ErrorStateProps) {
-    const t = useT();
+    const { t } = useI18n();
     return (
         <div role="alert" className={cn('flex flex-col items-center justify-center text-center', size === 'md' ? 'gap-4 px-6 py-14' : 'gap-2.5 px-4 py-6', className)}>
             <div className="max-w-md">
@@ -57,17 +62,5 @@ export function ErrorState({ title, error, onRetry, retrying, size = 'md', class
             </div>
             {onRetry ? <BlockButton size="sm" title={t('common.retry')} onClick={onRetry} loading={retrying} /> : null}
         </div>
-    );
-}
-
-export function Kbd({ className, ...rest }: ComponentProps<'kbd'>) {
-    return (
-        <kbd
-            className={cn(
-                'inline-flex h-6 min-w-6 items-center justify-center rounded-[5px] border-2 border-b-4 border-edge bg-card px-1.5 font-sans text-xs font-bold text-text',
-                className,
-            )}
-            {...rest}
-        />
     );
 }

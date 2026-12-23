@@ -1,4 +1,13 @@
-/** Host routing for the app:// scheme. Electron-free so it can be unit-tested. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/base/app-scheme.ts
+* 
+* Routes app:// protocol requests to per-host handlers without depending on Electron.
+* 
+* Host routing for the app:// scheme. Electron-free so it can be unit-tested.
+* 
+*/
 
 export type AppRequestHandler = (request: Request) => Promise<Response>;
 

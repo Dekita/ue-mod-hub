@@ -1,9 +1,15 @@
-/**
- * URL policy for untrusted content (mod descriptions, server text, markdown).
- *  - links: http/https only
- *  - images: https only
- * Everything else (javascript:, data:, file:, vbscript:, blob:, relative paths, …) is refused.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/lib/safe-url.ts
+* 
+* URL policy for untrusted content (mod descriptions, server text, markdown).
+*  - links: http/https only
+*  - images: https only
+* Everything else (javascript:, data:, file:, vbscript:, blob:, relative paths, …) is refused.
+* 
+*/
+import { APP_SCHEME, IMAGE_HOST } from '@shared/csp';
 
 /**
  * Control characters, whitespace, zero-width and bidi-override characters are never valid inside a
@@ -63,6 +69,42 @@ export function safeLinkUrl(raw: string): string | null {
 /** Returns a normalised https URL, or null if the value must not be loaded as an image. */
 export function safeImageUrl(raw: string): string | null {
     return parse(raw, ['https:']);
+}
+
+/** True for nexusmods.com and its subdomains (staticdelivery, images, …). */
+export function isNexusHost(hostname: string): boolean {
+    const host = hostname.toLowerCase();
+    return host === IMAGE_HOST || host.endsWith(`.${IMAGE_HOST}`);
+}
+
+/**
+ * Images in mod descriptions load only from Nexus Mods over https. Any other site could swap a
+ * picture for something else later, or count who looks at it (a tracking pixel), and an app has
+ * fewer protections than a browser; those images get a placeholder instead.
+ */
+export function nexusImageUrl(raw: string): string | null {
+    const safe = safeImageUrl(raw);
+    return safe && isNexusHost(new URL(safe).hostname) ? safe : null;
+}
+
+/**
+ * What an `<img>` may load at all, the same list as the CSP's `img-src`: Nexus Mods over https, the
+ * app's own files (game art over app://, a path on its own origin) and a `data:` picture. Null for
+ * anything else. Text an author wrote never gets this far: it goes through `nexusImageUrl`.
+ */
+export function appImageUrl(raw: string): string | null {
+    if (typeof raw !== 'string' || raw.length === 0) return null;
+    if (/^data:image\/[a-z0-9.+-]+[;,]/i.test(raw)) return raw;
+    const remote = nexusImageUrl(raw);
+    if (remote) return remote;
+    if (raw.length > 2048 || hasForbiddenChar(raw)) return null;
+    const page = typeof window === 'undefined' ? null : window.location;
+    try {
+        const url = new URL(raw, page?.href);
+        return url.protocol === `${APP_SCHEME}:` || (page !== null && url.protocol === page.protocol && url.host === page.host) ? raw : null;
+    } catch {
+        return null;
+    }
 }
 
 /** Extracts a YouTube video id from an id or a youtube.com / youtu.be URL. */

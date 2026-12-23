@@ -7,11 +7,19 @@
     "repository": "git@github.com:dekita/ue-mod-hub",
     "author": "DekitaRPG <dekitarpg@gmail.com>",
     "license": "SEE LICENSE IN LICENSE",
-    "main": "out/main/index.js",
+    "main": "build/main/index.cjs",
+    "type": "module",
+    "engines": {
+        "node": ">=22.18"
+    },
     "scripts": {
         "dev": "electron-vite dev",
         "build": "electron-vite build",
         "dev:web": "vite --config vite.web.config.ts",
+        "gen:fonts": "node scripts/gen-fonts.mjs",
+        "gen:themes": "node scripts/generate-themes.mjs",
+        "fetch:listings": "node scripts/fetch-mod-listings.mjs",
+        "build:configs": "node scripts/build-config-index.mjs",
         "preview": "electron-vite preview",
         "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
         "lint": "eslint .",
@@ -20,7 +28,9 @@
         "validate": "yarn typecheck && yarn lint && yarn test",
         "dist": "yarn validate && electron-vite build && electron-builder --publish never",
         "release": "yarn validate && electron-vite build && electron-builder --publish always",
-        "postinstall": "node node_modules/electron/install.js && electron-builder install-app-deps"
+        "dist:linux": "node scripts/build-linux.mjs",
+        "release:linux": "node scripts/build-linux.mjs --publish",
+        "postinstall": "node node_modules/electron/install.js"
     },
     "dependencies": {
         "7zip-bin": "^5.2.0",
@@ -29,10 +39,8 @@
         "node-unrar-js": "^2.0.2"
     },
     "devDependencies": {
-        "@fontsource-variable/inter": "^5.3.0",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/react-query": "^5.108.4",
-        "@testing-library/react": "^16.3.3",
         "@types/node": "^24.0.0",
         "@types/react": "^19.0.0",
         "@types/react-dom": "^19.0.0",

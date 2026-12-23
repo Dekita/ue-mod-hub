@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/logs/tail.ts
+* 
+* Reads the last chunk of a log file and drops the partial first line when truncated.
+* 
+*/
 import { open } from 'node:fs/promises';
 
 export const LOG_TAIL_BYTES = 512 * 1024;

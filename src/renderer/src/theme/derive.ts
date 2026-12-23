@@ -1,32 +1,42 @@
-/**
- * Maps a classic `--dek-*` theme (the original app's theme files, and the theme files games ship
- * with) onto the app's colour tokens. Shared by scripts/generate-themes.mjs (the built-in themes)
- * and the runtime ("Match my game" with a game's own theme file), so both look the same.
- *
- * Each legacy colour is mapped onto the token it played in the original app:
- *
- *   body      ← body-color            (window background behind the art)
- *   text      ← text-color            (body copy)
- *   muted     ← modal-text-color      (secondary copy; derived from text when it is not dimmer)
- *   panel     ← modal-body-color      (modals and big panels)
- *   card      ← card-body-color       (cards and default block buttons)
- *   edge      ← modal-border-color    (the chunky 3px borders)
- *   bar       ← info-normal           (the title bar strip / appbar)
- *   pri       ← primary-normal        (btn-primary), pri-hi ← primary-light
- *   acc       ← success-normal        (the original launch button was btn-success),
- *   acc-lo    ← success-darker        (its border / the ledge)
- *   acc-text  ← warning-normal        (the active nav link was text-warning)
- *   name      ← primary-light         (mod and server names)
- *
- * Derived (no legacy equivalent): edge2, inset, nav, heading, and on-* colours for text on fills.
- *
- * Contrast safety net, for TEXT only: `text` and `heading` ≥ 7:1, every other text colour ≥ 4.5:1
- * against the surfaces it sits on. Colours are nudged in lightness (hue kept), never replaced.
- * Surfaces are left alone, except where even pure white/black text could not reach 7:1 on them;
- * those move in lightness only (reported through `report`).
- *
- * Erasable TypeScript only (Node runs this file directly for the generator script).
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/theme/derive.ts
+* 
+* Maps a classic `--dek-*` theme (the original app's theme files, and the theme files games ship
+* with) onto the app's colour tokens. Shared by scripts/generate-themes.mjs (the built-in themes)
+* and the runtime ("Match my game" with a game's own theme file), so both look the same.
+* 
+* Each legacy colour is mapped onto the token it played in the original app:
+* 
+*   body      ← body-color            (window background behind the art)
+*   text      ← text-color            (body copy)
+*   muted     ← modal-text-color      (secondary copy; derived from text when it is not dimmer)
+*   panel     ← modal-body-color      (modals and big panels)
+*   card      ← card-body-color       (cards and default block buttons)
+*   edge      ← modal-border-color    (the chunky 3px borders)
+*   bar       ← info-normal           (the title bar strip / appbar)
+*   pri       ← primary-normal        (btn-primary), pri-hi ← primary-light
+*   acc       ← success-normal        (the original launch button was btn-success),
+*   acc-lo    ← success-darker        (its border / the ledge)
+*   acc-text  ← warning-normal        (the active nav link was text-warning)
+*   name      ← primary-light         (mod and server names)
+* 
+* Derived (no legacy equivalent): edge2, inset, nav, heading, and on-* colours for text on fills.
+* 
+* Contrast safety net: `text` and `heading` ≥ 7:1, every other text colour ≥ 4.5:1 and the colours
+* that mark focus / selection ≥ 3:1 against the surfaces they sit on, as the window really paints
+* them: panels, cards, bars and wells are translucent (styles.css --surface-alpha / --well-alpha,
+* the top nav 84%) over the body with the game art on top of it (up to 38%, ThemeController), so
+* each surface is checked as seen over the bare body and over the body under very dark and very
+* light art (surfaceViews). contrastChecks lists every pair; the tests assert it for every theme.
+* Colours are nudged in lightness (hue kept), never replaced. Surfaces are left alone, except where
+* even pure white/black text could not reach 7:1 on them, and the accent ledge (acc-lo), which
+* darkens a little where accent text sits on it; those move in lightness only (`report`).
+* 
+* Erasable TypeScript only (Node runs this file directly for the generator script).
+* 
+*/
 
 export type Scheme = 'dark' | 'light';
 export type DerivedTokens = Record<string, string>;
@@ -199,7 +209,7 @@ const rgbToHex = (rgb: Rgb): string =>
 const hexToOklch = (hex: string): Oklch => rgbToOklch(hexToRgb(hex));
 const oklchToHex = (c: Oklch): string => rgbToHex(oklchToRgb(c));
 
-export function luminance(hex: string): number {
+function luminance(hex: string): number {
     const [r, g, b] = hexToRgb(hex).map(toLinear) as Rgb;
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -238,6 +248,100 @@ function searchLightness(hex: string, bgs: readonly string[], target: number, di
         } else lo = mid;
     }
     return best;
+}
+
+// ─────────────────────── how surfaces are painted ──────────────────
+
+/** styles.css --surface-alpha: panels, cards, block buttons and the in-page bar. */
+export const SURFACE_ALPHA = 0.82;
+/** styles.css --well-alpha: inset wells (inputs, logs, segmented strips). */
+export const WELL_ALPHA = 0.78;
+/** The top nav strip (TopNav: nav at 84%; the footer is 90%, so 84% is the worse one). */
+export const NAV_ALPHA = 0.84;
+/** Strongest game-art backdrop over the body (ThemeController backdropOpacity at 100%). */
+export const BACKDROP_MAX = 0.38;
+/**
+ * The default backdrop strength. Text straight on the art (page headers) is checked against art
+ * that works against it (light art in a dark scheme) at this strength only: at full strength over
+ * near-white art even pure white text cannot reach 7:1, so no colour could hold it (a scrim could).
+ */
+export const BACKDROP_DEFAULT = 0.16;
+
+export type SurfaceName = 'body' | 'panel' | 'card' | 'inset' | 'nav' | 'bar';
+export type SurfaceViews = Record<SurfaceName, readonly string[]>;
+
+/**
+ * Every colour each surface can show: the body with no art, under very dark and very light art at
+ * full strength; each translucent surface over each of those, and opaque (the same token is also
+ * a solid fill, e.g. the inset strip on mod cards, the title bar). The bare body itself is taken
+ * under art that works against the scheme's text (light art on a dark scheme) at the default
+ * strength only (BACKDROP_DEFAULT).
+ */
+export function surfaceViews(t: Readonly<Record<string, string>>, scheme: Scheme = 'dark'): SurfaceViews {
+    const body = t.body ?? '#000000';
+    const backdrops = [body, mix(body, '#000000', BACKDROP_MAX), mix(body, '#ffffff', BACKDROP_MAX)];
+    const over = (hex: string | undefined, alpha: number): string[] => (hex ? [hex, ...backdrops.map((b) => mix(b, hex, alpha))] : []);
+    const [helps, hurts] = scheme === 'dark' ? ['#000000', '#ffffff'] : ['#ffffff', '#000000'];
+    return {
+        body: [body, mix(body, helps, BACKDROP_MAX), mix(body, hurts, BACKDROP_DEFAULT)],
+        panel: over(t.panel, SURFACE_ALPHA),
+        card: over(t.card, SURFACE_ALPHA),
+        inset: over(t.inset, WELL_ALPHA),
+        nav: over(t.nav, NAV_ALPHA),
+        bar: over(t.bar, SURFACE_ALPHA),
+    };
+}
+
+/** Where each colour is read, and the ratio it needs. Shared by deriveTokens and contrastChecks. */
+const TEXT_ON: SurfaceName[] = ['panel', 'card', 'inset', 'body', 'nav'];
+const HEADING_ON: SurfaceName[] = ['panel', 'card', 'body', 'nav'];
+/**
+ * Borders that mark a selected state (TargetPicker's checked target: pri-hi), on the surfaces they
+ * sit on. acc-text (focus rings, open/selected fields) and danger-ink (invalid fields) are held to
+ * their text ratio. Checked fills (checkbox, switch, segmented cell) carry a glyph, thumb or label
+ * that is checked against the fill instead; the active game card's acc-hi border comes with an
+ * "Active" flag, so acc-hi stays tied to the accent label.
+ */
+const MARK_ON: SurfaceName[] = ['panel', 'card', 'inset'];
+const MARK_TOKENS = ['pri-hi'] as const;
+const SEMANTIC = ['success', 'warning', 'danger', 'info'] as const;
+
+export interface ContrastCheck {
+    fg: string;
+    on: string;
+    target: number;
+    ratio: number;
+}
+
+/**
+ * Every text / mark pair the app paints, with its worst ratio across the surface views. acc-text
+ * also marks focus (3px rings) and open/selected fields, danger-ink invalid fields; both are held
+ * to their text ratio, which covers the 3:1 a focus indicator needs.
+ */
+export function contrastChecks(scheme: Scheme, t: Readonly<Record<string, string>>): ContrastCheck[] {
+    const views = surfaceViews(t, scheme);
+    const out: ContrastCheck[] = [];
+    const check = (fg: string, on: string, bgs: readonly string[], target: number) => {
+        const hex = t[fg];
+        if (hex && bgs.length) out.push({ fg, on, target, ratio: minContrast(hex, bgs) });
+    };
+    const onSurfaces = (fg: string, names: readonly SurfaceName[], target: number) => {
+        for (const n of names) check(fg, n, views[n], target);
+    };
+    onSurfaces('text', TEXT_ON, 7);
+    onSurfaces('heading', HEADING_ON, 7);
+    for (const fg of ['muted', 'acc-text', ...SEMANTIC.map((r) => `${r}-ink`)]) onSurfaces(fg, TEXT_ON, 4.5);
+    onSurfaces('name', ['card', 'panel'], 4.5);
+    for (const fg of MARK_TOKENS) onSurfaces(fg, MARK_ON, 3);
+    check('on-bar', 'bar', views.bar, 4.5);
+    check('on-pri', 'pri', [t.pri ?? ''], 4.5);
+    check('on-acc', 'acc', [t.acc ?? ''], 4.5);
+    check('on-acc', 'acc-hi', [t['acc-hi'] ?? ''], 4.5);
+    for (const r of SEMANTIC) check(`on-${r}`, r, [t[r] ?? ''], 4.5);
+    // The "Installed" strip on mod cards and the secondary badge: accent text on the solid ledge
+    // colour (light schemes use the accent's own ink on the strip).
+    check(scheme === 'dark' ? 'acc-text' : 'on-acc', 'acc-lo', [t['acc-lo'] ?? ''], 4.5);
+    return out;
 }
 
 // ───────────────────────────── derivation ──────────────────────────
@@ -300,7 +404,16 @@ export function deriveTokens(id: string, src: Readonly<Record<string, string>>, 
     const edge2 = scheme === 'dark' ? mix(body, panel, 0.25) : shift(edge, -0.08);
     const inset = scheme === 'dark' ? mix(body, panel, 0.25) : mix(panel, '#ffffff', 0.55);
     const nav = scheme === 'dark' ? mix(body, '#000000', 0.3) : mix(body, '#000000', 0.04);
-    const bar = src['info-normal'] ?? shift(panel, dir * 0.12);
+    // The bar's label (on-bar) must read on it however it is seen (the in-page bar is translucent);
+    // a mid-tone bar where neither white nor black can, moves the least lightness that lets one.
+    const bar0 = src['info-normal'] ?? shift(panel, dir * 0.12);
+    const barReads = (hex: string): boolean => {
+        const seen = surfaceViews({ body, bar: hex }, scheme).bar;
+        return minContrast('#ffffff', seen) >= 4.5 || minContrast('#000000', seen) >= 4.5;
+    };
+    let bar = bar0;
+    for (let d = 0.005; !barReads(bar) && d <= 0.3; d += 0.005) bar = [shift(bar0, -d), shift(bar0, d)].find(barReads) ?? bar0;
+    if (bar !== bar0) report?.replaced.push({ themeId: id, token: 'bar', from: bar0, to: bar });
     const pri = src['primary-normal'] ?? '#3b72c2';
     const priHi = src['primary-light'] ?? shift(pri, 0.15);
     const acc = src['success-normal'] ?? pri;
@@ -315,19 +428,46 @@ export function deriveTokens(id: string, src: Readonly<Record<string, string>>, 
             break;
         }
     }
-    const accLo = src['success-darker'] ?? shift(acc, -0.1);
+    let accLo = src['success-darker'] ?? shift(acc, -0.1);
 
-    const text = ensureText('text', text0, [panel, card, inset, body], 7, dir);
-    const heading = ensureText('heading', scheme === 'dark' ? '#ffffff' : shift(text, -0.1), [panel, card, body], 7, dir);
+    // Text is checked against every way each surface can look (translucent over the art).
+    const views = surfaceViews({ body, panel, card, inset, nav, bar }, scheme);
+    const on = (names: readonly SurfaceName[]): string[] => names.flatMap((n) => views[n]);
+
+    const text = ensureText('text', text0, on(TEXT_ON), 7, dir);
+    const heading = ensureText('heading', scheme === 'dark' ? '#ffffff' : shift(text, -0.1), on(HEADING_ON), 7, dir);
 
     // modal-text-color is the dimmer copy colour; when a theme set it brighter than (or equal to)
     // the body text, derive a dimmer one from the text instead.
     const modalText = src['modal-text-color'];
     const dimmer = modalText && (scheme === 'dark' ? luminance(modalText) < luminance(text) * 0.85 : luminance(modalText) > luminance(text) * 1.3);
     const mutedSeed = dimmer && modalText ? modalText : mix(text, panel, 0.3);
-    const muted = ensureText('muted', mutedSeed, [panel, card, inset, body, nav], 4.5, dir);
-    const accText = ensureText('acc-text', src['warning-normal'] ?? accHi, [panel, card, inset, body, nav], 4.5, dir);
-    const name = ensureText('name', priHi, [card, panel], 4.5, dir);
+    const muted = ensureText('muted', mutedSeed, on(TEXT_ON), 4.5, dir);
+    let accText = ensureText('acc-text', src['warning-normal'] ?? accHi, on(TEXT_ON), 4.5, dir);
+    const name = ensureText('name', priHi, on(['card', 'panel']), 4.5, dir);
+    // The selected-target border needs 3:1.
+    const priHiMark = ensureText('pri-hi', priHi, on(MARK_ON), 3, dir);
+
+    // The "Installed" strip on mod cards and the secondary badge set acc-text on solid acc-lo. In a
+    // dark scheme, darken the ledge (twice as far: it is a strip and a ledge, acc-text is the theme's
+    // highlight colour) and lighten the text until it reads.
+    if (scheme === 'dark' && contrast(accText, accLo) < 4.5) {
+        const fromText = accText;
+        const fromLo = accLo;
+        const step = (d: number): [string, string] => [shift(fromText, d), shift(fromLo, -2 * d)];
+        let lo = 0;
+        let hi = 0.5;
+        for (let i = 0; i < 30; i++) {
+            const mid = (lo + hi) / 2;
+            const [t, l] = step(mid);
+            if (contrast(t, l) >= 4.5) hi = mid;
+            else lo = mid;
+        }
+        [accText, accLo] = step(hi);
+        const ratio = contrast(accText, accLo);
+        report?.nudges.push({ themeId: id, token: 'acc-text', from: fromText, to: accText, reached: ratio >= 4.5, ratio });
+        report?.replaced.push({ themeId: id, token: 'acc-lo', from: fromLo, to: accLo });
+    }
 
     /** White if it reads on every given fill, else the theme's dark text nudged until it does. */
     const onFill = (token: string, fills: readonly string[]): string => {
@@ -335,6 +475,16 @@ export function deriveTokens(id: string, src: Readonly<Record<string, string>>, 
         const dark = scheme === 'dark' ? body : heading;
         return searchLightness(dark, fills, 4.5, -1) ?? ensureText(token, '#ffffff', fills, 4.5, 1);
     };
+
+    const onAcc = onFill('on-acc', [acc, accHi]);
+    // Light schemes put the accent's own ink on the acc-lo strip (ModCard): when it does not read
+    // there, move the ledge the least lightness that lets it.
+    if (scheme === 'light' && contrast(onAcc, accLo) < 4.5) {
+        const fromLo = accLo;
+        const away = luminance(onAcc) < luminance(accLo) ? 1 : -1;
+        accLo = searchLightness(accLo, [onAcc], 4.5, away) ?? accLo;
+        report?.replaced.push({ themeId: id, token: 'acc-lo', from: fromLo, to: accLo });
+    }
 
     const tokens: DerivedTokens = {
         body,
@@ -348,25 +498,26 @@ export function deriveTokens(id: string, src: Readonly<Record<string, string>>, 
         inset,
         nav,
         bar,
-        'on-bar': onFill('on-bar', [bar]),
+        // The in-page bar is translucent; the title bar is solid.
+        'on-bar': onFill('on-bar', views.bar),
         pri,
-        'pri-hi': priHi,
+        'pri-hi': priHiMark,
         'on-pri': onFill('on-pri', [pri]),
         acc,
         'acc-hi': accHi,
         'acc-lo': accLo,
-        'on-acc': onFill('on-acc', [acc, accHi]),
+        'on-acc': onAcc,
         'acc-text': accText,
         name,
     };
 
-    for (const role of ['success', 'warning', 'danger', 'info']) {
+    for (const role of SEMANTIC) {
         const legacy = src[`${role}-normal`];
         const fill = semanticOrFallback(role, legacy);
         const inkSeed = fill === legacy ? (scheme === 'dark' ? (src[`${role}-light`] ?? fill) : (src[`${role}-darker`] ?? fill)) : fill;
         tokens[role] = fill;
         tokens[`on-${role}`] = onFill(`on-${role}`, [fill]);
-        tokens[`${role}-ink`] = ensureText(`${role}-ink`, inkSeed, [panel, card, inset], 4.5, dir);
+        tokens[`${role}-ink`] = ensureText(`${role}-ink`, inkSeed, on(TEXT_ON), 4.5, dir);
     }
     return { scheme, tokens };
 }

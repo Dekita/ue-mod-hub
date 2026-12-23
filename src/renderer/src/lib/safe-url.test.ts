@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/lib/safe-url.test.ts
+* 
+* Tests for the URL policy that allows only safe http and https links and https images.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { safeImageUrl, safeLinkUrl, youtubeId } from './safe-url';
 

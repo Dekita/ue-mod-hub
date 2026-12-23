@@ -1,89 +1,73 @@
-/**
- * settings.json layout, defaults and validation. Electron-free.
- *
- * File shape: { version: 1, settings: Settings, app: AppState }
- * `app` holds internal fields (install uuid, window bounds, migration flags) that are never
- * part of the `Settings` object handed to callers.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/settings/schema.ts
+* 
+* Defines the settings.json layout, defaults and validation, free of Electron dependencies.
+* 
+* settings.json layout, defaults and validation. Electron-free.
+* 
+* File shape: { version: 1, settings: Settings, app: AppState }
+* `app` holds internal fields (install uuid, window bounds, migration flags) that are never
+* part of the `Settings` object handed to callers.
+* 
+*/
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
-import { DEFAULT_HEADING_FONT, DEFAULT_TEXT_FONT, TEXT_SIZES, isFontChoice } from '@shared/fonts';
+import { buildSettingsSchema, buildTolerantSettingsSchema } from '@shared/settings';
+import type { SettingsSchemaOverrides } from '@shared/settings';
 import type { Settings } from '@shared/types';
+
+export { defaultSettings } from '@shared/settings';
 
 export const SETTINGS_FILE_VERSION = 1;
 
-export function defaultSettings(defaultCacheDir: string): Settings {
-    return {
-        locale: 'en',
-        appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: DEFAULT_TEXT_FONT, headingFont: DEFAULT_HEADING_FONT, textSize: 'md' },
-        startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
-        integrations: { nxmLinks: false, discordRpc: true },
-        updates: { auto: true },
-        devtools: false,
-        onboarded: false,
-        cacheDir: defaultCacheDir,
-        activeGameId: null,
-    };
+/** The version a settings file says it has. One that names none (or nonsense) is read as the first layout. */
+export function settingsFileVersion(record: Record<string, unknown>): number {
+    const version = record['version'];
+    return typeof version === 'number' && Number.isInteger(version) && version >= 1 ? version : 1;
 }
 
-const locale = z.string().min(2).max(16);
-const theme = z.string().min(1).max(64);
-const background = z.string().min(1).max(64).nullable();
-const opacity = z.number().min(0).max(1);
-const textFont = z.string().refine((v) => isFontChoice(v, 'text'), 'not a font choice');
-const headingFont = z.string().refine((v) => isFontChoice(v, 'heading'), 'not a font choice');
-const textSize = z.enum(TEXT_SIZES);
+/** Turns a settings file of one version into the next one's layout. */
+export type SettingsFileUpgrade = (record: Record<string, unknown>) => Record<string, unknown>;
+
+/**
+ * The upgrade steps by the version they start from: `[n]` turns a version n file into version n + 1.
+ * Empty while version 1 is the only layout there has been. Changing the layout means raising
+ * SETTINGS_FILE_VERSION and adding the step from the version before it here.
+ */
+const SETTINGS_FILE_UPGRADES: Record<number, SettingsFileUpgrade> = {};
+
+/**
+ * Brings an older settings file up to `to`, one version at a time. Throws when a step is missing:
+ * such a file cannot be read as the current layout (the caller treats it as unreadable and moves it aside).
+ */
+export function upgradeSettingsFile(
+    record: Record<string, unknown>,
+    from: number,
+    to: number = SETTINGS_FILE_VERSION,
+    upgrades: Record<number, SettingsFileUpgrade> = SETTINGS_FILE_UPGRADES,
+): Record<string, unknown> {
+    let current = record;
+    for (let version = from; version < to; version++) {
+        const upgrade = upgrades[version];
+        if (!upgrade) throw new Error(`no upgrade from settings file version ${version}`);
+        current = { ...upgrade(current), version: version + 1 };
+    }
+    return current;
+}
+
+// The settings themselves are defined once, in shared/settings.ts. Main adds what only it can
+// check: the cache folder is an absolute path on this machine.
 const absoluteDir = z.string().min(1).max(1024).refine((value) => isAbsolute(value), 'must be an absolute path');
-const gameId = z.string().min(1).max(200).nullable();
+const overrides: SettingsSchemaOverrides = { cacheDir: absoluteDir };
 
 /** Strict schema: used to validate the result of an update. */
-export const settingsSchema = z.object({
-    locale,
-    appearance: z.object({ theme, background, backgroundOpacity: opacity, textFont, headingFont, textSize }),
-    startup: z.object({ launchAtLogin: z.boolean(), startMinimized: z.boolean(), minimizeToTray: z.boolean() }),
-    integrations: z.object({ nxmLinks: z.boolean(), discordRpc: z.boolean() }),
-    updates: z.object({ auto: z.boolean() }),
-    devtools: z.boolean(),
-    onboarded: z.boolean(),
-    cacheDir: absoluteDir,
-    activeGameId: gameId,
-}) satisfies z.ZodType<Settings>;
+export const settingsSchema = buildSettingsSchema(overrides);
 
 /** Tolerant schema: every invalid or missing field falls back to its default, field by field. */
 export function tolerantSettingsSchema(defaults: Settings): z.ZodType<Settings> {
-    const d = defaults;
-    return z.object({
-        locale: locale.catch(d.locale),
-        appearance: z
-            .object({
-                theme: theme.catch(d.appearance.theme),
-                background: background.catch(d.appearance.background),
-                backgroundOpacity: opacity.catch(d.appearance.backgroundOpacity),
-                // Added in 0.12: older files have none of these and get today's fonts.
-                textFont: textFont.catch(d.appearance.textFont),
-                headingFont: headingFont.catch(d.appearance.headingFont),
-                textSize: textSize.catch(d.appearance.textSize),
-            })
-            .catch(() => ({ ...d.appearance })),
-        startup: z
-            .object({
-                launchAtLogin: z.boolean().catch(d.startup.launchAtLogin),
-                startMinimized: z.boolean().catch(d.startup.startMinimized),
-                minimizeToTray: z.boolean().catch(d.startup.minimizeToTray),
-            })
-            .catch(() => ({ ...d.startup })),
-        integrations: z
-            .object({
-                nxmLinks: z.boolean().catch(d.integrations.nxmLinks),
-                discordRpc: z.boolean().catch(d.integrations.discordRpc),
-            })
-            .catch(() => ({ ...d.integrations })),
-        updates: z.object({ auto: z.boolean().catch(d.updates.auto) }).catch(() => ({ ...d.updates })),
-        devtools: z.boolean().catch(d.devtools),
-        onboarded: z.boolean().catch(d.onboarded),
-        cacheDir: absoluteDir.catch(d.cacheDir),
-        activeGameId: gameId.catch(d.activeGameId),
-    });
+    return buildTolerantSettingsSchema(defaults, overrides);
 }
 
 export interface WindowState {
@@ -100,6 +84,8 @@ export interface AppState {
     window: WindowState | null;
     /** True once legacy secrets were imported (or there was nothing to import) and persisted. */
     legacySecretsMigrated: boolean;
+    /** True once the plaintext Nexus key was removed from the previous version's store (or it never held one). */
+    legacyKeyRemoved: boolean;
 }
 
 const coordinate = z.number().int().min(-100_000).max(100_000);
@@ -113,11 +99,18 @@ export const windowStateSchema = z.object({
     maximized: z.boolean().catch(false),
 }) satisfies z.ZodType<WindowState>;
 
+/** The internal state of a first launch. */
+export function freshAppState(uuid: string): AppState {
+    return { uuid, window: null, legacySecretsMigrated: false, legacyKeyRemoved: false };
+}
+
 export function tolerantAppStateSchema(fallbackUuid: () => string): z.ZodType<AppState> {
+    const fresh = freshAppState('');
     return z.object({
         uuid: z.uuid().catch(() => fallbackUuid()),
-        window: windowStateSchema.nullable().catch(null),
-        legacySecretsMigrated: z.boolean().catch(false),
+        window: windowStateSchema.nullable().catch(fresh.window),
+        legacySecretsMigrated: z.boolean().catch(fresh.legacySecretsMigrated),
+        legacyKeyRemoved: z.boolean().catch(fresh.legacyKeyRemoved),
     });
 }
 

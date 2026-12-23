@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/preload/index.ts
+* 
+* Exposes the typed IPC invoke and event API to the renderer through the context bridge.
+* 
+*/
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { EVENT_NAMES, IPC_EVENT_CHANNEL, IPC_INVOKE_CHANNEL } from '@shared/channels';
 import type { PreloadApi } from '@shared/contract';

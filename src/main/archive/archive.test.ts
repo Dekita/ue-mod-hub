@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/archive/archive.test.ts
+* 
+* Tests for the archive service listing and extracting archives into a temp folder.
+* 
+*/
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +13,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nullLogger } from '../base/logger';
 import { createArchiveService } from './index';
-import { sevenZipBinary } from './sevenzip';
+import { list7z, sevenZipBinary } from './sevenzip';
 import { buildZip } from './testing/zip-writer';
 
 const archives = createArchiveService({ logger: nullLogger });
@@ -59,6 +67,54 @@ describe('archive service', () => {
         expect(readFileSync(join(dest, 'Mod/Content/Paks/a.pak'), 'utf8')).toBe('pakdata');
         expect(readFileSync(join(dest, 'Mod/readme.txt'), 'utf8')).toBe('hi');
         expect(progress.at(-1)).toBe(1);
+    });
+
+    it('refuses an archive that would unpack to more than the cap, before writing anything', async () => {
+        const zip = writeZip('big.zip', [
+            { name: 'a.pak', data: 'x'.repeat(600) },
+            { name: 'b.pak', data: 'x'.repeat(600) },
+        ]);
+        const dest = join(dir, 'out');
+        const capped = createArchiveService({ logger: nullLogger }, { maxExtractedBytes: 1000 });
+        await expect(capped.extract(zip, dest)).rejects.toMatchObject({ code: 'ARCHIVE_UNSAFE', message: expect.stringContaining('more than the') });
+        expect(existsSync(dest)).toBe(false);
+        // only the files that would be unpacked count
+        await capped.extract(writeZip('mixed.zip', [{ name: 'a.pak', data: 'x'.repeat(600) }, { name: 'readme.txt', data: 'x'.repeat(600) }]), dest, { extensions: ['pak'] });
+        expect(readdirSync(dest)).toEqual(['a.pak']);
+    });
+
+    it('refuses to unpack when the drive has too little free space, with a clear error', async () => {
+        const zip = writeZip('good.zip', [{ name: 'a.pak', data: 'x'.repeat(600) }]);
+        const dest = join(dir, 'out');
+        const asked: string[] = [];
+        const full = createArchiveService({ logger: nullLogger }, { freeBytes: async (where) => (asked.push(where), 500) });
+        await expect(full.extract(zip, dest)).rejects.toMatchObject({ code: 'IO', message: expect.stringMatching(/Not enough free space.*needs 600 bytes.*500 bytes is free/) });
+        expect(asked).toEqual([dest]);
+        expect(existsSync(dest)).toBe(false);
+        // unknown free space does not block
+        await createArchiveService({ logger: nullLogger }, { freeBytes: async () => null }).extract(zip, dest);
+        expect(readdirSync(dest)).toEqual(['a.pak']);
+    });
+
+    it('stops reading a listing that is longer than the bound', async () => {
+        const zip = writeZip('many.zip', Array.from({ length: 50 }, (_, i) => ({ name: `file-${i}.pak`, data: 'x' })));
+        await expect(list7z(zip, 'zip', undefined, 200)).rejects.toMatchObject({ code: 'ARCHIVE_INVALID', message: 'The archive lists too many files to open' });
+        expect(await list7z(zip, 'zip')).toHaveLength(50);
+    });
+
+    it('extracts only the requested file types', async () => {
+        const zip = writeZip('mixed.zip', [
+            { name: 'Mod/Content/Paks/a.PAK', data: 'pak' },
+            { name: 'Mod/b.utoc', data: 'utoc' },
+            { name: 'Mod/big.bin', data: 'x'.repeat(1000) },
+            { name: 'Mod/readme.txt', data: 'hi' },
+        ]);
+        const dest = join(dir, 'only');
+        await archives.extract(zip, dest, { extensions: ['pak', 'utoc'] });
+        expect(existsSync(join(dest, 'Mod/Content/Paks/a.PAK'))).toBe(true);
+        expect(existsSync(join(dest, 'Mod/b.utoc'))).toBe(true);
+        expect(existsSync(join(dest, 'Mod/big.bin'))).toBe(false);
+        expect(existsSync(join(dest, 'Mod/readme.txt'))).toBe(false);
     });
 
     it('rejects ../ entries and writes nothing outside the staging dir', async () => {

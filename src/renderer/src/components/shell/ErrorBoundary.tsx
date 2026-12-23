@@ -1,9 +1,17 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/shell/ErrorBoundary.tsx
+* 
+* Error boundary and route error fallback that show a recoverable error screen instead of a crash.
+* 
+*/
 import { Component, useState } from 'react';
 import type { ErrorInfo, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BlockButton, Button } from '@/components/ui';
 import { errorMessage } from '@/lib/api';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 
 interface BoundaryProps {
     children: ReactNode;
@@ -43,7 +51,7 @@ export class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
 }
 
 function Details({ error }: { error: unknown }) {
-    const t = useT();
+    const { t } = useI18n();
     const [open, setOpen] = useState(false);
     const stack = error instanceof Error ? error.stack : undefined;
     return (
@@ -63,7 +71,7 @@ function Details({ error }: { error: unknown }) {
 
 /** Fallback for one screen: the shell keeps working. */
 export function RouteErrorFallback({ error, reset }: { error: unknown; reset: () => void }) {
-    const t = useT();
+    const { t } = useI18n();
     const navigate = useNavigate();
     return (
         <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 px-6 py-16 text-center">
@@ -77,7 +85,7 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
                     size="sm"
                     title={t('errors.goHome')}
                     onClick={() => {
-                        navigate('/play');
+                        void navigate('/play');
                         reset();
                     }}
                 />
@@ -89,7 +97,7 @@ export function RouteErrorFallback({ error, reset }: { error: unknown; reset: ()
 
 /** Last-resort fallback for the whole app (no router or data needed). */
 export function AppErrorFallback({ error }: { error: unknown }) {
-    const t = useT();
+    const { t } = useI18n();
     return (
         <div role="alert" className="flex h-full flex-col items-center justify-center gap-5 bg-body px-6 text-center text-text">
             <div className="max-w-md">

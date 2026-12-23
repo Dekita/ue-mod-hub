@@ -1,11 +1,16 @@
-/**
- * Minimal render helper for jsdom tests (react-dom + act). @testing-library/react is installed but
- * its peer @testing-library/dom is not, so tests use React's own act().
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/test/render.tsx
+* 
+* Minimal render helper for jsdom tests, using react-dom and React's own act().
+* 
+*/
 import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
+import { TooltipProvider } from '@/components/ui/Tooltip';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -15,7 +20,8 @@ export function render(ui: ReactNode): { container: HTMLElement; unmount: () => 
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    act(() => root.render(ui));
+    // Like the app root: controls with tooltips need the provider.
+    act(() => root.render(<TooltipProvider>{ui}</TooltipProvider>));
     const entry = { root, container };
     mounted.push(entry);
     return {

@@ -1,4 +1,13 @@
-/** nxm:// link discovery in a command line. Pure. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/deeplinks.ts
+* 
+* Finds an nxm:// link among command-line arguments with a pure function.
+* 
+* nxm:// link discovery in a command line. Pure.
+* 
+*/
 
 const NXM_PREFIX = 'nxm://';
 const MAX_URL_LENGTH = 4096;

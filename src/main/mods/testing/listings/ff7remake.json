@@ -1,0 +1,616 @@
+{
+ "game": "ff7remake",
+ "nexusSlug": "finalfantasy7remake",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 74,
+   "fileId": 6715,
+   "name": "FFVIIHook - INI and dev console unlocker",
+   "files": [
+    [
+     "Engine.ini",
+     1480
+    ],
+    [
+     "xinput1_3.dll",
+     46592
+    ]
+   ]
+  },
+  {
+   "modId": 1977,
+   "fileId": 6487,
+   "name": "HD 4K 8K texture collection",
+   "files": [
+    [
+     "z_f80h_textures_Logos.pak",
+     198305476
+    ]
+   ]
+  },
+  {
+   "modId": 590,
+   "fileId": 2068,
+   "name": "Tifa Invisible Weapons",
+   "files": [
+    [
+     "ZTifaInvisWeapons_P.pak",
+     10966
+    ]
+   ]
+  },
+  {
+   "modId": 111,
+   "fileId": 883,
+   "name": "Fix Lag or freeze in CG Movies (English and Japanese language)",
+   "files": [
+    [
+     "070-MAKO5/MV_MAKO5_0070/MV_MAKO5_0070_US.emov",
+     50550314
+    ],
+    [
+     "070-MAKO5/MV_MAKO5_0111/MV_MAKO5_0111_US.emov",
+     27428083
+    ],
+    [
+     "070-MAKO5/MV_MAKO5_8011/MV_MAKO5_8011_US.emov",
+     2125023
+    ]
+   ]
+  },
+  {
+   "modId": 58,
+   "fileId": 627,
+   "name": "Advent ReShade - HDR FX",
+   "files": [
+    [
+     "Advent ReShade - HDR FX update 2/Main files/Advent ReShade SE.ini",
+     7333
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/Advent ReShade Type II.ini",
+     7608
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/Advent ReShade.ini",
+     7595
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/dxgi.dll",
+     3344216
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/AdaptiveSharpen.fx",
+     15949
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/AmbientLight.fx",
+     17392
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/CAS.fx",
+     4501
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Clarity.fx",
+     19553
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Curves.fx",
+     6274
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Deband.fx",
+     10184
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/DOF.fx",
+     39679
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/DPX.fx",
+     2007
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/EyeAdaption.fx",
+     6986
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/FilmicPass.fx",
+     4123
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/FishEyeCA.fx",
+     2083
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/FXAA.fx",
+     3316
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/FXAA.fxh",
+     85880
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Levels.fx",
+     2976
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/LiftGammaGain.fx",
+     1243
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Lightroom.fx",
+     25842
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/LUT.fx",
+     2715
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/MultiLUT.fx",
+     3136
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/PD80_00_Base_Effects.fxh",
+     1450
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/PD80_00_Color_Spaces.fxh",
+     5969
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/PD80_00_Noise_Samplers.fxh",
+     1625
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/PD80_02_Bloom.fx",
+     31531
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/PPFX_Bloom.fx",
+     16311
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/ReShade.fxh",
+     3352
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/ReShadeUI.fxh",
+     14148
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/AreaTex.dds",
+     268928
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/bayer16x16.png",
+     126
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/CyberpunkMulti1.png",
+     37054
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/Dirt.png",
+     989955
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/DirtA.png",
+     893938
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/DirtOVB.png",
+     2536351
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/DirtOVR.png",
+     2773270
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/FontAtlas.png",
+     14853
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/Layer.png",
+     9283
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/LensDB.png",
+     266509
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/LensDB2.png",
+     212356
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/LensDOV.png",
+     732123
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/LensDUV.png",
+     434278
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/LensSprite.png",
+     611155
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/LUT1.png",
+     787852
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/SearchTex.dds",
+     1152
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/ssdonoise.png",
+     117
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/Stage.png",
+     110141
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Textures/UIMask.png",
+     199
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Main files/ReShade.ini",
+     1442
+    ],
+    [
+     "Advent ReShade - HDR FX update 2/Readme.txt",
+     809
+    ],
+    [
+     "optional for Vulkan users/installation reference image.png",
+     132790
+    ],
+    [
+     "optional for Vulkan users/Main files/Advent ReShade SE.ini",
+     7333
+    ],
+    [
+     "optional for Vulkan users/Main files/Advent ReShade Type II.ini",
+     7608
+    ],
+    [
+     "optional for Vulkan users/Main files/Advent ReShade.ini",
+     7595
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/AdaptiveSharpen.fx",
+     15949
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/AmbientLight.fx",
+     17392
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/CAS.fx",
+     4501
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/Clarity.fx",
+     19553
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/Deband.fx",
+     10184
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/DOF.fx",
+     39679
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/DPX.fx",
+     2007
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/EyeAdaption.fx",
+     6986
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/FilmicPass.fx",
+     4123
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/FishEyeCA.fx",
+     2083
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/FXAA.fxh",
+     85880
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/Levels.fx",
+     2976
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/LiftGammaGain.fx",
+     1243
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/Lightroom.fx",
+     25842
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/PD80_00_Color_Spaces.fxh",
+     5969
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Shaders/PD80_00_Noise_Samplers.fxh",
+     1625
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/AreaTex.dds",
+     268928
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/DirtOVB.png",
+     2536351
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/Layer.png",
+     9283
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/LensDOV.png",
+     732123
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/LensSprite.png",
+     611155
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/LUT1.png",
+     787852
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/Stage.png",
+     110141
+    ],
+    [
+     "optional for Vulkan users/Main files/reshade-shaders/Textures/UIMask.png",
+     199
+    ],
+    [
+     "optional for Vulkan users/Main files/ReShade.ini",
+     1505
+    ],
+    [
+     "optional for Vulkan users/Readme.txt",
+     1185
+    ],
+    [
+     "optional for Vulkan users/ReShade_Setup_4.7.0.exe",
+     2740276
+    ]
+   ]
+  },
+  {
+   "modId": 693,
+   "fileId": 4594,
+   "name": "Cloud Advent Children Outfit",
+   "files": [
+    [
+     "Cloud AC 4.0 pack/ZCloudACMENURenders_P.pak",
+     3317255
+    ],
+    [
+     "Cloud AC 4.0 pack/ZCloudAdventChildren3.0_P.pak",
+     33329021
+    ]
+   ]
+  },
+  {
+   "modId": 104,
+   "fileId": 476,
+   "name": "Hair Colors for Cloud Aerith and Tifa",
+   "files": [
+    [
+     "TifaNewHairColors/ZAshyBlondHairTifa_P.pak",
+     586908
+    ],
+    [
+     "TifaNewHairColors/ZBlueHairTifa_P.pak",
+     660013
+    ],
+    [
+     "TifaNewHairColors/ZPinkHairTifa_P.pak",
+     753493
+    ],
+    [
+     "TifaNewHairColors/ZPurpleHairTifa_P.pak",
+     941183
+    ]
+   ]
+  },
+  {
+   "modId": 586,
+   "fileId": 5954,
+   "name": "Gameplay Enhancement",
+   "files": [
+    [
+     "Item 1 - Difficulty.pak",
+     253005
+    ]
+   ]
+  },
+  {
+   "modId": 418,
+   "fileId": 1461,
+   "name": "Aggressive Companions",
+   "files": [
+    [
+     "500-ModName_P.pak",
+     16660
+    ]
+   ]
+  },
+  {
+   "modId": 99,
+   "fileId": 1557,
+   "name": "3DMigoto Base Mod for FFVII Remake",
+   "files": [
+    [
+     "BaseMod .9.9.93/d3d11.dll",
+     3275776
+    ],
+    [
+     "BaseMod .9.9.93/d3dcompiler_46.dll",
+     3873368
+    ],
+    [
+     "BaseMod .9.9.93/d3dx.ini",
+     79524
+    ],
+    [
+     "BaseMod .9.9.93/Mods/_id/id.ini",
+     79
+    ],
+    [
+     "BaseMod .9.9.93/Readme.txt",
+     875
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/3dvision2sbs_sli_downscale_pass1.hlsl",
+     579
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/3dvision2sbs_sli_downscale_pass2.hlsl",
+     1352
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/3dvision2sbs.hlsl",
+     2327
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/3dvision2sbs.ini",
+     7530
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.gs_5_0.8000.bin",
+     49668
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.hlsl",
+     8032
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.ps_5_0.8000.bin",
+     768
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.vs_5_0.8000.bin",
+     504
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence_state.hlsl",
+     811
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence.hlsl",
+     8775
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence.ini",
+     16404
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/auto_convergence.ps_5_0.8000.bin",
+     4644
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/downscale_coarse.hlsl",
+     511
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/downscale_coarse.ps_5_0.8000.bin",
+     796
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/downscale_mono_half_max.hlsl",
+     399
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/downscale_mono_half_max.ps_5_0.8000.bin",
+     1088
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/full_screen.hlsl",
+     528
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/full_screen.vs_5_0.8000.bin",
+     992
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help_short.txt",
+     45
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.cs_5_0.8000.bin",
+     6408
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.gs_5_0.8000.bin",
+     5728
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.hlsl",
+     13471
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.ini",
+     7208
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.ps_5_0.8000.bin",
+     1316
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.txt",
+     858
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/help.vs_5_0.8000.bin",
+     504
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/LiberationSans-Bold.dds",
+     98432
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/mouse.hlsl",
+     7199
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/mouse.ini",
+     3743
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/upscale.hlsl",
+     1222
+    ],
+    [
+     "BaseMod .9.9.93/ShaderFixes/upscale.ini",
+     3291
+    ]
+   ]
+  },
+  {
+   "modId": 65,
+   "fileId": 1049,
+   "name": "Buffed Star Bracelet",
+   "files": [
+    [
+     "pakchunk99-8_Slot_StarBracelet.pak",
+     110928
+    ]
+   ]
+  }
+ ]
+}

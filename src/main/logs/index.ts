@@ -1,10 +1,18 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/logs/index.ts
+* 
+* Resolves which log file to read, the app log or a game's UE4SS or DNA log, and serves it.
+* 
+*/
 import { join } from 'node:path';
 import { AppError } from '@shared/errors';
 import type { LogSnapshot, LogSource } from '@shared/types';
 import type { Core } from '../core';
 import type { IpcRouter } from '../ipc';
 import { readTail } from './tail';
-import { LogWatchers, pollingWatcher } from './watchers';
+import { LogSubscriptions, LogWatchers, pollingWatcher } from './watchers';
 
 interface LogTarget {
     source: LogSource;
@@ -12,16 +20,17 @@ interface LogTarget {
     path: string;
 }
 
-/** App log, or `<ue4ssRoot>/UE4SS.log` of the given (else the active) game. */
-export async function resolveLogTarget(core: Core, source: LogSource, gameId?: string): Promise<LogTarget> {
+/** App log, or the given (else the active) game's `<ue4ssRoot>/UE4SS.log` or `<dnaRoot>/Saved/DNA.log`. */
+export async function resolveLogTarget(core: Pick<Core, 'games' | 'paths' | 'settings'>, source: LogSource, gameId?: string): Promise<LogTarget> {
     if (source === 'app') return { source, gameId: null, path: core.paths.logFile };
     const id = gameId ?? core.settings.get().activeGameId;
     if (!id) throw new AppError('INVALID_ARGS', 'No game selected');
     const game = await core.games.resolve(id);
-    return { source, gameId: id, path: join(game.paths.ue4ssRoot, 'UE4SS.log') };
+    const path = source === 'dna' ? join(game.paths.dnaRoot, 'Saved', 'DNA.log') : join(game.paths.ue4ssRoot, 'UE4SS.log');
+    return { source, gameId: id, path };
 }
 
-export async function readLog(core: Core, source: LogSource, gameId?: string): Promise<LogSnapshot> {
+export async function readLog(core: Pick<Core, 'games' | 'paths' | 'settings'>, source: LogSource, gameId?: string): Promise<LogSnapshot> {
     const target = await resolveLogTarget(core, source, gameId);
     const tail = await readTail(target.path);
     return { source, exists: tail.exists, path: target.path, text: tail.text, truncated: tail.truncated };
@@ -30,8 +39,8 @@ export async function readLog(core: Core, source: LogSource, gameId?: string): P
 const watchKey = (target: LogTarget): string => `${target.source}:${target.gameId ?? ''}`;
 
 /** Handlers: logs.* */
-export function registerLogsHandlers(ipc: IpcRouter, core: Core): void {
-    const watchers = new LogWatchers(pollingWatcher);
+export function registerLogsHandlers(ipc: IpcRouter, core: Pick<Core, 'events' | 'games' | 'paths' | 'settings'>): void {
+    const subscriptions = new LogSubscriptions(new LogWatchers(pollingWatcher));
     const trackedSenders = new Set<number>();
 
     ipc.handle('logs.read', ({ source, gameId }) => readLog(core, source, gameId));
@@ -43,15 +52,11 @@ export function registerLogsHandlers(ipc: IpcRouter, core: Core): void {
             trackedSenders.add(senderId);
             ctx.sender.once('destroyed', () => {
                 trackedSenders.delete(senderId);
-                watchers.releaseSender(senderId);
+                subscriptions.releaseSender(senderId);
             });
         }
-        watchers.watch(watchKey(target), target.path, senderId, () => core.events.emit('logs.changed', { source: target.source, gameId: target.gameId }));
+        subscriptions.watch(senderId, source, gameId, watchKey(target), target.path, () => core.events.emit('logs.changed', { source: target.source, gameId: target.gameId }));
     });
 
-    ipc.handle('logs.unwatch', ({ source, gameId }, ctx) => {
-        // Built without resolving the game, so unwatching a game that has since become invalid still works.
-        const id = source === 'app' ? null : (gameId ?? core.settings.get().activeGameId);
-        watchers.unwatch(`${source}:${id ?? ''}`, ctx.sender.id);
-    });
+    ipc.handle('logs.unwatch', ({ source, gameId }, ctx) => subscriptions.unwatch(ctx.sender.id, source, gameId));
 }

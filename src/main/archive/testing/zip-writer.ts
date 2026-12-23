@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/archive/testing/zip-writer.ts
+* 
+* Test helper that builds uncompressed zip files in memory, including maliciously named entries.
+* 
+*/
 import { crc32 } from 'node:zlib';
 
 /** One entry of a hand-built zip. Names are written verbatim, so tests can craft malicious ones. */

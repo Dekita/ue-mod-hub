@@ -1,0 +1,354 @@
+{
+ "game": "orcs-must-die-3",
+ "nexusSlug": "orcsmustdie3",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 4,
+   "fileId": 197,
+   "name": "Endless War",
+   "files": [
+    [
+     "600-EndlessWar_P.pak",
+     55032664
+    ],
+    [
+     "Example file.txt",
+     1538
+    ],
+    [
+     "readme-EndlessWar.txt",
+     4176
+    ]
+   ]
+  },
+  {
+   "modId": 9,
+   "fileId": 199,
+   "name": "Specials and Uniques - Upgrades Unlocked",
+   "files": [
+    [
+     "500-Specials&Uniques_P.pak",
+     95046
+    ],
+    [
+     "readme-Specials&Uniques.txt",
+     1520
+    ]
+   ]
+  },
+  {
+   "modId": 26,
+   "fileId": 167,
+   "name": "Invincible Barricades",
+   "files": [
+    [
+     "500-InvincibleBarricades_1_1_P.pak",
+     82598
+    ]
+   ]
+  },
+  {
+   "modId": 14,
+   "fileId": 170,
+   "name": "Endless Coin",
+   "files": [
+    [
+     "500-EndlessCoin_P.pak",
+     65042
+    ],
+    [
+     "readme-EndlessCoin.txt",
+     512
+    ]
+   ]
+  },
+  {
+   "modId": 7,
+   "fileId": 146,
+   "name": "Sandbox Mode",
+   "files": [
+    [
+     "500-SandBox_Only_Traps_1_3_P.pak",
+     113748
+    ]
+   ]
+  },
+  {
+   "modId": 5,
+   "fileId": 10,
+   "name": "War Machines Indoors",
+   "files": [
+    [
+     "500-WarMachinesIndoors_P.pak",
+     79687
+    ]
+   ]
+  },
+  {
+   "modId": 10,
+   "fileId": 221,
+   "name": "Super Scramble",
+   "files": [
+    [
+     "500-SuperScramble_P.pak",
+     28549
+    ],
+    [
+     "501-SuperScramble_EWVariantMaps_P.pak",
+     60924
+    ],
+    [
+     "readme-SuperScramble.txt",
+     1129
+    ]
+   ]
+  },
+  {
+   "modId": 6,
+   "fileId": 11,
+   "name": "Lasers Everywhere",
+   "files": [
+    [
+     "500-LasersEverywhere_P.pak",
+     79689
+    ]
+   ]
+  },
+  {
+   "modId": 23,
+   "fileId": 148,
+   "name": "Excalibur",
+   "files": [
+    [
+     "500-Excalibur_1_0_P.pak",
+     118414
+    ]
+   ]
+  },
+  {
+   "modId": 18,
+   "fileId": 141,
+   "name": "Xerulized",
+   "files": [
+    [
+     "500-XerulizedFull_P.pak",
+     1012501
+    ]
+   ]
+  },
+  {
+   "modId": 19,
+   "fileId": 196,
+   "name": "Easy Endless",
+   "files": [
+    [
+     "500-EasyEndless_P.pak",
+     65018
+    ]
+   ]
+  },
+  {
+   "modId": 13,
+   "fileId": 183,
+   "name": "Orcs Must Fly",
+   "files": [
+    [
+     "OrcsMustFly1.2/500-OrcsMustFly_1_2_P.pak",
+     84364
+    ]
+   ]
+  },
+  {
+   "modId": 44,
+   "fileId": 224,
+   "name": "Sandbox",
+   "files": [
+    [
+     "500-Sandbox_P.pak",
+     126817
+    ]
+   ]
+  },
+  {
+   "modId": 20,
+   "fileId": 135,
+   "name": "Green Tide - Overhaul",
+   "files": [
+    [
+     "600-GreenTide_P.pak",
+     118183032
+    ],
+    [
+     "600-GreenTidePlus_P.pak",
+     86364592
+    ],
+    [
+     "readme-GreenTide.txt",
+     509
+    ]
+   ]
+  },
+  {
+   "modId": 24,
+   "fileId": 150,
+   "name": "No Flyers",
+   "files": [
+    [
+     "500-NoFlyers_1_0_P.pak",
+     2783160
+    ]
+   ]
+  },
+  {
+   "modId": 3,
+   "fileId": 7,
+   "name": "Colorful Orc Archer",
+   "files": [
+    [
+     "Archer_P.pak",
+     11538128
+    ],
+    [
+     "ReadMe.txt",
+     387
+    ],
+    [
+     "TNT_Archer_P.pak",
+     11538172
+    ]
+   ]
+  },
+  {
+   "modId": 29,
+   "fileId": 166,
+   "name": "OMD2 Experience",
+   "files": [
+    [
+     "550-OMD2Experience_P.pak",
+     32330957
+    ],
+    [
+     "OMD2 Experience-Changelog.txt",
+     11467
+    ],
+    [
+     "OMD2 Experience-Readme.txt",
+     803
+    ]
+   ]
+  },
+  {
+   "modId": 25,
+   "fileId": 151,
+   "name": "Nightmare Difficulty",
+   "files": [
+    [
+     "500-Nightmare_1_0_P.pak",
+     56943
+    ]
+   ]
+  },
+  {
+   "modId": 15,
+   "fileId": 156,
+   "name": "Orcs Must Die 3 Community Upgrade Library",
+   "files": [
+    [
+     "50-CommunityUpgradeLibrary_P.pak",
+     35913
+    ],
+    [
+     "Community Upgrade Library - Readme.txt",
+     4344
+    ],
+    [
+     "example.xml",
+     12662
+    ],
+    [
+     "src/OMD/Content/Data/UpgradeProtos.uasset",
+     25876
+    ],
+    [
+     "src/OMD/Content/Data/UpgradeProtos.uexp",
+     298011
+    ]
+   ]
+  },
+  {
+   "modId": 50,
+   "fileId": 243,
+   "name": "Mini Menu V1.2",
+   "files": [
+    [
+     "500-MiniMenu_P.pak",
+     24768
+    ]
+   ]
+  },
+  {
+   "modId": 45,
+   "fileId": 225,
+   "name": "No More Immunity",
+   "files": [
+    [
+     "500-NoMoreImmunity_P.pak",
+     63338
+    ]
+   ]
+  },
+  {
+   "modId": 8,
+   "fileId": 13,
+   "name": "Endless Only Maps in Campaign",
+   "files": [
+    [
+     "500-EndlessOnlyAsCampaign_P.pak",
+     2872
+    ]
+   ]
+  },
+  {
+   "modId": 1,
+   "fileId": 39,
+   "name": "OMD2 Style Orcs",
+   "files": [
+    [
+     "OMD2 Style Minions_P.pak",
+     66521814
+    ],
+    [
+     "readme-OMD2 Minions_P.txt",
+     2103
+    ]
+   ]
+  },
+  {
+   "modId": 42,
+   "fileId": 219,
+   "name": "No Flyer Mod",
+   "files": [
+    [
+     "500-NoFlyers_P.pak",
+     101871
+    ]
+   ]
+  },
+  {
+   "modId": 12,
+   "fileId": 37,
+   "name": "In Their Prime - Sorceress",
+   "files": [
+    [
+     "In Her Prime - Sorceress_P.pak",
+     11609780
+    ],
+    [
+     "readme-In Their Prime-Sorceress.txt",
+     1921
+    ]
+   ]
+  }
+ ]
+}

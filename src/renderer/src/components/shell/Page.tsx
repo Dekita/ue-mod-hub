@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/shell/Page.tsx
+* 
+* Page wrapper that sets the content width and layout shared by the app screens.
+* 
+*/
 import type { ReactNode } from 'react';
 import { Facts } from '@/components/ui';
 import type { FactPart } from '@/components/ui';
@@ -28,8 +36,6 @@ export interface PageHeaderProps {
     facts?: readonly (FactPart | null | false | undefined)[];
     /** Right-aligned controls (search field, block buttons). */
     actions?: ReactNode;
-    /** @deprecated Ignored: page titles carry no icon. */
-    icon?: ReactNode;
     /** Row under the title (a segmented strip, filters). */
     children?: ReactNode;
     /** lg: the 36px display title; md: the 28px page title (every page header). */
@@ -38,7 +44,7 @@ export interface PageHeaderProps {
 }
 
 /** Page title block: heavy h1 + facts/description + actions. One per screen. */
-export function PageHeader({ title, description, facts, actions, icon: _icon, children, size = 'md', className }: PageHeaderProps) {
+export function PageHeader({ title, description, facts, actions, children, size = 'md', className }: PageHeaderProps) {
     return (
         <header className={cn('flex flex-col gap-4', className)}>
             <div className="flex items-center gap-3.5">

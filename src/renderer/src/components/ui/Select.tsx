@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Select.tsx
+* 
+* Select dropdown built on Radix using the shared field and menu styling.
+* 
+*/
 import { Select as SelectPrimitive } from 'radix-ui';
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';

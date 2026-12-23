@@ -1,8 +1,18 @@
-/** Maps a RevealTarget to a real path in main. Electron-free; the renderer never supplies a path. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/reveal.ts
+* 
+* Maps a reveal target to a real path in main, never trusting a path from the renderer.
+* 
+* Maps a RevealTarget to a real path in main. Electron-free; the renderer never supplies a path.
+* 
+*/
 import { existsSync, mkdirSync } from 'node:fs';
-import { dirname, relative, isAbsolute } from 'node:path';
+import { dirname, relative } from 'node:path';
 import { AppError } from '@shared/errors';
 import type { RevealTarget } from '@shared/types';
+import { leavesBase } from '../base/fs-paths';
 import type { ResolvedGame } from '../core';
 
 export interface RevealPlan {
@@ -27,7 +37,7 @@ function nearestExisting(path: string, root: string, exists: (p: string) => bool
     for (let i = 0; i < 16; i++) {
         if (exists(current)) return current;
         const rel = relative(root, current);
-        if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) break;
+        if (rel === '' || leavesBase(rel)) break;
         current = dirname(current);
     }
     if (exists(root)) return root;

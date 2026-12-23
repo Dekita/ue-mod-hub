@@ -1,10 +1,19 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/play/play-logic.test.ts
+* 
+* Tests for the launch button state and modloader state logic used on the Play screen.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import type { Job, ManagedGame, ModloaderKind, ModloaderStatus } from '@shared/types';
 import { translate } from '@/i18n';
 import type { MessageKey, MessageVars } from '@/i18n';
 import { blockingJobs, launchErrorKind, launchState } from './launch-state';
-import { jobLoaderKind, modloaderFacts, modloaderJobs, modloaderView } from './modloader-state';
-import type { ModloaderView } from './modloader-state';
+import { jobInstallsNexusFile, jobLoaderKind, nexusFileJob } from '@/data/jobs';
+import { modloaderFacts, modloaderJobs, modloaderView } from '../modloaders/modloader-state';
+import type { ModloaderView } from '../modloaders/modloader-state';
 
 const GAME_ID = 'palworld.steam.game';
 
@@ -52,11 +61,17 @@ function job(overrides: Partial<Job> = {}): Job {
         cancellable: true,
         error: null,
         log: [],
+        notices: [],
+        question: null,
         createdAt: `2026-01-01T00:00:${String(seq).padStart(2, '0')}.000Z`,
         finishedAt: null,
+        // What main sets on a loader install; `dna` below makes it the other loader's.
+        subject: { kind: 'modloader', gameId: overrides.gameId ?? GAME_ID, loader: 'ue4ss', part: null },
         ...overrides,
     };
 }
+
+const dna = (overrides: Partial<Job> = {}): Job => job({ title: 'Install DNA', subject: { kind: 'modloader', gameId: GAME_ID, loader: 'dna', part: null }, ...overrides });
 
 function apiError(code: string): Error {
     return Object.assign(new Error('boom'), { code });
@@ -87,8 +102,8 @@ describe('launchState', () => {
         expect(launchState({ game: game({ enabledModCount: 0 }), jobs: [], pending: false, starting: false }).showVanilla).toBe(false);
     });
 
-    it('lists queued and running blocking jobs only', () => {
-        const jobs = [job({ kind: 'repair', state: 'queued' }), job({ kind: 'modlist', state: 'failed' }), job({ kind: 'modloader' })];
+    it('lists running blocking jobs only', () => {
+        const jobs = [job({ kind: 'repair' }), job({ kind: 'modlist', state: 'failed' }), job({ kind: 'modloader' })];
         expect(blockingJobs(jobs, GAME_ID).map((j) => j.kind)).toEqual(['repair', 'modloader']);
     });
 });
@@ -127,7 +142,7 @@ describe('modloaderView', () => {
         expect(view(loader('dna', { nexusUrl: url }))).toMatchObject({ nexusLink: null });
         const premium = { code: 'NEXUS_PREMIUM_REQUIRED', message: '403' };
         expect(view(loader('dna', { nexusUrl: url }), { commandError: premium })).toMatchObject({ nexusLink: url, failure: premium });
-        const failedJob = job({ title: 'Install DNA', state: 'failed', error: premium });
+        const failedJob = dna({ state: 'failed', error: premium });
         const g = game({ modloaders: [loader('dna', { nexusUrl: url })] });
         expect(view(loader('dna', { nexusUrl: url }), { jobs: [failedJob] }, g)).toMatchObject({ nexusLink: url });
     });
@@ -141,22 +156,23 @@ describe('modloaderView', () => {
         expect(view(loader('ue4ss'), { jobs: [job({ kind: 'install' })] }).state).toBe('notInstalled');
     });
 
-    it('keeps the jobs of two loaders apart', () => {
+    it('keeps the jobs of two loaders apart, by what the job says it installs', () => {
         const g = game({ modloaders: [loader('ue4ss'), loader('dna')] });
-        const dnaJob = job({ title: 'Install DNA for Palworld' });
-        const tracked = job({ title: 'Mod loader' });
+        const dnaJob = dna({ title: 'Mod loader' });
         expect(view(loader('ue4ss'), { jobs: [dnaJob] }, g).state).toBe('notInstalled');
         expect(view(loader('dna'), { jobs: [dnaJob] }, g).state).toBe('installing');
-        expect(view(loader('dna'), { jobs: [tracked], tracked: { [tracked.id]: 'dna' } }, g).state).toBe('installing');
-        expect(view(loader('ue4ss'), { jobs: [tracked], tracked: { [tracked.id]: 'dna' } }, g).state).toBe('notInstalled');
+        // A job that names no loader belongs to neither, whatever its title.
+        const unnamed = job({ title: 'Install DNA for Palworld', subject: null });
+        expect(view(loader('dna'), { jobs: [unnamed] }, g).state).toBe('notInstalled');
+        expect(view(loader('ue4ss'), { jobs: [unnamed] }, g).state).toBe('notInstalled');
     });
 
-    it('attributes jobs by tracking, then single loader, then title', () => {
-        expect(jobLoaderKind({ id: 'a', title: 'Whatever' }, ['ue4ss', 'dna'], { a: 'dna' })).toBe('dna');
-        expect(jobLoaderKind({ id: 'a', title: 'Whatever' }, ['dna'], {})).toBe('dna');
-        expect(jobLoaderKind({ id: 'a', title: 'Install UE4SS for X' }, ['ue4ss', 'dna'], {})).toBe('ue4ss');
-        expect(jobLoaderKind({ id: 'a', title: 'Install DNA for X' }, ['ue4ss', 'dna'], {})).toBe('dna');
-        expect(jobLoaderKind({ id: 'a', title: 'Mod loader' }, ['ue4ss', 'dna'], {})).toBeNull();
+    it('reads the loader from the job subject only', () => {
+        expect(jobLoaderKind(dna())).toBe('dna');
+        expect(jobLoaderKind(job())).toBe('ue4ss');
+        expect(jobLoaderKind({ subject: null })).toBeNull();
+        expect(jobLoaderKind({})).toBeNull();
+        expect(jobLoaderKind({ subject: { kind: 'mod', gameId: GAME_ID, modKey: 'local:dna' } })).toBeNull();
     });
 
     it('shows the starting state between the command and the first job event', () => {
@@ -174,13 +190,40 @@ describe('modloaderView', () => {
     });
 });
 
+describe('nexus file jobs', () => {
+    const install = (modId: number, fileId: number, overrides: Partial<Job> = {}): Job => job({ kind: 'install', subject: { kind: 'nexusFile', gameId: GAME_ID, modId, fileId }, ...overrides });
+    const list = job({ kind: 'modlist', subject: { kind: 'modList', gameId: GAME_ID, files: [{ modId: 7, fileId: 70 }] } });
+
+    it('matches a file, and never another file or game', () => {
+        const one = install(5, 50);
+        expect(jobInstallsNexusFile(one, GAME_ID, 5, 50)).toBe(true);
+        expect(jobInstallsNexusFile(one, GAME_ID, 5, 51)).toBe(false);
+        expect(jobInstallsNexusFile(one, 'other', 5, 50)).toBe(false);
+        expect(jobInstallsNexusFile(job(), GAME_ID, 5, 50)).toBe(false);
+        expect(jobInstallsNexusFile(list, GAME_ID, 7, 70)).toBe(false);
+        expect(jobInstallsNexusFile(list, GAME_ID, 7, 70, true)).toBe(true);
+    });
+
+    it('prefers the running job (a mod list included), then the newest finished install', () => {
+        const failed = install(5, 50, { state: 'failed' });
+        const done = install(5, 50, { state: 'done' });
+        expect(nexusFileJob([failed, done], GAME_ID, 5, 50)).toBe(done);
+        const running = install(5, 50);
+        expect(nexusFileJob([running, failed, done], GAME_ID, 5, 50)).toBe(running);
+        expect(nexusFileJob([list], GAME_ID, 7, 70)).toBe(list);
+        // A finished list says nothing about one file (its error is the list's).
+        expect(nexusFileJob([{ ...list, state: 'failed' }], GAME_ID, 7, 70)).toBeNull();
+        expect(nexusFileJob([running], GAME_ID, 5, 51)).toBeNull();
+    });
+});
+
 describe('modloaderFacts', () => {
     const kinds: ModloaderKind[] = ['ue4ss', 'dna'];
     it.each(kinds)('maps every state of %s to text', (kind) => {
         expect(factsText({ state: 'notInstalled', kind, required: true, nexusLink: null, failure: null })).toBe('*Not installed* · Most mods for this game need it!');
         expect(factsText({ state: 'notInstalled', kind, required: false, nexusLink: null, failure: null })).toBe('Not installed · Only needed when a mod’s page says so');
         expect(factsText({ state: 'installing', kind, job: null, reinstall: false })).toBe('*Installing…* · Starting install…');
-        expect(factsText({ state: 'installing', kind, job: job({ state: 'queued' }), reinstall: true })).toBe('*Reinstalling…* · Waiting to start');
+        expect(factsText({ state: 'installing', kind, job: job({ progress: null, detail: null }), reinstall: true })).toBe('*Reinstalling…*');
         expect(factsText({ state: 'installing', kind, job: job({ progress: 0.42, detail: 'Downloading 4 / 10 MB' }), reinstall: false })).toBe('*Installing…* · Downloading 4 / 10 MB · 42%');
         const installed = { state: 'installed' as const, kind, external: false, nexusLink: null, failure: null };
         expect(factsText({ ...installed, version: '1.2.0', from: 'github' })).toBe('*Installed* · 1.2.0 · from GitHub');

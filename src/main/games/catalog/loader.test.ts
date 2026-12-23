@@ -1,7 +1,15 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/catalog/loader.test.ts
+* 
+* Tests for the game catalog loader reading the per-game config folders.
+* 
+*/
 import { mkdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeTempDir, writeTree } from '../testing/fake-core';
+import { makeTempDir, writeTree } from '../../testing/fake-core';
 import { loadGameCatalog, seedUserConfigsDir, summarizeProblems } from './loader';
 import type { LoadedCatalog } from './loader';
 
@@ -26,16 +34,16 @@ const config = (overrides: Record<string, unknown> = {}) =>
         ...overrides,
     });
 
-const load = (): LoadedCatalog => loadGameCatalog({ builtinRoot, userRoot });
+const load = (): LoadedCatalog => loadGameCatalog(userRoot);
 const game = (catalog: LoadedCatalog, key: string) => catalog.games.find((g) => g.key === key);
 
 describe('loadGameCatalog', () => {
     it('loads a game, discovers its art and builds art urls with the mtime', () => {
-        writeTree(join(builtinRoot, 'foo'), { 'game.json': config({ description: ' Hi ' }), 'card.webp': 'c', 'bg2.webp': 'b', 'bg10.png': 'b', 'bg1.jpg': 'b', 'notes.txt': '' });
+        writeTree(join(userRoot, 'foo'), { 'game.json': config({ description: ' Hi ' }), 'card.webp': 'c', 'bg2.webp': 'b', 'bg10.png': 'b', 'bg1.jpg': 'b', 'notes.txt': '' });
         const catalog = load();
         expect(catalog.problems).toEqual([]);
         const foo = game(catalog, 'foo')!;
-        expect(foo).toMatchObject({ key: 'foo', name: 'Foo Game', nexusSlug: 'foogame', description: 'Hi', source: 'builtin', themeVars: null });
+        expect(foo).toMatchObject({ key: 'foo', name: 'Foo Game', nexusSlug: 'foogame', description: 'Hi', source: 'user', themeVars: null });
         expect(foo.variants.game!.platforms.steam).toEqual({ appId: '123', projectRoot: 'Foo', exe: 'Foo' });
         expect(foo.art.card).toMatch(/^app:\/\/game-art\/foo\/card\.webp\?v=\d+$/);
         expect(foo.art.backgrounds.map((u) => u.split('?')[0])).toEqual(['app://game-art/foo/bg1.jpg', 'app://game-art/foo/bg2.webp', 'app://game-art/foo/bg10.png']);
@@ -48,8 +56,8 @@ describe('loadGameCatalog', () => {
             dna: { sources: [{ type: 'nexus', game: 'site', modId: 7 }] },
             ue4ss: { required: true, source: { type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' } },
         };
-        writeTree(join(builtinRoot, 'foo'), { 'game.json': config({ variants: { game: { platforms: { xbox: { projectRoot: 'Foo', exe: 'gamelaunchhelper' } }, modloaders } } }) });
-        writeTree(join(builtinRoot, 'bar'), {
+        writeTree(join(userRoot, 'foo'), { 'game.json': config({ variants: { game: { platforms: { xbox: { projectRoot: 'Foo', exe: 'gamelaunchhelper' } }, modloaders } } }) });
+        writeTree(join(userRoot, 'bar'), {
             'game.json': config({ variants: { game: { platforms: { steam: { projectRoot: 'Bar', exe: 'Bar' } }, modloaders: { ...modloaders, dna: { ...modloaders.dna, enabled: false } } } } }),
         });
         const catalog = load();
@@ -95,7 +103,7 @@ describe('loadGameCatalog', () => {
 
     it('rejects bad folder names and file names that leave the folder', () => {
         writeTree(join(userRoot, 'Bad Key'), { 'game.json': config() });
-        writeTree(join(userRoot, 'escape'), { 'game.json': config({ art: { card: '../builtin/x.webp' } }) });
+        writeTree(join(userRoot, 'escape'), { 'game.json': config({ art: { card: '../other/x.webp' } }) });
         writeTree(join(userRoot, 'sub'), { 'game.json': config({ theme: 'theme.css' }) });
         writeTree(join(userRoot, 'exe'), { 'game.json': config({ art: { card: 'card.exe' } }) });
         const catalog = load();
@@ -130,65 +138,35 @@ describe('loadGameCatalog', () => {
         expect(game(catalog, 'foo')).toMatchObject({ art: { card: null, backgrounds: [] }, themeVars: null });
         const messages = catalog.problems.map((p) => p.message);
         expect(messages).toEqual(['foo: image "card.webp" was not found', 'foo: image "bg1.webp" was not found']);
+        expect(catalog.problems.map((p) => p.severity)).toEqual(['warning', 'warning']);
     });
 
-    it('a user game.json replaces the built-in definition, with art and theme falling back file by file', () => {
-        writeTree(join(builtinRoot, 'foo'), {
-            'game.json': config({ name: 'Built-in', defaultTheme: 'pals', art: { card: 'card.webp', backgrounds: ['bg1.webp', 'bg2.webp'] } }),
-            'card.webp': 'builtin',
-            'bg1.webp': 'builtin',
-            'bg2.webp': 'builtin',
-            'theme.css': ':root { --dek-body-color: #111111; }',
+    it('finds art and the theme by name whatever their case, and marks what skips a game as an error', () => {
+        writeTree(join(userRoot, 'foo'), {
+            'game.json': config({ art: { card: 'card.webp', backgrounds: ['bg1.webp'] } }),
+            'Card.WEBP': 'x',
+            'BG1.webp': 'x',
+            'Theme.css': ':root { --dek-body-color: #111111; }',
         });
-        writeTree(join(userRoot, 'foo'), { 'game.json': config({ name: 'Mine', art: { card: 'card.webp', backgrounds: ['bg1.webp', 'bg2.webp'] } }), 'bg2.webp': 'user' });
+        writeTree(join(userRoot, 'bad'), { 'game.json': config({ name: '' }) });
         const catalog = load();
-        expect(catalog.problems).toEqual([]);
-        const foo = game(catalog, 'foo')!;
-        expect(foo).toMatchObject({ name: 'Mine', source: 'user', themeVars: { '--dek-body-color': '#111111' } });
-        const files = catalog.files.get('foo')!;
-        expect(files.get('card.webp')!.path).toBe(join(builtinRoot, 'foo', 'card.webp'));
-        expect(files.get('bg1.webp')!.path).toBe(join(builtinRoot, 'foo', 'bg1.webp'));
-        expect(files.get('bg2.webp')!.path).toBe(join(userRoot, 'foo', 'bg2.webp'));
+        expect(game(catalog, 'foo')).toMatchObject({ source: 'user', themeVars: { '--dek-body-color': '#111111' } });
+        expect(catalog.files.get('foo')!.get('Card.WEBP')!.path).toBe(join(userRoot, 'foo', 'Card.WEBP'));
+        expect(catalog.problems).toMatchObject([{ gameKey: 'bad', severity: 'error', message: expect.stringContaining('bad/game.json: name:') }]);
     });
 
-    it('a user folder without game.json overrides only the art and theme', () => {
-        writeTree(join(builtinRoot, 'foo'), {
-            'game.json': config({ name: 'Built-in', art: { card: 'card.webp', backgrounds: ['bg1.webp', 'bg2.webp'] } }),
-            'card.webp': 'builtin',
-            'bg1.webp': 'builtin',
-            'bg2.webp': 'builtin',
-        });
-        writeTree(join(userRoot, 'foo'), { 'card.png': 'user', 'bg-mine.jpg': 'user', 'theme.css': ':root { --dek-text-color: #fff; }' });
-        const catalog = load();
-        expect(catalog.problems).toEqual([]);
-        const foo = game(catalog, 'foo')!;
-        expect(foo).toMatchObject({ name: 'Built-in', source: 'builtin', themeVars: { '--dek-text-color': '#fff' } });
-        expect(foo.art.card).toMatch(/\/foo\/card\.png\?v=/);
-        expect(foo.art.backgrounds.map((u) => u.split('?')[0])).toEqual(['app://game-art/foo/bg-mine.jpg']);
-    });
-
-    it('a broken user game.json keeps the built-in definition and says so', () => {
-        writeTree(join(builtinRoot, 'foo'), { 'game.json': config({ name: 'Built-in' }) });
-        writeTree(join(userRoot, 'foo'), { 'game.json': config({ name: '' }) });
-        const catalog = load();
-        expect(game(catalog, 'foo')).toMatchObject({ name: 'Built-in', source: 'builtin' });
-        expect(catalog.problems.map((p) => p.message)).toEqual([
-            expect.stringContaining('foo/game.json: name:'),
-            'foo: using the built-in config until your game.json is fixed',
-        ]);
-    });
-
-    it('a user folder with only art and no built-in game is reported, not loaded', () => {
+    it('a folder with only art is reported, not loaded', () => {
         writeTree(join(userRoot, 'lonely'), { 'card.webp': 'x' });
         const catalog = load();
         expect(catalog.games).toEqual([]);
-        expect(catalog.problems.map((p) => p.message)).toEqual(['lonely: the folder has no game.json, so it is not a game']);
+        expect(catalog.problems).toMatchObject([{ message: 'lonely: the folder has no game.json, so it is not a game', severity: 'error' }]);
     });
 
-    it('tolerates a missing user folder and sorts games by name', () => {
-        writeTree(join(builtinRoot, 'b'), { 'game.json': config({ name: 'beta' }) });
-        writeTree(join(builtinRoot, 'a'), { 'game.json': config({ name: 'Zeta' }) });
-        const catalog = loadGameCatalog({ builtinRoot, userRoot: join(temp.dir, 'missing') });
+    it('tolerates a missing folder and sorts games by name', () => {
+        expect(loadGameCatalog(join(temp.dir, 'missing'))).toMatchObject({ games: [], problems: [] });
+        writeTree(join(userRoot, 'b'), { 'game.json': config({ name: 'beta' }) });
+        writeTree(join(userRoot, 'a'), { 'game.json': config({ name: 'Zeta' }) });
+        const catalog = load();
         expect(catalog.problems).toEqual([]);
         expect(catalog.games.map((g) => g.name)).toEqual(['beta', 'Zeta']);
     });

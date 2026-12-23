@@ -1,13 +1,23 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Button.tsx
+* 
+* Block and plain button components with shared variants, sizes, icons and busy state.
+* 
+*/
 import { Slot } from 'radix-ui';
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Spinner } from './Spinner';
+import { Tooltip } from './Tooltip';
+import type { TooltipSide } from './Tooltip';
 
 export type IconComponent = ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
 
 // ─────────────────────────────── BlockButton ───────────────────────────────
 
-export type BlockVariant = 'default' | 'accent' | 'primary' | 'danger' | 'ghost';
+export type BlockVariant = 'default' | 'accent' | 'primary' | 'danger' | 'dangerOutline' | 'ghost';
 /**
  * One height per size (DESIGN.md › Sizes):
  * lg 78 (the launch block) · md 64 (two-line page/dialog actions) · sm 46 (toolbars, beside fields) · xs 34 (compact rows).
@@ -31,6 +41,8 @@ const BLOCK_VARIANTS: Record<BlockVariant, string> = {
     accent: 'umh-blk-accent',
     primary: 'umh-blk-primary',
     danger: 'umh-blk-danger',
+    // The plain block with a danger-ink edge and label: destructive, but not the loudest thing on screen.
+    dangerOutline: 'border-danger-ink/70 [&_.umh-blk-title]:text-danger-ink',
     ghost: 'umh-blk-ghost',
 };
 const BLOCK_SIZES: Record<BlockSize, string> = { lg: 'umh-blk-lg', md: '', sm: 'umh-blk-sm', xs: 'umh-blk-xs' };
@@ -47,11 +59,15 @@ export type BlockButtonProps = Omit<ComponentProps<'button'>, 'title'> &
         loading?: boolean;
         /** Render the child element (e.g. a router Link) with block styles; title/subtitle are ignored. */
         asChild?: boolean;
+        /** Hover/focus hint: what the button does beyond its label (where it leads, what happens next). */
+        tooltip?: ReactNode;
+        tooltipSide?: TooltipSide;
     };
 
 /**
  * The chunky, pressable block button with a ledge. The primary action of a screen is
- * `variant="accent"`, destructive actions `variant="danger"`, everything else `default`
+ * `variant="accent"`, destructive actions `variant="danger"` (`dangerOutline` when the destructive
+ * action sits among everyday ones and must not out-shout them; keep its confirm dialog), everything else `default`
  * (`primary` for a secondary emphasis such as "Find" or "Browse"). Toolbars use `size="sm"`.
  *
  *   <BlockButton variant="accent" size="lg" title="Launch Stellar Blade" subtitle="With Installed Mods!" />
@@ -67,25 +83,36 @@ export function BlockButton({
     disabled,
     type,
     children,
+    tooltip,
+    tooltipSide,
     ...rest
 }: BlockButtonProps) {
     const classes = blockClasses(variant, size, className);
     if (asChild) {
         return (
-            <Slot.Root className={classes} {...rest}>
-                {children}
-            </Slot.Root>
+            <Tooltip content={tooltip} side={tooltipSide}>
+                <Slot.Root className={classes} {...rest}>
+                    {children}
+                </Slot.Root>
+            </Tooltip>
         );
     }
     return (
-        <button type={type ?? 'button'} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
-            <span className="umh-blk-title inline-flex items-center gap-2">
-                {loading ? <Spinner size="sm" /> : null}
-                {title}
-            </span>
-            {subtitle ? <span className="umh-blk-sub">{subtitle}</span> : null}
-            {children}
-        </button>
+        <Tooltip content={tooltip} side={tooltipSide}>
+            <button type={type ?? 'button'} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+                {loading ? (
+                    // The spinner sits beside the title, never inside it: the title is a plain block so its box can be trimmed to the letters.
+                    <span className="inline-flex max-w-full items-center gap-2">
+                        <Spinner size="sm" />
+                        <span className="umh-blk-title min-w-0">{title}</span>
+                    </span>
+                ) : (
+                    <span className="umh-blk-title">{title}</span>
+                )}
+                {subtitle ? <span className="umh-blk-sub">{subtitle}</span> : null}
+                {children}
+            </button>
+        </Tooltip>
     );
 }
 
@@ -106,7 +133,7 @@ const TO_BLOCK: Record<Exclude<ButtonVariant, 'link'>, BlockVariant> = {
 };
 const TO_BLOCK_SIZE: Record<ButtonSize, BlockSize> = { sm: 'xs', md: 'sm', lg: 'md' };
 
-export const buttonClasses = (variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string) =>
+const buttonClasses = (variant: ButtonVariant = 'secondary', size: ButtonSize = 'md', className?: string) =>
     variant === 'link'
         ? cn(
               // The one text link-button: 13px bold accent text ("Show log", "Use the saved password").
@@ -131,6 +158,9 @@ export interface ButtonProps extends ComponentProps<'button'> {
     /** Render the child element (e.g. a router Link) with button styles. */
     asChild?: boolean;
     children?: ReactNode;
+    /** Hover/focus hint: what the button does beyond its label. */
+    tooltip?: ReactNode;
+    tooltipSide?: TooltipSide;
 }
 
 const ICON_SIZES: Record<ButtonSize, string> = { sm: 'size-4', md: 'size-[18px]', lg: 'size-5' };
@@ -147,23 +177,29 @@ export function Button({
     disabled,
     children,
     type,
+    tooltip,
+    tooltipSide,
     ...rest
 }: ButtonProps) {
     const classes = buttonClasses(variant, size, className);
     if (asChild) {
         return (
-            <Slot.Root className={classes} {...rest}>
-                {children}
-            </Slot.Root>
+            <Tooltip content={tooltip} side={tooltipSide}>
+                <Slot.Root className={classes} {...rest}>
+                    {children}
+                </Slot.Root>
+            </Tooltip>
         );
     }
     const hasLabel = children !== undefined && children !== null && children !== false && children !== '';
     const label = variant === 'link' ? children : <span className="umh-blk-title">{children}</span>;
     return (
-        <button type={type ?? 'button'} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
-            {loading ? <Spinner size="sm" /> : !hasLabel && Icon ? <Icon className={ICON_SIZES[size]} aria-hidden /> : null}
-            {hasLabel ? label : null}
-            {IconRight && !loading ? <IconRight className={cn(ICON_SIZES[size], 'opacity-80')} aria-hidden /> : null}
-        </button>
+        <Tooltip content={tooltip} side={tooltipSide}>
+            <button type={type ?? 'button'} className={classes} disabled={disabled || loading} aria-busy={loading || undefined} {...rest}>
+                {loading ? <Spinner size="sm" /> : !hasLabel && Icon ? <Icon className={ICON_SIZES[size]} aria-hidden /> : null}
+                {hasLabel ? label : null}
+                {IconRight && !loading ? <IconRight className={cn(ICON_SIZES[size], 'opacity-80')} aria-hidden /> : null}
+            </button>
+        </Tooltip>
     );
 }

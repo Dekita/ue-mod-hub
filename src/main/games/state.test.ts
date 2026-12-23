@@ -1,8 +1,16 @@
-import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/state.test.ts
+* 
+* Tests for loading, saving and legacy migration of the persisted games state.
+* 
+*/
+import { writeFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { gamesStateFile, loadGameRecords, migrateLegacyGames, saveGameRecords } from './state';
-import { makeTempDir } from './testing/fake-core';
+import { gamesStateFile, loadGameRecords, managedGameKeys, migrateLegacyGames, saveGameRecords } from './state';
+import { makeTempDir } from '../testing/fake-core';
 
 const KNOWN = new Set(['palworld', 'stellar-blade', 'tekken8']);
 
@@ -34,6 +42,20 @@ describe('migrateLegacyGames', () => {
     });
 });
 
+describe('managedGameKeys', () => {
+    it('reads the keys from games.json, or without one from the legacy store (games with a path only)', async () => {
+        const legacy = () => ({ games: { active: 'palworld.steam.game', palworld: { steam: { game: 'C:\\P' } }, tekken8: { steam: { game: '' } }, 'stellar-blade': 'junk' } });
+        expect(managedGameKeys(temp.dir, legacy)).toEqual(new Set(['palworld']));
+        expect(managedGameKeys(temp.dir, () => null)).toEqual(new Set());
+
+        await saveGameRecords(temp.dir, [{ id: 'tekken8.steam.game', gameKey: 'tekken8', platform: 'steam', variant: 'game', path: 'C:\\T' }]);
+        expect(managedGameKeys(temp.dir, legacy)).toEqual(new Set(['tekken8']));
+
+        writeFileSync(gamesStateFile(temp.dir), 'not json');
+        expect(managedGameKeys(temp.dir, legacy)).toEqual(new Set());
+    });
+});
+
 describe('loadGameRecords', () => {
     it('migrates from the legacy store only when there is no state file', async () => {
         const legacy = () => ({ games: { active: 'palworld.steam.game', palworld: { steam: { game: 'C:\\P' } } } });
@@ -52,7 +74,31 @@ describe('loadGameRecords', () => {
         mkdirSync(temp.dir, { recursive: true });
         writeFileSync(gamesStateFile(temp.dir), '{not json');
         const loaded = await loadGameRecords(temp.dir, KNOWN, () => ({ games: { palworld: { steam: { game: 'C:\\P' } } } }));
-        expect(loaded).toEqual({ games: [], migratedActiveId: null, fresh: false });
+        expect(loaded).toMatchObject({ games: [], migratedActiveId: null, fresh: false });
+        expect(loaded.problem).toContain('Nothing in it could be read');
+        expect(readFileSync(gamesStateFile(temp.dir), 'utf8')).toBe('{not json');
+    });
+
+    it('keeps the valid games of a damaged file, says what was left out, and keeps a copy before the next save', async () => {
+        mkdirSync(temp.dir, { recursive: true });
+        const good = { id: 'palworld.steam.game', gameKey: 'palworld', platform: 'steam', variant: 'game', path: 'C:\\Games\\Palworld' };
+        const damaged = JSON.stringify({ version: 1, games: [good, { ...good, id: 'tekken8.steam.game', gameKey: 'tekken8', platform: 'gog' }, 7] });
+        writeFileSync(gamesStateFile(temp.dir), damaged);
+        const loaded = await loadGameRecords(temp.dir, KNOWN, () => null);
+        expect(loaded.games).toEqual([good]);
+        expect(loaded.fresh).toBe(false);
+        expect(loaded.problem).toContain('2 game(s) in it could not be read');
+        // reading changed nothing
+        expect(readFileSync(gamesStateFile(temp.dir), 'utf8')).toBe(damaged);
+
+        const copies = (): string[] => readdirSync(temp.dir).filter((name) => name.startsWith('games.json.corrupt-'));
+        expect(copies()).toEqual([]);
+        await saveGameRecords(temp.dir, loaded.games);
+        expect(copies()).toHaveLength(1);
+        expect(readFileSync(join(temp.dir, copies()[0]!), 'utf8')).toBe(damaged);
+        await saveGameRecords(temp.dir, loaded.games);
+        expect(copies()).toHaveLength(1);
+        expect(await loadGameRecords(temp.dir, KNOWN, () => null)).toMatchObject({ games: [good], problem: null });
     });
 
     it('round-trips records including custom games', async () => {

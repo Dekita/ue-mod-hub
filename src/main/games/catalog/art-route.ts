@@ -1,7 +1,14 @@
-/**
- * `app://game-art/<gameKey>/<fileName>` responses. Electron-free (plain fetch Request/Response).
- * Only images registered by the catalog loader are served; the request text is never joined onto a path.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/catalog/art-route.ts
+* 
+* Serves registered game art images for app://game-art URLs without building paths from request text.
+* 
+* `app://game-art/<gameKey>/<fileName>` responses. Electron-free (plain fetch Request/Response).
+* Only images registered by the catalog loader are served; the request text is never joined onto a path.
+* 
+*/
 import { readFile, stat } from 'node:fs/promises';
 import { GAME_KEY_PATTERN, MAX_IMAGE_BYTES, isImageFileName } from './schema';
 import { GAME_ART_HOST } from '../../base/app-scheme';

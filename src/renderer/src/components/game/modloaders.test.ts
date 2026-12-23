@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/game/modloaders.test.ts
+* 
+* Tests for mod loader names, summaries, warnings, error text and install targets.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import type { InstallTarget, ModloaderKind, ModloaderStatus } from '@shared/types';
 import { installTargetsFor } from '@/components/mods/targets';

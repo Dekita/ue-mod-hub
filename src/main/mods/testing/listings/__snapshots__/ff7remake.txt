@@ -1,0 +1,61 @@
+# ff7remake (nexusmods.com/finalfantasy7remake), 11 most-downloaded mods, fetched 2026-11-25
+# all files placed: 7 · some files not placed: 1 · nothing installable: 3
+
+## 74 FFVIIHook - INI and dev console unlocker (file 6715): NOTHING INSTALLABLE
+  skipped Engine.ini: Not inside a recognised game folder
+  skipped xinput1_3.dll: Not inside a recognised game folder
+## 1977 HD 4K 8K texture collection (file 6487): pakMods
+  1 → End/Content/Paks/~mods  (builtin:pak)
+## 590 Tifa Invisible Weapons (file 2068): pakMods
+  1 → End/Content/Paks/~mods  (builtin:pak)
+## 111 Fix Lag or freeze in CG Movies (English and Japanese language) (file 883): NOTHING INSTALLABLE
+  skipped 070-MAKO5/MV_MAKO5_0070/MV_MAKO5_0070_US.emov: Not inside a recognised game folder
+  skipped 070-MAKO5/MV_MAKO5_0111/MV_MAKO5_0111_US.emov: Not inside a recognised game folder
+  skipped 070-MAKO5/MV_MAKO5_8011/MV_MAKO5_8011_US.emov: Not inside a recognised game folder
+## 58 Advent ReShade - HDR FX (file 627): NOTHING INSTALLABLE
+  skipped Advent ReShade - HDR FX update 2/Main files/Advent ReShade SE.ini: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/Advent ReShade Type II.ini: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/Advent ReShade.ini: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/dxgi.dll: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/AdaptiveSharpen.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/AmbientLight.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/CAS.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Clarity.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Curves.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/Deband.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/DOF.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/DPX.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/EyeAdaption.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/FilmicPass.fx: Not inside a recognised game folder
+  skipped Advent ReShade - HDR FX update 2/Main files/reshade-shaders/Shaders/FishEyeCA.fx: Not inside a recognised game folder
+  skipped 39 more
+  (27 doc/system files skipped)
+## 693 Cloud Advent Children Outfit (file 4594): pakMods
+  2 → End/Content/Paks/~mods  (builtin:pak)
+## 104 Hair Colors for Cloud Aerith and Tifa (file 476): pakMods
+  4 → End/Content/Paks/~mods  (builtin:pak)
+## 586 Gameplay Enhancement (file 5954): pakMods
+  1 → End/Content/Paks/~mods  (builtin:pak)
+## 418 Aggressive Companions (file 1461): pakMods
+  1 → End/Content/Paks/~mods  (builtin:pak)
+## 99 3DMigoto Base Mod for FFVII Remake (file 1557): ue4ssMods [needs ue4ss]
+  1 → End/Binaries/Win64/Mods/_id  (root:mods)
+  skipped BaseMod .9.9.93/d3d11.dll: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/d3dcompiler_46.dll: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/d3dx.ini: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/3dvision2sbs_sli_downscale_pass1.hlsl: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/3dvision2sbs_sli_downscale_pass2.hlsl: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/3dvision2sbs.hlsl: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/3dvision2sbs.ini: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.gs_5_0.8000.bin: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.hlsl: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.ps_5_0.8000.bin: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence_hud.vs_5_0.8000.bin: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence_state.hlsl: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence.hlsl: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence.ini: Not inside a recognised game folder
+  skipped BaseMod .9.9.93/ShaderFixes/auto_convergence.ps_5_0.8000.bin: Not inside a recognised game folder
+  skipped 17 more
+  (3 doc/system files skipped)
+## 65 Buffed Star Bracelet (file 1049): pakMods
+  1 → End/Content/Paks/~mods  (builtin:pak)

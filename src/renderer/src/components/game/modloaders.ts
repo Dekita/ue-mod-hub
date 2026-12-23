@@ -1,13 +1,15 @@
-/**
- * Mod loader (UE4SS, DNA) presentation shared by Play, Settings, Mods and the nxm prompt:
- * names, compact summaries and which loaders a game is missing. Pure; no React.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/game/modloaders.ts
+* 
+* Mod loader (UE4SS, DNA) presentation shared by Play, Settings, Mods and the nxm prompt:
+* names, compact summaries and which loaders a game is missing. Pure; no React.
+* 
+*/
 import type { InstalledMod, InstallTarget, ManagedGame, ModloaderKind, ModloaderStatus } from '@shared/types';
 import type { FactPart } from '@/components/ui';
 import type { TFunction } from '@/i18n';
-
-/** Every loader kind, in the order the app presents them when it has no other order. */
-export const MODLOADER_KINDS: readonly ModloaderKind[] = ['ue4ss', 'dna'];
 
 /** "UE4SS Mod Loader" / "DNA Mod Loader". */
 export const loaderName = (t: TFunction, kind: ModloaderKind) => t(`modloaders.kinds.${kind}.name`);
@@ -18,10 +20,6 @@ export const loaderAbout = (t: TFunction, kind: ModloaderKind) => t(`modloaders.
 
 export function loaderStatus(game: Pick<ManagedGame, 'modloaders'> | null | undefined, kind: ModloaderKind): ModloaderStatus | null {
     return game?.modloaders.find((m) => m.kind === kind) ?? null;
-}
-
-export function supportsLoader(game: Pick<ManagedGame, 'modloaders'> | null | undefined, kind: ModloaderKind): boolean {
-    return loaderStatus(game, kind) !== null;
 }
 
 /** Loaders the game supports that are not installed. */

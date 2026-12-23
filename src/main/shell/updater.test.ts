@@ -1,8 +1,16 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/updater.test.ts
+* 
+* Tests for the auto-update state reducer and the UpdaterController.
+* 
+*/
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { UpdaterState } from '@shared/types';
 import { nullLogger } from '../base/logger';
 import type { UpdaterAdapter, UpdaterEvent } from './updater';
-import { CHECK_DELAY_MS, CHECK_INTERVAL_MS, UpdaterController, reduceUpdater } from './updater';
+import { CHECK_DELAY_MS, CHECK_INTERVAL_MS, INSTALL_EXIT_MS, UpdaterController, reduceUpdater } from './updater';
 
 class FakeUpdater implements UpdaterAdapter {
     listener: ((event: UpdaterEvent) => void) | null = null;
@@ -10,6 +18,7 @@ class FakeUpdater implements UpdaterAdapter {
     installs = 0;
     nextCheck: (() => void) | null = null;
     failWith: Error | null = null;
+    failInstallWith: Error | null = null;
     onEvent(listener: (event: UpdaterEvent) => void): void {
         this.listener = listener;
     }
@@ -24,6 +33,7 @@ class FakeUpdater implements UpdaterAdapter {
     }
     quitAndInstall(): void {
         this.installs++;
+        if (this.failInstallWith) throw this.failInstallWith;
     }
     send(event: UpdaterEvent): void {
         this.listener?.(event);
@@ -85,7 +95,7 @@ describe('UpdaterController', () => {
         await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS * 2);
         expect(createAdapter).not.toHaveBeenCalled();
         expect(emitted).toEqual([]);
-        expect(() => controller.install()).toThrow(/No update/);
+        await expect(controller.install()).rejects.toThrow(/No update/);
     });
 
     it('checks ~3 s after start and then hourly while auto is on', async () => {
@@ -124,13 +134,78 @@ describe('UpdaterController', () => {
         // no new check while downloading
         await controller.check();
         expect(fake.checks).toBe(1);
-        expect(() => controller.install()).toThrow(/No update/);
+        await expect(controller.install()).rejects.toThrow(/No update/);
 
         fake.send({ type: 'downloaded', version: '1.2.0' });
         expect(controller.getState()).toMatchObject({ phase: 'ready', availableVersion: '1.2.0' });
-        controller.install();
-        await vi.advanceTimersByTimeAsync(0);
+        await controller.install();
         expect(fake.installs).toBe(1);
+    });
+
+    it('starts the installer only after what must not be cut off is dealt with, and not at all when that says no', async () => {
+        const fake = new FakeUpdater();
+        let allow!: (go: boolean) => void;
+        const beforeInstall = vi.fn(() => new Promise<boolean>((resolve) => (allow = resolve)));
+        const controller = new UpdaterController({ currentVersion: '1.0.0', enabled: true, createAdapter: async () => fake, emit: () => undefined, beforeInstall, logger: nullLogger });
+        await controller.check();
+        fake.send({ type: 'downloaded', version: '1.2.0' });
+
+        const refused = controller.install();
+        await vi.advanceTimersByTimeAsync(0);
+        // a second click while the question is open does not ask again
+        await controller.install();
+        expect(beforeInstall).toHaveBeenCalledTimes(1);
+        expect(fake.installs).toBe(0);
+        allow(false);
+        await refused;
+        expect(fake.installs).toBe(0);
+        expect(controller.getState().phase).toBe('ready');
+
+        const agreed = controller.install();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fake.installs).toBe(0);
+        allow(true);
+        await agreed;
+        expect(beforeInstall).toHaveBeenCalledTimes(2);
+        expect(fake.installs).toBe(1);
+    });
+
+    it('says so when the installer could not be started, and gives back what was put away for the exit', async () => {
+        const fake = new FakeUpdater();
+        const emitted: UpdaterState[] = [];
+        const installFailed = vi.fn();
+        const controller = new UpdaterController({ currentVersion: '1.0.0', enabled: true, createAdapter: async () => fake, emit: (s) => emitted.push(s), beforeInstall: async () => true, installFailed, logger: nullLogger });
+        await controller.check();
+        fake.send({ type: 'downloaded', version: '1.2.0' });
+        fake.failInstallWith = new Error("No update filepath provided, can't quit and install");
+        await controller.install();
+        expect(installFailed).toHaveBeenCalledTimes(1);
+        expect(controller.getState()).toMatchObject({ phase: 'error', error: expect.stringContaining('No update filepath provided') });
+        expect(emitted.at(-1)?.phase).toBe('error');
+        // nothing is left waiting for an exit that was never on its way
+        await vi.advanceTimersByTimeAsync(INSTALL_EXIT_MS * 2);
+        expect(installFailed).toHaveBeenCalledTimes(1);
+        // the error state can be checked out of, which is how to try again
+        fake.failInstallWith = null;
+        fake.nextCheck = () => fake.send({ type: 'downloaded', version: '1.2.0' });
+        await controller.check();
+        expect(controller.getState().phase).toBe('ready');
+    });
+
+    it('treats an app still running a while after the installer was started as a failed install', async () => {
+        const fake = new FakeUpdater();
+        const installFailed = vi.fn();
+        const controller = new UpdaterController({ currentVersion: '1.0.0', enabled: true, createAdapter: async () => fake, emit: () => undefined, beforeInstall: async () => true, installFailed, logger: nullLogger });
+        await controller.check();
+        fake.send({ type: 'downloaded', version: '1.2.0' });
+        await controller.install();
+        expect(fake.installs).toBe(1);
+        await vi.advanceTimersByTimeAsync(INSTALL_EXIT_MS - 1);
+        expect(installFailed).not.toHaveBeenCalled();
+        expect(controller.getState().phase).toBe('ready');
+        await vi.advanceTimersByTimeAsync(1);
+        expect(installFailed).toHaveBeenCalledTimes(1);
+        expect(controller.getState()).toMatchObject({ phase: 'error', error: expect.stringContaining('could not be installed') });
     });
 
     it('turns a rejected check into an error state once', async () => {

@@ -1,0 +1,497 @@
+{
+ "game": "black-myth-wukong",
+ "nexusSlug": "blackmythwukong",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 13,
+   "fileId": 4613,
+   "name": "BMWK - SPF Redux - Better Performance - Better Visuals",
+   "files": [
+    [
+     "BMWK - SPF Redux/Engine.ini",
+     12326
+    ],
+    [
+     "BMWK - SPF Redux/README.txt",
+     85
+    ]
+   ]
+  },
+  {
+   "modId": 60,
+   "fileId": 695,
+   "name": "simple map",
+   "files": [
+    [
+     "Mod文件/b1/Content/Paks/LogicMods/Map.pak",
+     30700014
+    ],
+    [
+     "标点存档/标点存档更新至第三章/SaveGames/MapMod_MarkData0.sav",
+     82366
+    ],
+    [
+     "标点存档/标点存档更新至第三章/存档位置.lnk",
+     2170
+    ]
+   ]
+  },
+  {
+   "modId": 664,
+   "fileId": 2655,
+   "name": "CSharpLoader",
+   "files": [
+    [
+     "b1/Binaries/Win64/CSharpLoader/0Harmony.dll",
+     2195456
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/b1cs.ini",
+     45
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/CSharpManager.bin",
+     19456
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/CSharpModBase.dll",
+     15872
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/Mono.Cecil.dll",
+     360448
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/Mono.Cecil.Mdb.dll",
+     43008
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/Mono.Cecil.Pdb.dll",
+     89600
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/Mono.Cecil.Rocks.dll",
+     29696
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/SharpDX.dll",
+     274944
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/SharpDX.XInput.dll",
+     13824
+    ],
+    [
+     "b1/Binaries/Win64/version.dll",
+     303104
+    ],
+    [
+     "README.en.md",
+     3686
+    ],
+    [
+     "README.md",
+     3931
+    ]
+   ]
+  },
+  {
+   "modId": 133,
+   "fileId": 565,
+   "name": "Signature Bypass",
+   "files": [
+    [
+     "bitfix/sig.lua",
+     1683
+    ],
+    [
+     "dsound.dll",
+     1117696
+    ],
+    [
+     "LICENSE",
+     1056
+    ]
+   ]
+  },
+  {
+   "modId": 92,
+   "fileId": 414,
+   "name": "Somersault Cloud Anywhere (JinDouYun Anywhere)",
+   "files": [
+    [
+     "b1/Binaries/Win64/ue4ss/Mods/SomersaultCloudAnywhere/enabled.txt",
+     0
+    ],
+    [
+     "b1/Binaries/Win64/ue4ss/Mods/SomersaultCloudAnywhere/Scripts/config.lua",
+     80
+    ],
+    [
+     "b1/Binaries/Win64/ue4ss/Mods/SomersaultCloudAnywhere/Scripts/main.lua",
+     6628
+    ],
+    [
+     "b1/Content/Paks/LogicMods/SomersaultCloudAnywhere.pak",
+     5413
+    ]
+   ]
+  },
+  {
+   "modId": 55,
+   "fileId": 253,
+   "name": "Better dodge(rage)",
+   "files": [
+    [
+     "翻滚_P.pak",
+     87231
+    ]
+   ]
+  },
+  {
+   "modId": 405,
+   "fileId": 1792,
+   "name": "Increased Rare Item Drop Rates",
+   "files": [
+    [
+     "IncreasedRareItemDropRates_P.pak",
+     22775
+    ]
+   ]
+  },
+  {
+   "modId": 668,
+   "fileId": 3391,
+   "name": "BossRushV3",
+   "files": [
+    [
+     "b1/Binaries/Win64/CSharpLoader/Mods/BossRushV3/BossRushConfig.data",
+     45484
+    ],
+    [
+     "b1/Binaries/Win64/CSharpLoader/Mods/BossRushV3/BossRushV3.dll",
+     67584
+    ],
+    [
+     "友情赞助(完全自愿, 无任何强制行为).png",
+     105801
+    ]
+   ]
+  },
+  {
+   "modId": 291,
+   "fileId": 3438,
+   "name": "stronger JinguBang",
+   "files": [
+    [
+     "updated_Jingubang_all_in_one_P.pak",
+     24525
+    ]
+   ]
+  },
+  {
+   "modId": 426,
+   "fileId": 1261,
+   "name": "TrueDasheng",
+   "files": [
+    [
+     "b1/Binaries/Win64/ue4ss/Mods/Zhen_Dasheng/enabled.txt",
+     0
+    ],
+    [
+     "b1/Binaries/Win64/ue4ss/Mods/Zhen_Dasheng/Scripts/main.lua",
+     5327
+    ],
+    [
+     "b1/Binaries/Win64/ue4ss/Mods/Zhen_Dasheng/Scripts/使用说明.txt",
+     624
+    ],
+    [
+     "b1/Content/Paks/~Mod/金箍棒_P.pak",
+     1701
+    ]
+   ]
+  },
+  {
+   "modId": 1,
+   "fileId": 235,
+   "name": "Enhanced Wukong Visuals",
+   "files": [
+    [
+     "ZZFrancisLouis_EWVEPIC_P.pak",
+     171765
+    ]
+   ]
+  },
+  {
+   "modId": 709,
+   "fileId": 2657,
+   "name": "Protobuf Loader",
+   "files": [
+    [
+     "CSharpLoader/Mods/ProtobufLoader/config.json",
+     479
+    ],
+    [
+     "CSharpLoader/Mods/ProtobufLoader/ProtobufLoader.dll",
+     69632
+    ]
+   ]
+  },
+  {
+   "modId": 137,
+   "fileId": 1295,
+   "name": "PingPing The Foxy Lady",
+   "files": [
+    [
+     "b1/Content/Paks/~mods/PingPing_FoxyLady_P.pak",
+     28249315
+    ]
+   ]
+  },
+  {
+   "modId": 42,
+   "fileId": 4581,
+   "name": "Double Bladed Lightsaber",
+   "files": [
+    [
+     "b1/Content/Paks/~mods/doublelightsaberorange_P.pak",
+     2788367
+    ]
+   ]
+  },
+  {
+   "modId": 310,
+   "fileId": 3864,
+   "name": "Wukong_DataEditor",
+   "files": [
+    [
+     "CommunityToolkit.Mvvm.dll",
+     120616
+    ],
+    [
+     "config.cfg",
+     1113
+    ],
+    [
+     "Google.Protobuf.dll",
+     88064
+    ],
+    [
+     "GSE.ProtobufDB.dll",
+     3773440
+    ],
+    [
+     "Json/ComparisonTable.json",
+     29045
+    ],
+    [
+     "Json/DefaultDescConfig.json",
+     2250843
+    ],
+    [
+     "Json/DefaultMd5Config.json",
+     4620615
+    ],
+    [
+     "Json/DefaultOriData.oridata",
+     11060706
+    ],
+    [
+     "Json/DefaultRemark.defDesc",
+     2079269
+    ],
+    [
+     "Json/DefaultRemark.json",
+     2079269
+    ],
+    [
+     "Log/main_20250220_0.log",
+     174
+    ],
+    [
+     "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+     64288
+    ],
+    [
+     "Microsoft.Extensions.DependencyInjection.dll",
+     92320
+    ],
+    [
+     "Newtonsoft.Json.dll",
+     712464
+    ],
+    [
+     "Protobuf.RunTime.dll",
+     3232256
+    ],
+    [
+     "README.md",
+     2220
+    ],
+    [
+     "ref/make_pak_compressed.bat",
+     924
+    ],
+    [
+     "ref/make_pak_uncompressed.bat",
+     635
+    ],
+    [
+     "ref/repak.exe",
+     3934208
+    ],
+    [
+     "ref/settings.ini",
+     50
+    ],
+    [
+     "UnrealEngine.Runtime.dll",
+     1539072
+    ],
+    [
+     "Wpf.Ui.dll",
+     5467136
+    ],
+    [
+     "Wukong_PBData_ReadWriter_GUI.deps.json",
+     5059
+    ],
+    [
+     "Wukong_PBData_ReadWriter_GUI.dll",
+     196608
+    ],
+    [
+     "Wukong_PBData_ReadWriter_GUI.exe",
+     139264
+    ],
+    [
+     "Wukong_PBData_ReadWriter_GUI.pdb",
+     92140
+    ],
+    [
+     "Wukong_PBData_ReadWriter_GUI.runtimeconfig.json",
+     453
+    ]
+   ]
+  },
+  {
+   "modId": 244,
+   "fileId": 4930,
+   "name": "Smooth Combat Tweaks",
+   "files": [
+    [
+     "ComboFix_P.pak",
+     130300
+    ]
+   ]
+  },
+  {
+   "modId": 264,
+   "fileId": 716,
+   "name": "Regenerate health magic vessel and spirit",
+   "files": [
+    [
+     "HCL_Regeneration_V1.1/b1/Binaries/Win64/ue4ss/Mods/HCL_Regeneration/enabled.txt",
+     0
+    ],
+    [
+     "HCL_Regeneration_V1.1/b1/Binaries/Win64/ue4ss/Mods/HCL_Regeneration/Scripts/main.lua",
+     3994
+    ]
+   ]
+  },
+  {
+   "modId": 905,
+   "fileId": 3467,
+   "name": "jiyingying nezha",
+   "files": [
+    [
+     "季莹莹_哪吒_无头环/b1/Content/Paks/~mods/FixStandingPosture_p.pak",
+     2375836
+    ],
+    [
+     "季莹莹_哪吒_无头环/b1/Content/Paks/~mods/JiYingYing_NeZha_110_P.pak",
+     14895952
+    ],
+    [
+     "季莹莹_哪吒_无头环/b1/Content/Paks/~mods/JiYingYing_NeZha_1145_P.pak",
+     31123363
+    ],
+    [
+     "季莹莹_哪吒_无头环/不强制.png",
+     131737
+    ],
+    [
+     "季莹莹_哪吒_无头环/不强制哈.txt",
+     0
+    ],
+    [
+     "季莹莹_哪吒_无头环/不强制啊.jpg",
+     126340
+    ]
+   ]
+  },
+  {
+   "modId": 91,
+   "fileId": 290,
+   "name": "Better attack",
+   "files": [
+    [
+     "战斗_P.pak",
+     132533
+    ]
+   ]
+  },
+  {
+   "modId": 66,
+   "fileId": 3908,
+   "name": "Thai Localization Mod (No Longer Updated)",
+   "files": [
+    [
+     "BlackMyth_Wukong_TH-PVLW_P.pak",
+     2741217
+    ]
+   ]
+  },
+  {
+   "modId": 148,
+   "fileId": 402,
+   "name": "Save file 100 percent completed",
+   "files": [
+    [
+     "76561197960272671/ArchiveSaveFile.1.sav",
+     531365
+    ],
+    [
+     "76561197960272671/ShareArchiveSaveFile.sav",
+     116
+    ],
+    [
+     "76561197960272671/steam_autocloud.vdf",
+     47
+    ],
+    [
+     "76561197960272671/UserSettingSaveGame.sav",
+     955
+    ],
+    [
+     "Readme.txt",
+     299
+    ]
+   ]
+  },
+  {
+   "modId": 4,
+   "fileId": 32,
+   "name": "Downgraded Wukong Visuals",
+   "files": [
+    [
+     "ZZFrancisLouis_DWVSignificantly_P.pak",
+     171327
+    ]
+   ]
+  }
+ ]
+}

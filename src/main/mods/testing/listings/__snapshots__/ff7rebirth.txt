@@ -1,0 +1,74 @@
+# ff7rebirth (nexusmods.com/finalfantasy7rebirth), 17 most-downloaded mods, fetched 2026-11-25
+# all files placed: 8 · some files not placed: 7 · nothing installable: 2
+
+## 4 FFVIIHook - INI and dev console unlocker (file 9565): binaries
+  1 → End/Binaries/Win64  (root:project)
+  skipped Engine.ini: Not inside a recognised game folder
+## 1181 Rebirth HD 4K 8K texture collection (file 11122): pakMods
+  137 → End/Content/Paks/~mods  (builtin:pak)
+  (9 doc/system files skipped)
+## 1061 Reunion Mod Loader (file 6212): pakMods
+  6 → End/Content/Paks/~mods  (builtin:pak)
+  skipped FF7RML/Config/AccessTransformers.ini: Not inside a recognised game folder
+  skipped FF7RML/Config/Engine.ini: Not inside a recognised game folder
+  skipped FF7RML/Config/PluginSettings.ini: Not inside a recognised game folder
+  skipped FF7RML/FF7RML.uplugin: Not inside a recognised game folder
+  skipped FF7RModMenu/FF7RModMenu.uplugin: Not inside a recognised game folder
+  (2 doc/system files skipped)
+## 392 Gameplay Enhancement (file 6723): pakMods
+  6 → End/Content/Paks/~mods  (builtin:pak)
+## 1062 Dresscode - Costume Changer (file 9970): paks
+  3 → End/Content/Paks/WindowsNoEditor  (root:content)
+  skipped Dresscode/Dresscode.uplugin: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 74 Most Combative Team Members (file 4103): pakMods
+  3 → End/Content/Paks/~mods  (builtin:pak)
+## 562 Cloud Advent Children Reborn (file 10190): paks
+  3 → End/Content/Paks/WindowsNoEditor  (root:content)
+  skipped CloudyWolf/CloudyWolf.uplugin: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 2153 Shader Injector (file 10578): NOTHING INSTALLABLE
+  skipped shader-injector-2-2-1-maximum-dood/dsound.dll: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/InternalMarkerComputeShader.hlsl: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/InternalMarkerPixelShader.blob: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_DirectionalLight/GameVersion1001_1000_DirectionalLight_Fingerprint.json: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_LocalLight/GameVersion1001_1000_LocalLight_Fingerprint.json: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_LocalLight/GameVersion1001_1000_LocalLight_Source.hlsl: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_LocalLightIES/GameVersion1001_1000_LocalLightIES_Compiled.blob: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_OceanA/GameVersion1001_1000_OceanA_Compiled.blob: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_OceanA/GameVersion1001_1000_OceanA_Fingerprint.json: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_PostProcessFinal/GameVersion1001_1000_PostProcessFinal_Fingerprint.json: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_PostProcessFinal/GameVersion1001_1000_PostProcessFinal_Source.hlsl: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_PostProcessFog/GameVersion1001_1000_PostProcessFog_Fingerprint.json: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_PostProcessFog/GameVersion1001_1000_PostProcessFog_Source.hlsl: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_ReflectionEnvironment/GameVersion1001_1000_ReflectionEnvironment_Fingerprint.json: Not inside a recognised game folder
+  skipped shader-injector-2-2-1-maximum-dood/ShaderInjector/ModifiedShaders/GameVersion1001_1000_SampleGI/GameVersion1001_1000_SampleGI_Compiled.blob: Not inside a recognised game folder
+  skipped 123 more
+## 22 FF7RebirthFix (Ultrawide support and more) (file 9548): binaries
+  3 → End/Binaries/Win64  (root:project)
+  skipped EXTRACT_TO_GAME_FOLDER: Not inside a recognised game folder
+## 38 LOD Fix - Optimized Clarity (file 2609): pakMods
+  1 → End/Content/Paks/~mods  (root:~mods)
+## 15 FFVII DLSS4-FSR4-XeSS-FrameGen and AVX2 Emulation (file 3277): NOTHING INSTALLABLE
+  skipped amd_fidelityfx_dx12.dll: Not inside a recognised game folder
+  skipped dxgi.dll: Not inside a recognised game folder
+  skipped libxess.dll: Not inside a recognised game folder
+  skipped nvngx.dll: Not inside a recognised game folder
+  skipped OptiScaler.ini: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 61 8 Materia and Skill Slots in MAX LV for Weapons and All Armors (9 Versions) (file 513): pakMods
+  3 → End/Content/Paks/~mods  (builtin:pak)
+## 744 EC Lifeguard (Tifa) - DRESSCODE (file 11706): paks
+  3 → End/Content/Paks/WindowsNoEditor  (root:content)
+  skipped TifaLifeguard/TifaLifeguard.uplugin: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 323 New Outfits for All Characters (file 1201): pakMods
+  3 → End/Content/Paks/~mods  (builtin:pak)
+## 140 Fast ATB Never Stop and Limit (4 Versions) (file 803): pakMods
+  3 → End/Content/Paks/~mods  (builtin:pak)
+## 157 100 Percent Steal and Drop Rate (file 471): pakMods
+  3 → End/Content/Paks/~mods  (builtin:pak)
+## 417 Classic Original Tifa Outfit (Dresscode) (file 11306): paks
+  3 → End/Content/Paks/WindowsNoEditor  (root:content)
+  skipped Tifa_Classic_Outfit_SF3D/Tifa_Classic_Outfit_SF3D.uplugin: Not inside a recognised game folder
+  (1 doc/system file skipped)

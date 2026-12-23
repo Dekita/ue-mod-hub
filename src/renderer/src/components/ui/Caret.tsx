@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Caret.tsx
+* 
+* Thick dropdown caret icon that flips when its menu is open.
+* 
+*/
 import { cn } from '@/lib/cn';
 
 /** The mockup's thick dropdown caret. */

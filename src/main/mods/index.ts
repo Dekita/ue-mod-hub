@@ -1,24 +1,28 @@
-import type { Core, ModsService } from '../core';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/mods/index.ts
+* 
+* Creates the mods service for a core container and registers its IPC handlers.
+* 
+*/
 import type { IpcRouter } from '../ipc';
+import type { ModsCore } from './context';
 import { registerHandlers } from './handlers';
 import { createFullModsService } from './service';
 import type { FullModsService } from './service';
 
-/** The handlers need more than the `ModsService` interface exposes; keep the full instance per container. */
-const instances = new WeakMap<Core, FullModsService>();
+export type { FullModsService } from './service';
 
-export function createModsService(core: Core): ModsService {
+/** The full service: `core.mods` is its small side, the mods handlers use the rest. */
+export function createModsService(core: ModsCore): FullModsService {
     const service = createFullModsService(core);
-    instances.set(core, service);
+    // After the other services exist (it reads the game catalog and the managed games).
+    setImmediate(() => void service.migrateLegacyDownloads().catch((error: unknown) => core.logger.child('mods').warn('could not move the old app downloads', error)));
     return service;
 }
 
-/** Handlers: mods.* */
-export function registerModsHandlers(ipc: IpcRouter, core: Core): void {
-    let service = instances.get(core);
-    if (!service) {
-        service = createFullModsService(core);
-        instances.set(core, service);
-    }
-    registerHandlers(ipc, core, service);
+/** Takes the one service that was created: a second instance would have its own locks and plans. */
+export function registerModsHandlers(ipc: IpcRouter, service: FullModsService): void {
+    registerHandlers(ipc, service);
 }

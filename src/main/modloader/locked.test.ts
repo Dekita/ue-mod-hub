@@ -1,4 +1,13 @@
-/** A running game keeps its DLLs open: removing or overwriting them fails with EBUSY. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/modloader/locked.test.ts
+* 
+* Tests for locked-file errors when a running game holds loader files open.
+* 
+* A running game keeps its DLLs open: removing or overwriting them fails with EBUSY.
+* 
+*/
 import { existsSync, readFileSync } from 'node:fs';
 import type * as FsPromises from 'node:fs/promises';
 import { join } from 'node:path';
@@ -6,12 +15,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModloaderSpec } from '@shared/types';
 import type { NexusService, ResolvedGame } from '../core';
 import { GAME_CATALOG } from '../games/testing/builtin-catalog';
-import { createFakeCore, makeTempDir, writeTree } from '../games/testing/fake-core';
-import type { FakeCore } from '../games/testing/fake-core';
-import { RECORD_FILE } from './record';
+import { createFakeCore, makeTempDir, writeTree } from '../testing/fake-core';
+import type { FakeCore } from '../testing/fake-core';
+import { MODLOADER_RECORD_FILE as RECORD_FILE } from '../game-files/app-files';
 import { createModloaderManager } from './service';
 import type { ModloaderManager } from './service';
-import { nexusState, release, resolvedGame } from './testing';
+import { nexusState, release, resolvedGame } from './testing/fixtures';
 
 const locked = vi.hoisted(() => ({ paths: [] as string[] }));
 const isLocked = (path: unknown): boolean => locked.paths.some((p) => String(path).replace(/\\/g, '/').endsWith(p));
@@ -47,8 +56,8 @@ beforeEach(async () => {
     root = join(temp.dir, 'StellarBlade');
     writeTree(root, { 'SB.exe': '', 'SB/Content/Paks/pakchunk0.pak': '' });
     game = await resolvedGame(GAME_CATALOG.find((g) => g.key === 'stellar-blade')!, 'game', 'steam', root, [DNA_SPEC]);
-    fake.core.games = { resolve: async () => game, refresh: async () => undefined, list: async () => [], catalog: () => [], findByNexusSlug: async () => null, launch: async () => undefined };
-    fake.core.nexus = { state: () => nexusState(false), pendingNxm: () => [], takeNxmToken: () => null } as unknown as NexusService;
+    fake.core.games = { configs: { inspectArchive: async () => Promise.reject(new Error('not used')), importArchive: async () => Promise.reject(new Error('not used')) }, resolve: async () => game, refresh: async () => undefined, list: async () => [], catalog: () => [], findByNexusSlug: async () => null, summaries: async () => [], launch: async () => undefined };
+    fake.core.nexus = { state: () => nexusState(false), pendingNxm: () => [], nxmGrant: () => null } as unknown as NexusService;
     manager = createModloaderManager(fake.core);
     fake.remote.set('https://api.github.com/repos/owner/dna/releases/latest', release('v1.0', 'DNA-1.0-StellarBlade.zip'));
     fake.remote.set('https://github.com/o/r/releases/download/v1.0/DNA-1.0-StellarBlade.zip', 'zip');

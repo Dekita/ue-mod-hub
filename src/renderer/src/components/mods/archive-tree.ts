@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/mods/archive-tree.ts
+* 
+* Turns archive entries into tree rows and totals and recognizes archive file names.
+* 
+*/
 import type { ArchiveEntry } from '@shared/types';
 
 export interface TreeRow {

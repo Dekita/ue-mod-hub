@@ -1,10 +1,20 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/play/PlayHero.tsx
+* 
+* Hero panel of the Play screen with game art, facts, modloader status and launch buttons.
+* 
+*/
+import { Link } from 'react-router-dom';
 import type { ManagedGame } from '@shared/types';
 import { BlockButton, BlockLink, Facts, FrameBox, Heading, Panel } from '@/components/ui';
 import type { FactPart } from '@/components/ui';
 import { GameArt } from '@/components/game/GameArt';
+import { gameDisplayName } from '@/components/game/labels';
 import { loaderShort, loaderSummary, neededLoaders } from '@/components/game/modloaders';
 import { useGameDefinition } from '@/data';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { LaunchControls } from './useLaunch';
 
@@ -18,7 +28,7 @@ function aboutText(game: Pick<ManagedGame, 'variant'>, description: string | nul
 }
 
 /** "17 mods ready to go · UE4SS v3.1.0-6 · DNA 1.2.0 · 7 updates waiting" from real data. */
-export function playFacts(game: ManagedGame, updateCount: number | null, t: TFunction): FactPart[] {
+function playFacts(game: ManagedGame, updateCount: number | null, t: TFunction): FactPart[] {
     if (!game.valid) return [{ em: t('play.facts.folderMissing') }];
     const parts: FactPart[] = [];
     if (game.installedModCount === 0) parts.push(t('play.facts.ready', { count: 0 }));
@@ -33,10 +43,10 @@ export function playFacts(game: ManagedGame, updateCount: number | null, t: TFun
     if (updateCount !== null) {
         parts.push(
             updateCount > 0 ? (
-                <>
+                <Link to="/mods/installed" className="underline-offset-2 hover:underline focus-visible:underline">
                     <em>{t('play.facts.updates', { count: updateCount })}</em>
                     {t('play.facts.updatesSuffix')}
-                </>
+                </Link>
             ) : (
                 t('play.facts.upToDate')
             ),
@@ -50,7 +60,7 @@ export function playFacts(game: ManagedGame, updateCount: number | null, t: TFun
  * right, and the accent launch block across the bottom.
  */
 export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; updateCount: number | null; launch: LaunchControls }) {
-    const t = useT();
+    const { t } = useI18n();
     const definition = useGameDefinition(game.gameKey);
     const isServer = game.variant === 'server';
     const needed = neededLoaders(game);
@@ -73,7 +83,7 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
             <section aria-labelledby="play-title">
                 <div className="grid gap-2.5 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
                     <div className="flex min-w-0 flex-col gap-3.5 px-4 pt-4 pb-2.5 md:pt-[26px] md:pr-[26px] md:pl-[34px]">
-                        <Heading id="play-title">{isServer ? t('play.serverHeading', { game: game.name }) : t('play.heading', { game: game.name })}</Heading>
+                        <Heading id="play-title">{isServer ? t('play.serverHeading', { game: game.name }) : t('play.heading', { game: gameDisplayName(game, t) })}</Heading>
                         <Facts parts={playFacts(game, updateCount, t)} />
                         {game.valid ? (
                             <>
@@ -82,8 +92,8 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
                             </>
                         ) : (
                             <div role="alert" className="flex flex-col items-start gap-3.5">
-                                <p className="text-base leading-[1.55]">{t('play.invalid.body', { game: game.name })}</p>
-                                <BlockLink to="/settings/games" size="md" title={t('play.invalid.fix')} subtitle={t('play.invalid.fixHint')} />
+                                <p className="text-base leading-[1.55]">{t('play.invalid.body', { game: gameDisplayName(game, t) })}</p>
+                                <BlockLink to="/settings/games" size="md" tooltip={t('tips.play.fixInvalid')} title={t('play.invalid.fix')} subtitle={t('play.invalid.fixHint')} />
                             </div>
                         )}
                     </div>
@@ -94,7 +104,8 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
                 <BlockButton
                     variant="accent"
                     size="lg"
-                    title={isServer ? t('play.launch.serverTitle', { game: game.name }) : t('play.launch.title', { game: game.name })}
+                    tooltip={isServer ? t('tips.play.launchServer') : t('tips.play.launch', { game: gameDisplayName(game, t) })}
+                    title={isServer ? t('play.launch.serverTitle', { game: game.name }) : t('play.launch.title', { game: gameDisplayName(game, t) })}
                     subtitle={subtitle}
                     onClick={() => launch.launch(false)}
                     disabled={launch.disabled}
@@ -109,17 +120,20 @@ export function PlayHero({ game, updateCount, launch }: { game: ManagedGame; upd
     );
 }
 
-/** The row of three default blocks under the panel: Check Mods · Load New Modlist · Play Vanilla. */
+/**
+ * The row of blocks under the panel: Load A Collection · Play Vanilla. Checking mods lives on the
+ * Mods page; the facts line's "N updates waiting" links there.
+ */
 export function PlayActions({ game, launch }: { game: ManagedGame; launch: LaunchControls }) {
-    const t = useT();
+    const { t } = useI18n();
     const isServer = game.variant === 'server';
     const vanillaHint = isServer ? t('play.launch.vanillaServerHint') : t('play.launch.vanillaHint');
     return (
-        <div className="grid grid-cols-1 gap-[22px] sm:grid-cols-3">
-            <BlockLink to="/mods/installed" title={t('play.checkMods.title')} subtitle={t('play.checkMods.subtitle')} />
-            <BlockLink to="/mods/lists" title={t('play.loadList.title')} subtitle={t('play.loadList.subtitle')} />
+        <div className="grid grid-cols-1 gap-[22px] sm:grid-cols-2">
+            <BlockLink to="/collections" tooltip={t('tips.play.loadCollection')} title={t('play.loadCollection.title')} subtitle={t('play.loadCollection.subtitle')} />
             <BlockButton
-                title={isServer ? t('play.launch.serverVanilla') : t('play.launch.vanilla', { game: game.name })}
+                tooltip={t('tips.play.vanilla', { game: game.name })}
+                title={isServer ? t('play.launch.serverVanilla') : t('play.launch.vanilla', { game: gameDisplayName(game, t) })}
                 subtitle={launch.showVanilla ? t('play.launch.vanillaSub') : t('play.launch.vanillaNothing')}
                 onClick={() => launch.launch(true)}
                 disabled={launch.disabled || !launch.showVanilla}

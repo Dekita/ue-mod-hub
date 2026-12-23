@@ -1,0 +1,36 @@
+# tekken8 (nexusmods.com/tekken8), 8 most-downloaded mods, fetched 2026-11-25
+# all files placed: 5 · some files not placed: 0 · nothing installable: 3
+
+## 1 Enhanced Tekken 8 Visuals (file 33): pakMods
+  1 → Polaris/Content/Paks/~mods  (builtin:pak)
+## 106 Dolphin pants (file 310): pakMods
+  3 → Polaris/Content/Paks/~mods  (builtin:pak)
+## 54 T-UP - Maximum Plus (file 1286): NOTHING INSTALLABLE
+  skipped T8 - MAXimum Plus/Engine.ini: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 179 Maid costume (file 514): pakMods
+  3 → Polaris/Content/Paks/~mods  (builtin:pak)
+## 70 Storage Saver (file 173): NOTHING INSTALLABLE
+  skipped Story/ac01_p01.usm: Not inside a recognised game folder
+  skipped Story/ac01_p02.usm: Not inside a recognised game folder
+  skipped Story/ac01_p03.usm: Not inside a recognised game folder
+  skipped Story/ac01_p04.usm: Not inside a recognised game folder
+  skipped Story/ac01_p05.usm: Not inside a recognised game folder
+  skipped Story/ac02_p01.usm: Not inside a recognised game folder
+  skipped Story/ac02_p02.usm: Not inside a recognised game folder
+  skipped Story/ac03_p01.usm: Not inside a recognised game folder
+  skipped Story/ac03_p02.usm: Not inside a recognised game folder
+  skipped Story/ac03_p03.usm: Not inside a recognised game folder
+  skipped Story/ac03_p04.usm: Not inside a recognised game folder
+  skipped Story/ac03_p05.usm: Not inside a recognised game folder
+  skipped Story/ac04_p01.usm: Not inside a recognised game folder
+  skipped Story/ac04_p02.usm: Not inside a recognised game folder
+  skipped Story/ac05_p01.usm: Not inside a recognised game folder
+  skipped 60 more
+## 204 NecDaz's Tekken 8 Female Feet Overhaul (file 2293): pakMods
+  3 → Polaris/Content/Paks/~mods  (builtin:pak)
+## 473 T8 - SPF (file 2004): NOTHING INSTALLABLE
+  skipped T8 - SPF/Engine.ini: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 162 Pirate costume (file 461): pakMods
+  3 → Polaris/Content/Paks/~mods  (builtin:pak)

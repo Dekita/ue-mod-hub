@@ -1,6 +1,13 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/mods/install-context.ts
+* 
+* Determines how a Nexus file can be installed for the active game and tracks adult-content reveals.
+* 
+*/
 import { useMemo } from 'react';
-import { create } from 'zustand';
-import type { InstalledMod, ManagedGame } from '@shared/types';
+import type { InstalledMod, ManagedGame, NexusFile } from '@shared/types';
 import { skipToken, useCommandQuery, useNexusState, useSettings } from '@/data';
 
 /** What decides how a Nexus file can be installed for the active game. */
@@ -10,8 +17,10 @@ export interface InstallContext {
     isPremium: boolean;
     /** The app handles nxm:// links ("Mod manager download"). */
     nxmLinks: boolean;
-    /** Installed mods by Nexus mod id. */
+    /** Installed mods by Nexus mod id: the mod's main file (or, with none, the first file installed from it). */
     installed: ReadonlyMap<number, InstalledMod>;
+    /** Every installed file of each Nexus mod (a page can have several installed side by side). */
+    installedFiles: ReadonlyMap<number, readonly InstalledMod[]>;
     /** `${modId}:${fileId}` of archives already in the download cache for this game. */
     cached: ReadonlySet<string>;
 }
@@ -21,7 +30,8 @@ export function useInstallContext(game: ManagedGame): InstallContext {
     const nxmLinks = useSettings().data?.integrations.nxmLinks ?? true;
     const mods = useCommandQuery('mods.list', { gameId: game.id }).data;
     const cache = useCommandQuery('mods.cacheList', game.nexusSlug ? undefined : skipToken).data;
-    const installed = useMemo(() => new Map((mods ?? []).filter((m) => m.nexus).map((m) => [m.nexus?.modId ?? 0, m])), [mods]);
+    const installedFiles = useMemo(() => groupByModId(mods ?? []), [mods]);
+    const installed = useMemo(() => new Map([...installedFiles].map(([modId, list]) => [modId, list.find((m) => m.key === `nexus:${modId}`) ?? list[0]!])), [installedFiles]);
     const cached = useMemo(
         () =>
             new Set(
@@ -32,18 +42,32 @@ export function useInstallContext(game: ManagedGame): InstallContext {
         [cache, game.gameKey],
     );
     return useMemo(
-        () => ({ game, hasKey: nexus?.hasKey ?? false, isPremium: nexus?.account?.isPremium ?? false, nxmLinks, installed, cached }),
-        [game, nexus?.hasKey, nexus?.account?.isPremium, nxmLinks, installed, cached],
+        () => ({ game, hasKey: nexus?.hasKey ?? false, isPremium: nexus?.account?.isPremium ?? false, nxmLinks, installed, installedFiles, cached }),
+        [game, nexus?.hasKey, nexus?.account?.isPremium, nxmLinks, installed, installedFiles, cached],
     );
 }
+
+export function groupByModId(mods: readonly InstalledMod[]): Map<number, InstalledMod[]> {
+    const byMod = new Map<number, InstalledMod[]>();
+    for (const mod of mods) {
+        if (!mod.nexus) continue;
+        const list = byMod.get(mod.nexus.modId);
+        if (list) list.push(mod);
+        else byMod.set(mod.nexus.modId, [mod]);
+    }
+    return byMod;
+}
+
+/** The installed record of this exact file, if it is installed. */
+export function installedFile(ctx: Pick<InstallContext, 'installedFiles'>, modId: number, fileId: number | null): InstalledMod | undefined {
+    return fileId === null ? undefined : ctx.installedFiles.get(modId)?.find((m) => m.nexus?.fileId === fileId);
+}
+
+/** Optional and miscellaneous files install next to the main file instead of replacing it (as the app does). */
+export const isAddOnCategory = (category: NexusFile['category'] | undefined): boolean => category === 'optional' || category === 'miscellaneous';
 
 /** True when this file can be installed from inside the app without a nxm:// link. */
 export function canInstallDirectly(ctx: InstallContext, modId: number, fileId: number): boolean {
     return ctx.hasKey && (ctx.isPremium || ctx.cached.has(`${modId}:${fileId}`));
 }
 
-/** Adult pictures the user chose to see this session (shared by cards and the details dialog). */
-export const useAdultReveal = create<{ revealed: ReadonlySet<number>; reveal: (modId: number) => void }>((set) => ({
-    revealed: new Set(),
-    reveal: (modId) => set((s) => ({ revealed: new Set([...s.revealed, modId]) })),
-}));

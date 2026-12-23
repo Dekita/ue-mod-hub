@@ -6,7 +6,8 @@
         "types": ["vite/client"],
         "paths": {
             "@shared/*": ["./src/shared/*"],
-            "@/*": ["./src/renderer/src/*"]
+            "@/*": ["./src/renderer/src/*"],
+            "@games/*": ["./resources/games/*"]
         }
     },
     "include": ["src/renderer/src/**/*", "src/shared/**/*", "src/preload/api.d.ts"]

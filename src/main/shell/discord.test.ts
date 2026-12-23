@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/discord.test.ts
+* 
+* Tests for building Discord activities and the DiscordPresence connection logic.
+* 
+*/
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nullLogger } from '../base/logger';
 import type { PresenceActivity, PresenceConnection, PresenceConnector, PresenceGame } from './discord';
@@ -87,6 +95,30 @@ describe('DiscordPresence', () => {
         expect(t.destroyed).toEqual([1]);
         await vi.advanceTimersByTimeAsync(10_000);
         expect(t.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays connected when toggled off and on while connecting', async () => {
+        const t = setup();
+        t.setAvailable(true);
+        t.presence.setEnabled(true);
+        t.presence.setEnabled(false);
+        t.presence.setEnabled(true);
+        await vi.advanceTimersByTimeAsync(0);
+        // The first attempt's connection belonged to the disabled period and is dropped; a new one is made.
+        expect(t.destroyed).toEqual([1]);
+        expect(t.connect).toHaveBeenCalledTimes(2);
+        expect(t.presence.connected).toBe(true);
+    });
+
+    it('keeps retrying when toggled off and on while a failing attempt runs', async () => {
+        const t = setup();
+        t.presence.setEnabled(true);
+        t.presence.setEnabled(false);
+        t.presence.setEnabled(true);
+        await vi.advanceTimersByTimeAsync(0);
+        t.setAvailable(true);
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(t.presence.connected).toBe(true);
     });
 
     it('reconnects after the connection drops', async () => {

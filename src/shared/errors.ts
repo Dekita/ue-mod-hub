@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/shared/errors.ts
+* 
+* Defines the error codes that can cross IPC between the main process and the renderer.
+* 
+*/
 /** Error codes that can cross IPC. Keep messages user-presentable. */
 export type ErrorCode =
     | 'INVALID_ARGS'
@@ -15,6 +23,8 @@ export type ErrorCode =
     | 'NEXUS_KEY_INVALID'
     | 'NEXUS_PREMIUM_REQUIRED'
     | 'NEXUS_RATE_LIMITED'
+    /** A browse page's cursor was refused (the list changed): start it again from the first page. */
+    | 'NEXUS_CURSOR_EXPIRED'
     | 'NEXUS_ERROR'
     | 'NETWORK'
     | 'CANCELLED'

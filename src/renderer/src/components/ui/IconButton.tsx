@@ -1,4 +1,12 @@
-import type { ComponentProps } from 'react';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/IconButton.tsx
+* 
+* Icon-only button with an accessible label, tooltip and busy state, plus a close button.
+* 
+*/
+import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { IconComponent } from './Button';
 import { CrossIcon } from './Icons';
@@ -7,7 +15,7 @@ import { Tooltip } from './Tooltip';
 
 export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'children'> {
     icon: IconComponent;
-    /** Accessible name; also shown as a tooltip unless `tooltip={false}` (the control has no text). */
+    /** Accessible name; also the tooltip's bold title unless `tooltip={false}` (the control has no text). */
     label: string;
     /** ghost: bare icon (window/row controls) · secondary/primary/danger: a square block. */
     variant?: 'ghost' | 'secondary' | 'primary' | 'danger';
@@ -16,7 +24,8 @@ export interface IconButtonProps extends Omit<ComponentProps<'button'>, 'childre
      * md: 46px for blocks (beside sm blocks and md fields), 36px for ghost (same as the dialog ✕).
      */
     size?: 'xs' | 'sm' | 'md';
-    tooltip?: boolean;
+    /** true (default): the label as the tooltip · a hint: the label as its title, then the hint · false: none. */
+    tooltip?: boolean | ReactNode;
     tooltipSide?: 'top' | 'right' | 'bottom' | 'left';
     loading?: boolean;
     /** Pressed state for toggle buttons. */
@@ -66,12 +75,15 @@ export function IconButton({
             {loading ? <Spinner size="sm" /> : <Icon className={ICONS[size]} aria-hidden />}
         </button>
     );
-    return tooltip ? (
+    if (tooltip === false) return button;
+    return tooltip === true || tooltip === undefined || tooltip === null ? (
         <Tooltip content={label} side={tooltipSide}>
             {button}
         </Tooltip>
     ) : (
-        button
+        <Tooltip title={label} content={tooltip} side={tooltipSide}>
+            {button}
+        </Tooltip>
     );
 }
 

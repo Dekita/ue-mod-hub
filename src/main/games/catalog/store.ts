@@ -1,8 +1,17 @@
-/** Holds the loaded catalog and reloads it on demand. Electron-free. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/catalog/store.ts
+* 
+* Holds the loaded game catalog, reloads it on demand and exposes servable art files.
+* 
+* Holds the loaded catalog and reloads it on demand. Electron-free.
+* 
+*/
 import type { GameDefinition } from '@shared/types';
 import type { Logger } from '../../core';
 import { loadGameCatalog } from './loader';
-import type { ArtFile, CatalogRoots, LoadedCatalog } from './loader';
+import type { ArtFile, LoadedCatalog } from './loader';
 
 export interface CatalogStore {
     /** The last loaded catalog (loads on first use). */
@@ -13,12 +22,13 @@ export interface CatalogStore {
     artFile(gameKey: string, fileName: string): ArtFile | null;
 }
 
-export function createCatalogStore(roots: CatalogRoots, logger: Logger): CatalogStore {
+/** `root`: the user's game-configs folder. */
+export function createCatalogStore(root: string, logger: Logger): CatalogStore {
     let loaded: LoadedCatalog | null = null;
     const load = (): LoadedCatalog => {
-        const next = loadGameCatalog(roots);
+        const next = loadGameCatalog(root);
         for (const problem of next.problems) logger.warn(`game config problem: ${problem.message}`, { file: problem.file });
-        logger.info(`loaded ${next.games.length} game definition(s) (${next.games.filter((g) => g.source === 'user').length} from the user folder)`);
+        logger.info(`loaded ${next.games.length} game definition(s)`);
         loaded = next;
         return next;
     };

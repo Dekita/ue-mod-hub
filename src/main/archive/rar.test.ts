@@ -1,5 +1,13 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/archive/rar.test.ts
+* 
+* Tests for RAR archive reading and extraction against a real WinRAR-made fixture.
+* 
+*/
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -44,5 +52,13 @@ describe('rar archives', () => {
         const data = readFileSync(join(dest, 'Mods', 'CoolMod', 'dlls', 'data.bin'));
         expect(createHash('sha1').update(data).digest('hex')).toBe(DATA_SHA1);
         expect(progress.at(-1)).toBe(1);
+    });
+
+    it('extracts only the requested file types', async () => {
+        const dest = join(dir, 'only');
+        await archives.extract(FIXTURE, dest, { extensions: ['lua'] });
+        expect(existsSync(join(dest, 'Mods', 'CoolMod', 'Scripts', 'main.lua'))).toBe(true);
+        expect(existsSync(join(dest, 'Mods', 'CoolMod', 'enabled.txt'))).toBe(false);
+        expect(existsSync(join(dest, 'Mods', 'CoolMod', 'dlls', 'data.bin'))).toBe(false);
     });
 });

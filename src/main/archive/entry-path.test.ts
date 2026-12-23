@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/archive/entry-path.test.ts
+* 
+* Tests for checkEntryPath, which normalizes and rejects unsafe archive entry paths.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { checkEntryPath, normalizeEntries } from './entry-path';
 import { parseSltListing } from './sevenzip';
@@ -88,6 +96,25 @@ describe('normalizeEntries', () => {
     });
 });
 
+describe('normalizeEntries case folding', () => {
+    const twoCases = [
+        { path: 'a/X.pak', isDirectory: false, sizeBytes: 1 },
+        { path: 'a/x.pak', isDirectory: false, sizeBytes: 2 },
+    ];
+
+    it('refuses files whose names differ only in case on Windows', () => {
+        expect(() => normalizeEntries(twoCases, 'win32')).toThrow(expect.objectContaining({ code: 'ARCHIVE_INVALID' }));
+        expect(() => normalizeEntries([{ path: 'a', isDirectory: false, sizeBytes: 1 }, { path: 'A/b', isDirectory: false, sizeBytes: 1 }], 'win32')).toThrow(
+            expect.objectContaining({ code: 'ARCHIVE_INVALID' }),
+        );
+    });
+
+    it('keeps them apart on case-sensitive platforms and still merges exact duplicates', () => {
+        expect(normalizeEntries(twoCases, 'linux').filter((e) => !e.isDirectory)).toHaveLength(2);
+        expect(normalizeEntries([twoCases[0]!, twoCases[0]!], 'win32').filter((e) => !e.isDirectory)).toHaveLength(1);
+    });
+});
+
 describe('parseSltListing', () => {
     it('parses zip and 7z listings', () => {
         const stdout = [
@@ -111,5 +138,10 @@ describe('parseSltListing', () => {
             { path: 'Mod\\Content\\a.pak', isDirectory: false, isLink: false, sizeBytes: 17 },
             { path: 'lnk', isDirectory: false, isLink: true, sizeBytes: 12 },
         ]);
+    });
+
+    it('flags Windows reparse points (symlinks and junctions) as links', () => {
+        const stdout = ['Path = junction', 'Folder = +', 'Size = 0', 'Attributes = DL', '', 'Path = file.lnk', 'Size = 3', 'Attributes = AL', ''].join('\r\n');
+        expect(parseSltListing(stdout).map((e) => e.isLink)).toEqual([true, true]);
     });
 });

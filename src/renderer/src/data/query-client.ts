@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/data/query-client.ts
+* 
+* Creates the shared react-query client with a retry policy that skips errors retrying cannot fix.
+* 
+*/
 import { QueryClient } from '@tanstack/react-query';
 import { isApiError } from '@/lib/api';
 

@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Spinner.tsx
+* 
+* Small spinning loading indicator with sizes and an optional accessible label.
+* 
+*/
 import { cn } from '@/lib/cn';
 
 export interface SpinnerProps {

@@ -1,0 +1,41 @@
+# palworld (nexusmods.com/palworld), 19 most-downloaded mods, fetched 2026-11-25
+# all files placed: 19 · some files not placed: 0 · nothing installable: 0
+
+## 16 MapUnlocker (file 15662): ue4ssMods [needs ue4ss]
+  2 → Pal/Binaries/Win64/Mods/MapUnlocker  (builtin:ue4ss-mod)
+## 336 Pal Analyzer (file 24828): logicMods [needs ue4ss]
+  1 → Pal/Content/Paks/LogicMods  (root:logicmods)
+## 703 Creative Menu (file 16035): pakMods
+  3 → Pal/Content/Paks/~mods  (builtin:pak)
+## 577 Mod Config Menu (UI) (file 8526): ue4ssMods [needs ue4ss]
+  3 → Pal  (root:project)
+## 11 Carry weight increase (file 1123): ue4ssMods [needs ue4ss]
+  3 → Pal/Binaries/Win64/Mods/vuxWeightCapacityIncrease1k  (builtin:ue4ss-mod)
+## 146 Basic MiniMap (file 7713): logicMods [needs ue4ss]
+  3 → Pal/Content/Paks/LogicMods  (root:logicmods)
+## 96 AlwaysFastTravel (file 757): ue4ssMods [needs ue4ss]
+  2 → Pal/Binaries/Win64/Mods/AlwaysFastTravel  (builtin:ue4ss-mod)
+## 98 Less Restrictive Building (for 1.0) (file 24085): pakMods
+  5 → Pal/Content/Paks/~mods  (builtin:pak)
+## 550 Better Night Light V2.6 (file 15703): pakMods
+  1 → Pal/Content/Paks/~mods  (builtin:pak)
+## 13 Remove flying stamina cost (file 2600): ue4ssMods [needs ue4ss]
+  3 → Pal/Binaries/Win64/Mods/vuxRemoveFlyingStamina  (builtin:ue4ss-mod)
+## 1 Enhanced Palworld Visuals (file 13777): pakMods
+  1 → Pal/Content/Paks/~mods  (builtin:pak)
+## 89 No food decay (file 4189): ue4ssMods [needs ue4ss]
+  2 → Pal/Binaries/Win64/Mods/NoFoodDecay  (builtin:ue4ss-mod)
+## 38 More Status and Tech Points (for 1.0) (file 3148): ue4ssMods [needs ue4ss]
+  3 → Pal/Binaries/Win64/Mods/MoreTechnologyPointsx8  (builtin:ue4ss-mod)
+## 343 (1.0.3) MH All Game Setting and Faster Hatch Press (instant)(GamePass and Steam) (file 23704): logicMods [needs ue4ss]
+  4 → Pal/Content/Paks/LogicMods  (root:logicmods)
+## 55 Increased base amount and worker pals (file 189): pakMods
+  1 → Pal/Content/Paks/~mods  (builtin:pak)
+## 437 Pal IVs (file 9763): logicMods [needs ue4ss]
+  1 → Pal/Content/Paks/LogicMods  (root:logicmods)
+## 524 One of a Kind - Pal Variant Overhaul (file 5137): pakMods
+  2 → Pal/Content/Paks/~mods  (builtin:pak)
+## 178 Pal Info (file 8486): logicMods [needs ue4ss]
+  1 → Pal/Content/Paks/LogicMods  (root:logicmods)
+## 183 100 Percent Pal Capture Rates - Pals Work Suitability LV8 (3 Versions) (file 20282): pakMods
+  1 → Pal/Content/Paks/~mods  (builtin:pak)

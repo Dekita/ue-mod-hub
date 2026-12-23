@@ -1,13 +1,22 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/settings/NexusSection.tsx
+* 
+* Renders the Nexus Mods account settings showing who is connected with options to change or forget
+* the key.
+* 
+*/
 import { useState } from 'react';
 import { BlockButton, ErrorState, Inset, Panel, Skeleton, confirm } from '@/components/ui';
 import { NexusAccount } from '@/components/nexus/NexusAccount';
 import { NexusKeyForm } from '@/components/nexus/NexusKeyForm';
 import { useCommandMutation, useNexusState } from '@/data';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 
 /** "Nexus Mods Account": who is connected, the hidden saved key, Change / Forget. */
 export function NexusSection() {
-    const t = useT();
+    const { t } = useI18n();
     const nexus = useNexusState();
     const [changing, setChanging] = useState(false);
     const clear = useCommandMutation('nexus.clearApiKey', { successToast: t('settings.nexus.cleared') });
@@ -49,8 +58,8 @@ export function NexusSection() {
                             <>
                                 <Inset className="px-3.5 py-2.5 text-muted">{t('settings.nexus.keySaved')}</Inset>
                                 <div className="grid grid-cols-2 gap-3">
-                                    <BlockButton size="sm" title={t('settings.nexus.changeKey')} onClick={() => setChanging(true)} />
-                                    <BlockButton size="sm" title={t('settings.nexus.forgetKey')} onClick={() => void onClear()} loading={clear.isPending} />
+                                    <BlockButton size="sm" tooltip={t('tips.settings.changeKey')} title={t('settings.nexus.changeKey')} onClick={() => setChanging(true)} />
+                                    <BlockButton size="sm" tooltip={t('tips.settings.forgetKey')} title={t('settings.nexus.forgetKey')} onClick={() => void onClear()} loading={clear.isPending} />
                                 </div>
                             </>
                         ) : (

@@ -1,3 +1,12 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/game/ArtThumb.tsx
+* 
+* Draws small cached canvas thumbnails of large images, decoded off the main thread, with a lazy img
+* fallback.
+* 
+*/
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 
@@ -28,7 +37,7 @@ function schedule<T>(task: () => Promise<T>): Promise<T> {
     });
 }
 
-export function loadThumbnail(url: string): Promise<ImageBitmap | null> {
+function loadThumbnail(url: string): Promise<ImageBitmap | null> {
     let hit = cache.get(url);
     if (!hit) {
         hit = schedule(async () => {

@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/window-state.test.ts
+* 
+* Tests for restoring saved window bounds against the available screens.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { restoreBounds } from './window-state';
 

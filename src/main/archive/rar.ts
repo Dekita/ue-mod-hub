@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/archive/rar.ts
+* 
+* RAR backend that lists and extracts RAR archives and maps failures to app errors.
+* 
+*/
 import { createExtractorFromFile } from 'node-unrar-js';
 import type { FileHeader } from 'node-unrar-js';
 import { AppError } from '@shared/errors';
@@ -41,8 +49,10 @@ export async function extractRar(
     archivePath: string,
     destDir: string,
     totalFiles: number,
-    options: { signal?: AbortSignal; onProgress?: (fraction: number) => void },
+    options: { signal?: AbortSignal; onProgress?: (fraction: number) => void; extensions?: readonly string[] },
 ): Promise<void> {
+    const wanted = options.extensions ? new Set(options.extensions) : null;
+    const keep = (name: string): boolean => !wanted || wanted.has(name.slice(name.lastIndexOf('.') + 1).toLowerCase());
     try {
         const extractor = await createExtractorFromFile({
             filepath: archivePath,
@@ -54,7 +64,7 @@ export async function extractRar(
             },
         });
         let done = 0;
-        for (const file of extractor.extract().files) {
+        for (const file of extractor.extract({ files: (header) => header.flags.directory || keep(header.name) }).files) {
             if (options.signal?.aborted) throw new AppError('CANCELLED', 'Cancelled');
             if (!file.fileHeader.flags.directory) done++;
             if (totalFiles > 0) options.onProgress?.(Math.min(1, done / totalFiles));

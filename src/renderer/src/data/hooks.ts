@@ -1,14 +1,19 @@
-/**
- * Typed react-query wrappers around `call()`.
- *
- *   const games = useCommandQuery('games.list');
- *   const mods = useCommandQuery('mods.list', gameId ? { gameId } : skipToken);
- *   const uninstall = useCommandMutation('mods.uninstall', { successToast: t('…') });
- *   uninstall.mutate({ gameId, modKey });
- *
- * Errors from mutations are shown as toasts with main's message unless `errorToast: false`.
- * Cache invalidation for pushed data is handled centrally by <EventBridge />.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/data/hooks.ts
+* 
+* Typed react-query wrappers around `call()` that run IPC commands as queries and mutations.
+* 
+*   const games = useCommandQuery('games.list');
+*   const mods = useCommandQuery('mods.list', gameId ? { gameId } : skipToken);
+*   const uninstall = useCommandMutation('mods.uninstall', { successToast: t('…') });
+*   uninstall.mutate({ gameId, modKey });
+* 
+* Errors from mutations are shown as toasts with main's message unless `errorToast: false`.
+* Cache invalidation for pushed data is handled centrally by <EventBridge />.
+* 
+*/
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryKey, SkipToken, UseMutationResult, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import type { CommandArgs, CommandName, CommandResult } from '@shared/contract';
@@ -66,6 +71,8 @@ export interface CommandMutationOptions<K extends CommandName> {
     errorToast?: boolean;
     /** Keys (or prefixes) to invalidate after success, in addition to event-driven invalidation. */
     invalidate?: QueryKey[] | ((args: MutationArgs<K>, result: CommandResult<K>) => QueryKey[]);
+    /** How long a finished call (and its arguments) stays in the MutationCache; 0 for secrets. */
+    gcTime?: number;
 }
 
 /** Runs a command as a mutation with toast-on-error and optional invalidation. */
@@ -74,9 +81,10 @@ export function useCommandMutation<K extends CommandName>(
     options: CommandMutationOptions<K> = {},
 ): UseMutationResult<CommandResult<K>, Error, MutationArgs<K>> {
     const queryClient = useQueryClient();
-    const { onSuccess, onError, onSettled, successToast, errorToast = true, invalidate } = options;
+    const { onSuccess, onError, onSettled, successToast, errorToast = true, invalidate, gcTime } = options;
     return useMutation<CommandResult<K>, Error, MutationArgs<K>>({
         mutationKey: ['cmd', command],
+        ...(gcTime === undefined ? {} : { gcTime }),
         mutationFn: (args) => invokeCommand(command, args as CommandArgs<K>),
         onSuccess: (result, args) => {
             const keys = typeof invalidate === 'function' ? invalidate(args, result) : invalidate;

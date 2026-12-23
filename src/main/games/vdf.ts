@@ -1,8 +1,15 @@
-/**
- * Minimal parser for Valve's text KeyValues format (libraryfolders.vdf, appmanifest_*.acf).
- * Supports quoted/unquoted tokens, escapes, // comments and [$CONDITION] suffixes (ignored).
- * Duplicate keys: the last one wins. Malformed input throws.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/vdf.ts
+* 
+* Parses Valve's text KeyValues format used by Steam library and app manifest files.
+* 
+* Minimal parser for Valve's text KeyValues format (libraryfolders.vdf, appmanifest_*.acf).
+* Supports quoted/unquoted tokens, escapes, // comments and [$CONDITION] suffixes (ignored).
+* Duplicate keys: the last one wins. Malformed input throws.
+* 
+*/
 export interface VdfObject {
     [key: string]: string | VdfObject;
 }

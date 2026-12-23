@@ -1,22 +1,25 @@
-/** Cached access to mods, files and feeds: TTLs, stale-on-error, request de-duplication. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/nexus/data.ts
+* 
+* Gives cached access to Nexus mods, files and the tracked list (REST v1, with the user's key) with
+* TTLs, stale-on-error fallback and request de-duplication. Browsing and galleries are v3 (v3.ts).
+* 
+*/
 import type { z } from 'zod';
 import { AppError } from '@shared/errors';
-import type { NexusFeed, NexusFile, NexusMod } from '@shared/types';
+import type { NexusFile, NexusMod } from '@shared/types';
 import type { Logger } from '../core';
 import { cacheKey } from './cache';
 import type { CacheKind, NexusCache } from './cache';
-import type { NexusClient, RawFeed } from './client';
+import type { NexusClient } from './client';
+import { contentsUrlOrNull } from './contents';
 import { mapFile, mapMod } from './map';
-import { rawFilesSchema, rawModListSchema, rawModSchema, rawTrackedSchema } from './schemas';
+import { rawFilesSchema, rawModSchema, rawTrackedSchema } from './schemas';
 
 const HOUR = 60 * 60 * 1000;
-export const TTL: Record<CacheKind, number> = { mod: 24 * HOUR, files: HOUR, feed: HOUR, tracked: HOUR };
-
-const FEEDS: Record<Exclude<NexusFeed, 'tracked'>, RawFeed> = {
-    trending: 'trending',
-    latestAdded: 'latest_added',
-    latestUpdated: 'latest_updated',
-};
+export const TTL: Record<CacheKind, number> = { mod: 24 * HOUR, files: HOUR, tracked: HOUR };
 
 /** Errors after which a stale cache entry is better than nothing. */
 const STALE_OK = new Set(['NETWORK', 'NEXUS_RATE_LIMITED']);
@@ -87,7 +90,17 @@ export class NexusData {
     }
 
     async getFiles(slug: string, modId: number, refresh?: boolean): Promise<NexusFile[]> {
-        const raw = await this.cached({
+        return (await this.rawFiles(slug, modId, refresh)).files.map(mapFile);
+    }
+
+    /** The contents preview link Nexus lists for one file (https on nexusmods.com only), or null. */
+    async contentsUrl(slug: string, modId: number, fileId: number): Promise<string | null> {
+        const file = (await this.rawFiles(slug, modId)).files.find((f) => f.file_id === fileId);
+        return contentsUrlOrNull(file?.content_preview_link);
+    }
+
+    private async rawFiles(slug: string, modId: number, refresh?: boolean) {
+        return this.cached({
             slug,
             kind: 'files',
             id: String(modId),
@@ -95,24 +108,10 @@ export class NexusData {
             fetch: (key) => this.deps.client.files(key, slug, modId),
             refresh,
         });
-        return raw.files.map(mapFile);
     }
 
-    async feed(slug: string, feed: NexusFeed, refresh?: boolean): Promise<NexusMod[]> {
-        if (feed === 'tracked') return this.tracked(slug, refresh);
-        const rawFeed = FEEDS[feed];
-        const raw = await this.cached({
-            slug,
-            kind: 'feed',
-            id: rawFeed,
-            schema: rawModListSchema,
-            fetch: (key) => this.deps.client.feed(key, slug, rawFeed),
-            refresh,
-        });
-        return raw.map((mod) => mapMod(mod, slug));
-    }
-
-    private async tracked(slug: string, refresh?: boolean): Promise<NexusMod[]> {
+    /** The user's tracked mods for this game (up to 200), each loaded through the mod cache. */
+    async tracked(slug: string, refresh?: boolean): Promise<NexusMod[]> {
         const list = await this.cached({
             slug,
             kind: 'tracked',

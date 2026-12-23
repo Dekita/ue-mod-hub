@@ -1,18 +1,20 @@
-import { createHash, randomBytes } from 'node:crypto';
-import { createReadStream } from 'node:fs';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/mods/fsutil.ts
+* 
+* Filesystem helpers for mod files that keep every path inside the game folder and hash, copy and
+* remove safely.
+* 
+*/
 import type { Stats } from 'node:fs';
-import { copyFile, lstat, mkdir, readdir, realpath, rename, rmdir, unlink, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { copyFile, lstat, mkdir, readdir, realpath, rename, rmdir, unlink } from 'node:fs/promises';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { AppError } from '@shared/errors';
+import { isRetryableFsError } from '../base/atomic-write';
 
-export function isInside(root: string, candidate: string): boolean {
-    const rel = relative(root, candidate);
-    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
-}
+import { isInside, isInsideOrEqual } from '../base/fs-paths';
 
-export function isInsideOrEqual(root: string, candidate: string): boolean {
-    return relative(root, candidate) === '' || isInside(root, candidate);
-}
 
 /** Absolute path of a forward-slash path relative to `root`; throws unless it stays strictly inside. */
 export function resolveInside(root: string, relPath: string): string {
@@ -32,7 +34,35 @@ export async function assertRealInside(root: string, dir: string): Promise<void>
     }
 }
 
-export const toSlash = (p: string): string => p.split(sep).join('/');
+/**
+ * `relPath` (forward slashes, relative to `root`) spelled the way the folders and file already on
+ * disk are spelled, so on a case-sensitive file system (Linux) a mod packed with "~Mods" goes into
+ * the game's existing "~mods" instead of a second folder. An exact match wins over one that only
+ * differs in case; parts that do not exist yet are kept as given. Windows ignores case already.
+ */
+export async function matchExistingCase(root: string, relPath: string, platform: NodeJS.Platform = process.platform): Promise<string> {
+    if (platform === 'win32' || platform === 'darwin') return relPath;
+    const parts = relPath.split('/');
+    let dir = root;
+    for (const [index, part] of parts.entries()) {
+        let names: string[];
+        try {
+            names = await readdir(dir);
+        } catch {
+            break; // this folder does not exist yet: the rest is new
+        }
+        if (names.includes(part)) {
+            dir = resolve(dir, part);
+            continue;
+        }
+        const lower = part.toLowerCase();
+        const other = names.find((name) => name.toLowerCase() === lower);
+        if (!other) break;
+        parts[index] = other;
+        dir = resolve(dir, other);
+    }
+    return parts.join('/');
+}
 
 export async function lstatOrNull(path: string): Promise<Stats | null> {
     try {
@@ -57,57 +87,58 @@ export async function mkdirTracked(dir: string): Promise<string[]> {
     return missing;
 }
 
-const RETRYABLE = new Set(['EPERM', 'EBUSY', 'EACCES']);
+/**
+ * Creates `dir` like `mkdirTracked`, but first checks that the deepest part of it that already
+ * exists is really inside `root` (no link or junction leading out), so nothing is ever created
+ * outside the game folder. Folders made below a checked folder are plain folders.
+ */
+export async function mkdirInside(root: string, dir: string): Promise<string[]> {
+    let existing = dir;
+    while (!(await lstatOrNull(existing))) {
+        const parent = dirname(existing);
+        if (parent === existing) break;
+        existing = parent;
+    }
+    await assertRealInside(root, existing);
+    return mkdirTracked(dir);
+}
 
 async function withRetry<T>(operation: () => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
         try {
             return await operation();
         } catch (error) {
-            const code = (error as NodeJS.ErrnoException).code ?? '';
-            if (attempt >= 3 || !RETRYABLE.has(code)) throw error;
+            if (attempt >= 3 || !isRetryableFsError(error)) throw error;
             await new Promise((r) => setTimeout(r, 50 * (attempt + 1)));
         }
     }
 }
 
-/** Moves a file, falling back to copy + delete across volumes. The destination must not exist. */
+/** What a move across volumes names its copy while it is being written: `<destination>.uemodhub-part`. */
+export const PART_SUFFIX = '.uemodhub-part';
+export const partPath = (to: string): string => `${to}${PART_SUFFIX}`;
+
+/**
+ * Moves a file, falling back to copy + delete across volumes. The destination must not exist.
+ *
+ * Across volumes the copy is written beside the destination (see `partPath`) and renamed into place
+ * once it is whole, so a move that is cut short never leaves half a file under the destination's
+ * name. A copy left behind that way is removed when the unfinished change is undone (see journal.ts).
+ */
 export async function moveFile(from: string, to: string): Promise<void> {
     try {
         await withRetry(() => rename(from, to));
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
-        await copyFile(from, to);
-        await unlink(from);
-    }
-}
-
-export async function hashFile(path: string, signal?: AbortSignal): Promise<{ size: number; sha1: string }> {
-    const hash = createHash('sha1');
-    let size = 0;
-    const stream = createReadStream(path, { highWaterMark: 1 << 20 });
-    try {
-        for await (const chunk of stream as AsyncIterable<Buffer>) {
-            if (signal?.aborted) throw new AppError('CANCELLED', 'Cancelled');
-            hash.update(chunk);
-            size += chunk.length;
+        const part = partPath(to);
+        try {
+            await copyFile(from, part);
+            await withRetry(() => rename(part, to));
+        } catch (copyError) {
+            await unlink(part).catch(() => undefined);
+            throw copyError;
         }
-    } finally {
-        stream.destroy();
-    }
-    return { size, sha1: hash.digest('hex') };
-}
-
-/** Writes via a temp file in the same folder and renames over the target. */
-export async function writeFileAtomic(path: string, content: string): Promise<void> {
-    await mkdir(dirname(path), { recursive: true });
-    const temp = `${path}.${randomBytes(4).toString('hex')}.tmp`;
-    try {
-        await writeFile(temp, content, 'utf8');
-        await withRetry(() => rename(temp, path));
-    } catch (error) {
-        await unlink(temp).catch(() => undefined);
-        throw error;
+        await unlink(from);
     }
 }
 

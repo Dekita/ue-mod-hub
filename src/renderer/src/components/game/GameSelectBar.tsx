@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/game/GameSelectBar.tsx
+* 
+* Renders the bar and menu for choosing the active managed game with a key-art thumbnail.
+* 
+*/
 import { useState } from 'react';
 import { DropdownMenu as Menu } from 'radix-ui';
 import { useNavigate } from 'react-router-dom';
@@ -5,9 +13,9 @@ import { Bar, Caret, Skeleton, fieldClasses } from '@/components/ui';
 import { menuContentClasses, menuItemClasses } from '@/components/ui/DropdownMenu';
 import { useActiveGame, useSetActiveGame } from '@/data';
 import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { GameArt } from './GameArt';
-import { gamePlatformLabel } from './labels';
+import { gameDisplayName, gamePlatformLabel } from './labels';
 
 /** The little framed key-art thumbnail used in the bar and its menu. */
 function Thumb({ gameKey, name, muted }: { gameKey: string | null; name: string; muted?: boolean }) {
@@ -20,7 +28,7 @@ function Thumb({ gameKey, name, muted }: { gameKey: string | null; name: string;
  * switcher in the app; screens that need one render this.
  */
 export function GameSelectBar({ className }: { className?: string }) {
-    const t = useT();
+    const { t } = useI18n();
     const navigate = useNavigate();
     const { game, games, isLoading } = useActiveGame();
     const setActive = useSetActiveGame();
@@ -41,7 +49,7 @@ export function GameSelectBar({ className }: { className?: string }) {
                     >
                         {game ? <Thumb gameKey={game.gameKey} name={game.name} muted={!game.valid} /> : null}
                         <span id="game-select-value" className={cn('min-w-0 flex-1 truncate', !game && 'text-muted')}>
-                            {game ? game.name : games.length ? t('gameSwitcher.choose') : t('gameSwitcher.noGamesField')}
+                            {game ? gameDisplayName(game, t) : games.length ? t('gameSwitcher.choose') : t('gameSwitcher.noGamesField')}
                         </span>
                         {game ? (
                             <span className={cn('shrink-0 text-sm', game.valid ? 'text-muted' : 'font-bold text-warning-ink')}>
@@ -64,14 +72,14 @@ export function GameSelectBar({ className }: { className?: string }) {
                                     className={cn(menuItemClasses, 'py-1.5', g.id === game?.id && 'bg-edge/60')}
                                 >
                                     <Thumb gameKey={g.gameKey} name={g.name} muted={!g.valid} />
-                                    <span className={cn('min-w-0 flex-1 truncate', g.id === game?.id && 'font-bold')}>{g.name}</span>
-                                    <span className={cn('shrink-0 text-sm', g.valid ? 'opacity-75' : 'font-bold text-warning-ink')}>
+                                    <span className={cn('min-w-0 flex-1 truncate', g.id === game?.id && 'font-bold')}>{gameDisplayName(g, t)}</span>
+                                    <span className={cn('shrink-0 text-sm', g.valid ? 'text-muted' : 'font-bold text-warning-ink')}>
                                         {g.valid ? gamePlatformLabel(g, t) : t('gameSwitcher.invalid')}
                                     </span>
                                 </Menu.Item>
                             ))}
                             {games.length ? <Menu.Separator className="-mx-1 my-1 h-[3px] bg-edge" /> : null}
-                            <Menu.Item onSelect={() => navigate('/settings/games')} className={cn(menuItemClasses, 'font-bold text-acc-text')}>
+                            <Menu.Item onSelect={() => void navigate('/settings/games')} className={cn(menuItemClasses, 'font-bold text-acc-text')}>
                                 {t('gameSwitcher.addGame')}
                             </Menu.Item>
                         </Menu.Content>

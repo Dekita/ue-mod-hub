@@ -1,3 +1,12 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/lib/api.ts
+* 
+* Renderer-side wrapper that calls main-process commands over the preload bridge and surfaces typed
+* errors.
+* 
+*/
 import type { AppEvents, CommandArgs, CommandName, CommandResult, EventName } from '@shared/contract';
 import type { ErrorCode } from '@shared/errors';
 

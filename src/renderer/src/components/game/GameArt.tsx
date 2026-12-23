@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/game/GameArt.tsx
+* 
+* Shows a game's catalog card art, falling back to a plain tile with the game name.
+* 
+*/
 import { useState } from 'react';
 import { useGameDefinition } from '@/data';
 import { cn } from '@/lib/cn';

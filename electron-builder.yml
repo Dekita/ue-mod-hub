@@ -8,15 +8,15 @@ directories:
   output: release
   buildResources: resources
 
-# electron-vite builds main/preload/renderer into out/. Production dependencies from
+# electron-vite builds main/preload/renderer into build/. Production dependencies from
 # package.json (7zip-bin, discord-rpc, electron-updater, node-unrar-js) are added automatically.
 files:
-  - out/**
+  - build/**
   - package.json
   - '!**/*.map'
   - '!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}'
   - '!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}'
-  - '!**/node_modules/*.d.ts'
+  - '!**/node_modules/**/*.d.ts'
   - '!**/node_modules/.bin'
 
 # 7za is spawned as a child process, so it must live outside the asar archive.
@@ -25,11 +25,12 @@ asarUnpack:
 
 # Copied to process.resourcesPath, which is core.paths.resourcesDir in packaged builds.
 extraResources:
-  - from: resources/app-mods
-    to: app-mods
   # Built-in game configs, art and themes (see resources/games/README.md).
   - from: resources/games
     to: games
+  # The game configs anyone can get, used when the copy on GitHub can not be fetched (games/catalog/config-index.ts).
+  - from: resources/config-index.json
+    to: config-index.json
   - from: resources/images
     to: images
     filter:
@@ -42,9 +43,17 @@ publish:
   provider: github
   owner: dekita
 
+# Platform `files` lists must name what to include: electron-builder reads a list of only exclusions as
+# "everything else in the project", which would pack the source and private files such as .env.
+# The exclusions drop the 7za builds of other platforms and architectures (~10 MB).
 win:
   target: nsis
   icon: resources/images/icon.ico
+  files:
+    - build/**
+    - package.json
+    - '!node_modules/7zip-bin/{mac,linux}/**'
+    - '!node_modules/7zip-bin/win/{ia32,arm64}/**'
   # debug launcher that captures stdout/stderr, placed next to the exe (as before)
   extraFiles:
     - from: resources/bat-files
@@ -53,6 +62,11 @@ win:
 linux:
   target: AppImage
   icon: resources/images/icon.png
+  files:
+    - build/**
+    - package.json
+    - '!node_modules/7zip-bin/{mac,win}/**'
+    - '!node_modules/7zip-bin/linux/{arm,arm64,ia32}/**'
   category: Utility
 
 nsis:

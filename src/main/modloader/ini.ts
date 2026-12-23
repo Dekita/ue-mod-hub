@@ -1,28 +1,37 @@
-/**
- * Line-preserving INI editing for UE4SS-settings.ini. Comments, blank lines, ordering, unknown lines and
- * line endings are kept; only the value part of touched keys changes. Section and key names match
- * case-insensitively. Lines before the first section belong to the "" section.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/modloader/ini.ts
+* 
+* Parses and edits UE4SS-settings.ini while preserving comments, ordering and line endings.
+* 
+* Line-preserving INI editing for UE4SS-settings.ini. Comments, blank lines, ordering, unknown lines and
+* line endings are kept; only the value part of touched keys changes. Section and key names match
+* case-insensitively. Lines before the first section belong to the "" section.
+* 
+*/
 import { AppError } from '@shared/errors';
 import type { Ue4ssSettings } from '@shared/types';
 
 const SECTION = /^\s*\[([^\]]*)\]\s*$/;
 const KEY_VALUE = /^(\s*)([^;#=\s][^=]*?)(\s*=\s*)(.*?)(\s*)$/;
 
+/** Sections and keys are built on objects without a prototype, so a `[__proto__]` section is only a name. */
 export function parseIni(text: string): Ue4ssSettings {
-    const result: Ue4ssSettings = {};
+    const result = Object.create(null) as Ue4ssSettings;
+    const bare = (): Record<string, string> => Object.create(null) as Record<string, string>;
     let section = '';
     for (const line of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
         const header = SECTION.exec(line);
         if (header) {
             section = (header[1] ?? '').trim();
-            result[section] ??= {};
+            result[section] ??= bare();
             continue;
         }
         if (/^\s*[;#]/.test(line)) continue;
         const pair = KEY_VALUE.exec(line);
         if (!pair) continue;
-        (result[section] ??= {})[(pair[2] ?? '').trim()] = pair[4] ?? '';
+        (result[section] ??= bare())[(pair[2] ?? '').trim()] = pair[4] ?? '';
     }
     return result;
 }

@@ -1,11 +1,19 @@
-/**
- * App fonts (settings.appearance.textFont / headingFont / textSize). Shared by the main process
- * (validation) and the renderer (CSS stacks). Electron-free, DOM-free.
- *
- * Only fonts that ship with the app are offered (public/fonts/<id>, SIL OFL), so every PC renders
- * the same thing. A font choice is a preset id ('lexend', 'nunito', …); the heading font may also
- * be 'same' (follow the text font, the default).
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/shared/fonts.ts
+* 
+* Defines the bundled app fonts and parses font choices, shared by main validation and renderer CSS
+* stacks.
+* 
+* App fonts (settings.appearance.textFont / headingFont / textSize). Shared by the main process
+* (validation) and the renderer (CSS stacks). Electron-free, DOM-free.
+* 
+* Only fonts that ship with the app are offered (public/fonts/<id>, SIL OFL), so every PC renders
+* the same thing. A font choice is a preset id ('lexend', 'nunito', …); the heading font may also
+* be 'same' (follow the text font, the default).
+* 
+*/
 
 export type FontRole = 'text' | 'heading';
 
@@ -21,10 +29,12 @@ export interface FontPreset {
     id: string;
     /** The font's own name (not translated). */
     label: string;
-    /** CSS family name, as declared by the @font-face rules in styles.css. */
+    /** CSS family name, as declared by the @font-face rules in fonts.css (generated: yarn gen:fonts). */
     family: string;
     /** The Lexend family runs heavy: its weight names are one step lighter (see FONT_WEIGHTS). */
     heavy?: boolean;
+    /** Folder under public/fonts holding its .woff2 files, when it is not the id. */
+    dir?: string;
 }
 
 /** The bundled fonts (Fontsource builds of Google Fonts), in picker order. */
@@ -32,7 +42,7 @@ export const FONT_PRESETS: readonly FontPreset[] = [
     { id: 'lexend', label: 'Lexend', family: 'Lexend', heavy: true },
     { id: 'source-sans-3', label: 'Source Sans 3', family: 'Source Sans 3' },
     { id: 'lexend-deca', label: 'Lexend Deca', family: 'Lexend Deca', heavy: true },
-    { id: 'atkinson-hyperlegible', label: 'Atkinson Hyperlegible', family: 'Atkinson Hyperlegible Next' },
+    { id: 'atkinson-hyperlegible', label: 'Atkinson Hyperlegible', family: 'Atkinson Hyperlegible Next', dir: 'atkinson-hyperlegible-next' },
     { id: 'nunito', label: 'Nunito', family: 'Nunito' },
 ];
 

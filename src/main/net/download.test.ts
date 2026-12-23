@@ -1,12 +1,20 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/net/download.test.ts
+* 
+* Tests for the downloader's file and text download behavior.
+* 
+*/
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '@shared/errors';
-import { createDownloader } from './download';
+import { createDownloader, sweepStaleParts } from './download';
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 
@@ -71,6 +79,31 @@ describe('toFile', () => {
         expect(await filesIn()).toEqual(['mod.zip']);
     });
 
+    it('gives each download a part file of its own, so two to one destination do not write into each other', async () => {
+        // Each response sends its first bytes and then holds the rest back until the test has looked
+        // at the folder, so both downloads are certain to be mid-way at that moment (no timing involved).
+        const held: ServerResponse[] = [];
+        routes.set('/slow', (_req, res) => {
+            res.writeHead(200, { 'content-length': String(payload.length) });
+            res.write(payload.subarray(0, 1000));
+            held.push(res);
+        });
+        const dest = join(dir, 'same.zip');
+        const downloads = Promise.allSettled([dl().toFile(`${base}/slow`, dest), dl().toFile(`${base}/slow`, dest)]);
+        let parts: string[] = [];
+        for (const deadline = Date.now() + 10_000; Date.now() < deadline; ) {
+            parts = (await filesIn()).filter((name) => name.endsWith('.part'));
+            if (parts.length === 2 && held.length === 2) break;
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        for (const res of held) res.end(payload.subarray(1000));
+        const results = await downloads;
+        expect(results.map((r) => r.status)).toEqual(['fulfilled', 'fulfilled']);
+        expect(new Set(parts).size).toBe(2);
+        expect(await readFile(dest)).toEqual(payload);
+        expect(await filesIn()).toEqual(['same.zip']);
+    });
+
     it('follows redirects', async () => {
         routes.set('/a', (_req, res) => res.writeHead(302, { location: '/b?token=secret' }).end());
         routes.set('/b', (_req, res) => res.writeHead(200).end(payload));
@@ -129,6 +162,17 @@ describe('toFile', () => {
         expect(await filesIn()).toEqual([]);
     });
 
+    it('fails a download that stops sending data', async () => {
+        routes.set('/stall', (_req, res) => {
+            res.writeHead(200, { 'content-length': String(payload.length * 10) });
+            res.write(payload);
+            // then nothing more, without closing the connection
+        });
+        const error = await expectCode(createDownloader({ allowHttp: true, stallTimeoutMs: 100 }).toFile(`${base}/stall`, join(dir, 'st.zip')), 'NETWORK');
+        expect(error.message).toContain('stalled');
+        expect(await filesIn()).toEqual([]);
+    });
+
     it('enforces maxBytes from content-length and from the stream', async () => {
         routes.set('/big', (_req, res) => res.writeHead(200, { 'content-length': String(payload.length) }).end(payload));
         routes.set('/chunked', (_req, res) => {
@@ -141,11 +185,80 @@ describe('toFile', () => {
         expect(await filesIn()).toEqual([]);
     });
 
+    it('aborts the request itself whenever a download or a text request is given up', async () => {
+        // A fetch whose body does not stop when it is cancelled, like a request that is only stopped by its signal.
+        const signals: AbortSignal[] = [];
+        const endless =
+            (status: number, headers: Record<string, string> = {}) =>
+            async (_url: string, init?: RequestInit) => {
+                signals.push(init?.signal as AbortSignal);
+                const body = new ReadableStream<Uint8Array>({ pull: (controller) => controller.enqueue(payload) }, { highWaterMark: 1 });
+                return new Response(body, { status, headers });
+            };
+        const given = async (fetch: ReturnType<typeof endless>, run: (d: ReturnType<typeof createDownloader>) => Promise<unknown>, code: string) => {
+            await expectCode(run(createDownloader({ allowHttp: true, fetch })), code);
+            expect(signals.at(-1)?.aborted).toBe(true);
+        };
+        const dest = join(dir, 'b.zip');
+        await given(endless(200), (d) => d.toFile(`${base}/x`, dest, { maxBytes: payload.length * 2 }), 'NETWORK');
+        await given(endless(200, { 'content-length': '999999' }), (d) => d.toFile(`${base}/x`, dest, { maxBytes: 100 }), 'NETWORK');
+        await given(endless(503), (d) => d.toFile(`${base}/x`, dest), 'NETWORK');
+        await given(endless(200), (d) => d.text(`${base}/x`, { maxBytes: 1000 }), 'NETWORK');
+        await given(endless(500), (d) => d.text(`${base}/x`), 'NETWORK');
+        expect(signals).toHaveLength(5);
+    });
+
     it('maps write failures to IO', async () => {
         routes.set('/file', (_req, res) => res.writeHead(200).end(payload));
         // dest's parent is a file, so the .part cannot be created
         await dl().toFile(`${base}/file`, join(dir, 'blocker'));
         await expectCode(dl().toFile(`${base}/file`, join(dir, 'blocker', 'x.zip')), 'IO');
+    });
+});
+
+describe('sweepStaleParts', () => {
+    const old = new Date(Date.now() - 3 * 60 * 60 * 1000);
+
+    it('removes part files left behind in the folder and its subfolders, and nothing else', async () => {
+        const mods = join(dir, 'palworld', 'mods');
+        await mkdir(mods, { recursive: true });
+        const orphan = join(mods, '12-34-mod.zip.0123456789ab.part');
+        const top = join(dir, 'loose.zip.ba9876543210.part');
+        const fresh = join(mods, '56-78-mod.zip.aaaaaaaaaaaa.part');
+        const keep = [join(mods, '12-34-mod.zip'), join(mods, 'notes.part'), join(mods, 'mod.zip.part'), join(dir, 'uemodhub.cache.json')];
+        for (const file of [orphan, top, fresh, ...keep]) await writeFile(file, 'x');
+        for (const file of [orphan, top, ...keep]) await utimes(file, old, old);
+
+        const removed = await sweepStaleParts(dir);
+        expect(removed.sort()).toEqual([orphan, top].sort());
+        expect((await readdir(mods)).sort()).toEqual(['12-34-mod.zip', '56-78-mod.zip.aaaaaaaaaaaa.part', 'mod.zip.part', 'notes.part']);
+        expect(await filesIn()).toEqual(['palworld', 'uemodhub.cache.json']);
+    });
+
+    it('leaves the part file of a download that is running, however old it looks', async () => {
+        let release!: () => void;
+        routes.set('/slow', (_req, res) => {
+            res.writeHead(200, { 'content-length': String(payload.length) });
+            res.write(payload.subarray(0, 1000));
+            release = () => res.end(payload.subarray(1000));
+        });
+        const dest = join(dir, 'running.zip');
+        const download = dl().toFile(`${base}/slow`, dest);
+        let part: string | undefined;
+        for (const deadline = Date.now() + 10_000; Date.now() < deadline && !part; ) {
+            part = (await filesIn()).find((name) => name.endsWith('.part'));
+            if (!part) await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        expect(part).toBeDefined();
+        expect(await sweepStaleParts(dir, { minAgeMs: 0 })).toEqual([]);
+        release();
+        await download;
+        expect(await readFile(dest)).toEqual(payload);
+        expect(await filesIn()).toEqual(['running.zip']);
+    });
+
+    it('is quiet about a folder that does not exist', async () => {
+        expect(await sweepStaleParts(join(dir, 'missing'))).toEqual([]);
     });
 });
 

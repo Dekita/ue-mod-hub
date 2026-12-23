@@ -1,44 +1,53 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/logs/LogsPage.tsx
+* 
+* Renders the virtualized log viewer page for browsing and filtering the app, UE4SS and DNA log lines.
+* 
+*/
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { LogSource } from '@shared/types';
-import { BlockButton, ErrorState, Panel, SearchInput, SegTabs, Switch, Tabs, TabsList, TabsTrigger, toast } from '@/components/ui';
-import { Page, PageHeader } from '@/components/shell/Page';
+import { BlockButton, ErrorState, SearchInput, SegTabs, Switch, Tabs, TabsList, TabsTrigger, toast } from '@/components/ui';
+import { Page } from '@/components/shell/Page';
 import { loaderStatus } from '@/components/game/modloaders';
 import { skipToken, useActiveGame, useCommandMutation, useCommandQuery } from '@/data';
 import { call } from '@/lib/api';
-import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { filterLines, parseLog } from './log-lines';
-import type { LevelFilter, LogLine } from './log-lines';
-
-const ROW = 20;
-const OVERSCAN = 20;
-const CHAR_PX = 7.3;
+import type { LevelFilter } from './log-lines';
+import { InsetMessage, LogPanel } from './LogPanel';
+import { VirtualLog } from './VirtualLog';
 
 export function LogsPage() {
-    const t = useT();
+    const { t } = useI18n();
     const navigate = useNavigate();
     const params = useParams();
-    const source: LogSource = params.source === 'ue4ss' ? 'ue4ss' : 'app';
+    const source: LogSource = params.source === 'ue4ss' || params.source === 'dna' ? params.source : 'app';
     const { game } = useActiveGame();
-    const gameId = source === 'ue4ss' ? (game?.id ?? null) : null;
+    // UE4SS and DNA logs belong to the active game; the app log to nobody.
+    const loader = source === 'app' ? null : source;
+    const loaderName = loader ? t(`logs.loaders.${loader}`) : '';
+    const gameId = loader ? (game?.id ?? null) : null;
 
     return (
         <Page className="h-full min-h-[520px] pb-6">
-            <PageHeader title={t('logs.title')} description={t('logs.description')} />
-            <Tabs value={source} onValueChange={(v) => navigate(`/logs/${v}`, { replace: true })} className="min-h-0 flex-1 gap-5">
+            {/* No visible heading: the tabs open the page, like the other pages' control bars. */}
+            <h1 className="sr-only">{t('logs.title')}</h1>
+            <Tabs value={source} onValueChange={(v) => void navigate(`/logs/${v}`, { replace: true })} className="min-h-0 flex-1 gap-5">
                 <TabsList aria-label={t('logs.title')}>
                     <TabsTrigger value="app">{t('logs.tabs.app')}</TabsTrigger>
+                    <TabsTrigger value="dna">{t('logs.tabs.dna')}</TabsTrigger>
                     <TabsTrigger value="ue4ss">{t('logs.tabs.ue4ss')}</TabsTrigger>
                 </TabsList>
-                {source === 'ue4ss' && !game ? (
+                {loader && !game ? (
                     <LogPanel>
-                        <InsetMessage>{t('logs.noGame')}</InsetMessage>
+                        <InsetMessage>{t('logs.noGame', { loader: loaderName })}</InsetMessage>
                     </LogPanel>
-                ) : source === 'ue4ss' && game && loaderStatus(game, 'ue4ss')?.state !== 'installed' ? (
+                ) : loader && game && loaderStatus(game, loader)?.state !== 'installed' ? (
                     <LogPanel>
-                        <InsetMessage>{t('logs.noLoader', { game: game.name })}</InsetMessage>
+                        <InsetMessage>{t('logs.noLoader', { game: game.name, loader: loaderName })}</InsetMessage>
                     </LogPanel>
                 ) : (
                     <LogViewer key={`${source}:${gameId ?? ''}`} source={source} gameId={gameId} />
@@ -48,25 +57,9 @@ export function LogsPage() {
     );
 }
 
-/** The tall panel: an optional control row, the dark log well, an optional status line. */
-function LogPanel({ controls, footer, children }: { controls?: ReactNode; footer?: ReactNode; children: ReactNode }) {
-    return (
-        <Panel padding="frame" className="flex min-h-[300px] flex-1 flex-col gap-2.5">
-            {controls ? <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">{controls}</div> : null}
-            <div className="relative min-h-[220px] flex-1">{children}</div>
-            {footer ? <div className="flex items-center gap-3 px-1 text-xs text-muted">{footer}</div> : null}
-        </Panel>
-    );
-}
-
-/** Empty/missing-log states: one sentence in the well. */
-function InsetMessage({ children }: { children: ReactNode }) {
-    return <div className="umh-inset absolute inset-0 flex items-center justify-center px-6 text-center text-base text-muted">{children}</div>;
-}
-
 function LogViewer({ source, gameId }: { source: LogSource; gameId: string | null }) {
-    const t = useT();
-    const args = source === 'ue4ss' ? (gameId ? { source, gameId } : skipToken) : { source };
+    const { t } = useI18n();
+    const args = source !== 'app' ? (gameId ? { source, gameId } : skipToken) : { source };
     const snapshot = useCommandQuery('logs.read', args, { placeholderData: (previous) => previous });
     const reveal = useCommandMutation('app.reveal');
     const [query, setQuery] = useState('');
@@ -115,9 +108,16 @@ function LogViewer({ source, gameId }: { source: LogSource; gameId: string | nul
         return (
             <LogPanel>
                 <InsetMessage>
-                    <span>
-                        <strong className="font-extrabold text-heading">{t('logs.notFound')}</strong> {t('logs.notFoundHint')}
-                    </span>
+                    {source === 'app' ? (
+                        <span>
+                            <strong className="font-extrabold text-heading">{t('logs.notFoundApp')}</strong> {t('logs.notFoundAppHint')}
+                        </span>
+                    ) : (
+                        <span>
+                            <strong className="font-extrabold text-heading">{t('logs.notFound', { loader: t(`logs.loaders.${source}`) })}</strong>{' '}
+                            {t('logs.notFoundHint', { loader: t(`logs.loaders.${source}`) })}
+                        </span>
+                    )}
                 </InsetMessage>
             </LogPanel>
         );
@@ -157,11 +157,11 @@ function LogViewer({ source, gameId }: { source: LogSource; gameId: string | nul
                         </label>
                     </div>
                     <div className="ml-auto flex items-center gap-3">
-                        <BlockButton size="xs" title={t('logs.copy')} onClick={() => void copy()} disabled={!visible.length} />
+                        <BlockButton size="xs" tooltip={t('tips.logs.copy')} title={t('logs.copy')} onClick={() => void copy()} disabled={!visible.length} />
                         <BlockButton
                             size="xs"
-                            title={t('logs.reveal')}
-                            onClick={() => reveal.mutate({ target: source === 'app' ? { kind: 'appLog' } : { kind: 'ue4ss', gameId: gameId ?? '' } })}
+                            tooltip={t('tips.logs.reveal')} title={t('logs.reveal')}
+                            onClick={() => reveal.mutate({ target: source === 'app' ? { kind: 'appLog' } : { kind: source, gameId: gameId ?? '' } })}
                         />
                     </div>
                 </>
@@ -181,122 +181,4 @@ function LogViewer({ source, gameId }: { source: LogSource; gameId: string | nul
             <VirtualLog lines={visible} query={deferredQuery} follow={follow} onFollowChange={setFollow} emptyLabel={total ? t('logs.noMatches') : t('logs.empty')} />
         </LogPanel>
     );
-}
-
-// Level colouring is text colour only.
-const LEVEL_CLASS = { debug: 'text-muted', info: 'text-text', warn: 'text-warning-ink', error: 'text-danger-ink' } as const;
-
-/** Fixed-row-height virtual list: only the rows in view are in the DOM. */
-function VirtualLog({
-    lines,
-    query,
-    follow,
-    onFollowChange,
-    emptyLabel,
-}: {
-    lines: LogLine[];
-    query: string;
-    follow: boolean;
-    onFollowChange: (follow: boolean) => void;
-    emptyLabel: string;
-}) {
-    const t = useT();
-    const ref = useRef<HTMLDivElement>(null);
-    const [scrollTop, setScrollTop] = useState(0);
-    const [height, setHeight] = useState(400);
-    const programmatic = useRef(false);
-
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el) return;
-        const observer = new ResizeObserver(() => setHeight(el.clientHeight));
-        observer.observe(el);
-        setHeight(el.clientHeight);
-        return () => observer.disconnect();
-    }, []);
-
-    // Keep the newest line in view while following.
-    useLayoutEffect(() => {
-        const el = ref.current;
-        if (!el || !follow) return;
-        programmatic.current = true;
-        el.scrollTop = el.scrollHeight;
-        setScrollTop(el.scrollTop);
-    }, [lines, follow]);
-
-    const onScroll = () => {
-        const el = ref.current;
-        if (!el) return;
-        setScrollTop(el.scrollTop);
-        if (programmatic.current) {
-            programmatic.current = false;
-            return;
-        }
-        const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < ROW * 2;
-        if (atBottom !== follow) onFollowChange(atBottom);
-    };
-
-    const gutter = String(lines[lines.length - 1]?.n ?? 1).length;
-    const start = Math.max(0, Math.floor(scrollTop / ROW) - OVERSCAN);
-    const end = Math.min(lines.length, Math.ceil((scrollTop + height) / ROW) + OVERSCAN);
-    const longest = useMemo(() => lines.reduce((max, l) => Math.max(max, l.text.length), 0), [lines]);
-    const width = (longest + gutter + 3) * CHAR_PX + 24;
-
-    return (
-        <>
-            <div
-                ref={ref}
-                onScroll={onScroll}
-                tabIndex={0}
-                role="log"
-                aria-live="off"
-                aria-label={t('logs.title')}
-                className="selectable umh-inset absolute inset-0 overflow-auto py-1.5 font-mono text-[13px] focus-visible:border-acc-text focus-visible:outline-none"
-            >
-                {lines.length === 0 ? (
-                    <div className="flex h-full items-center justify-center px-6 text-center font-sans text-base text-muted">{emptyLabel}</div>
-                ) : (
-                    <div style={{ height: lines.length * ROW, minWidth: '100%', width }} className="relative">
-                        {lines.slice(start, end).map((line, i) => (
-                            <div
-                                key={line.n}
-                                className={cn('absolute right-0 left-0 flex px-3 whitespace-pre hover:bg-edge/50', LEVEL_CLASS[line.level])}
-                                style={{ top: (start + i) * ROW, height: ROW, lineHeight: `${ROW}px` }}
-                            >
-                                <span className="mr-4 shrink-0 text-right text-muted/70 select-none" style={{ width: `${gutter}ch` }}>
-                                    {line.n}
-                                </span>
-                                <Highlight text={line.text} query={query} />
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </div>
-            {!follow && lines.length > 0 ? (
-                <BlockButton size="xs" variant="primary" title={t('logs.jumpToEnd')} className="absolute right-6 bottom-4" onClick={() => onFollowChange(true)} />
-            ) : null}
-        </>
-    );
-}
-
-function Highlight({ text, query }: { text: string; query: string }) {
-    const q = query.trim();
-    if (!q) return <span>{text}</span>;
-    const lower = text.toLowerCase();
-    const needle = q.toLowerCase();
-    const parts: ReactNode[] = [];
-    let from = 0;
-    let index = lower.indexOf(needle);
-    while (index !== -1 && parts.length < 200) {
-        if (index > from) parts.push(text.slice(from, index));
-        parts.push(
-            <mark key={index} className="rounded-[3px] bg-acc text-on-acc">
-                {text.slice(index, index + needle.length)}
-            </mark>,
-        );
-        from = index + needle.length;
-        index = lower.indexOf(needle, from);
-    }
-    parts.push(text.slice(from));
-    return <span>{parts}</span>;
 }

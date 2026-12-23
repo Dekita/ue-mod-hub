@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/settings/FontsSection.test.tsx
+* 
+* Tests for the font dropdown options, rendering each font name in its own typeface.
+* 
+*/
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@/test/render';

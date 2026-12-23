@@ -1,4 +1,12 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/settings/secrets.test.ts
+* 
+* Tests for the encrypted secrets store using a reversible fake cipher.
+* 
+*/
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,24 +46,18 @@ describe('SecretsStore', () => {
         const cipher = fakeCipher();
         const first = new SecretsStore(dir, cipher, nullLogger);
         first.setNexusKey('my-nexus-api-key');
-        first.setServerPassword('abc123', 'hunter2');
 
         const raw = readFileSync(join(dir, 'secrets.json'), 'utf8');
         expect(raw).not.toContain('my-nexus-api-key');
-        expect(raw).not.toContain('hunter2');
-        const parsed = JSON.parse(raw) as { nexusKey: string; servers: Record<string, string> };
+        const parsed = JSON.parse(raw) as { nexusKey: string };
         expect(Buffer.from(parsed.nexusKey, 'base64').length).toBeGreaterThan(0);
 
         const second = new SecretsStore(dir, cipher, nullLogger);
         expect(second.getNexusKey()).toBe('my-nexus-api-key');
-        expect(second.getServerPassword('abc123')).toBe('hunter2');
-        expect(second.getServerPassword('unknown')).toBeNull();
 
         second.setNexusKey(null);
-        second.setServerPassword('abc123', null);
         const third = new SecretsStore(dir, cipher, nullLogger);
         expect(third.getNexusKey()).toBeNull();
-        expect(third.getServerPassword('abc123')).toBeNull();
     });
 
     it('keeps secrets in memory only when encryption is unavailable', () => {
@@ -63,9 +65,7 @@ describe('SecretsStore', () => {
         const logger: Logger = { ...nullLogger, warn, child: () => logger };
         const store = new SecretsStore(dir, fakeCipher(false), logger);
         store.setNexusKey('plain-key-value');
-        store.setServerPassword('srv', 'pw');
         expect(store.getNexusKey()).toBe('plain-key-value');
-        expect(store.getServerPassword('srv')).toBe('pw');
         expect(existsSync(join(dir, 'secrets.json'))).toBe(false);
         expect(warn).toHaveBeenCalled();
     });
@@ -81,35 +81,87 @@ describe('SecretsStore', () => {
         expect(readFileSync(join(dir, 'secrets.json'), 'utf8')).toBe(before);
     });
 
-    it('drops entries that fail to decrypt and survives a corrupt file', () => {
-        writeFileSync(join(dir, 'secrets.json'), JSON.stringify({ version: 1, nexusKey: Buffer.from('garbage').toString('base64'), servers: { a: 'zz' } }));
+    it('keeps a key that fails to decrypt until it is changed, and survives a corrupt file', () => {
+        const garbage = Buffer.from('garbage').toString('base64');
+        writeFileSync(join(dir, 'secrets.json'), JSON.stringify({ version: 1, nexusKey: garbage }));
         const store = new SecretsStore(dir, fakeCipher(), nullLogger);
         expect(store.getNexusKey()).toBeNull();
-        expect(store.getServerPassword('a')).toBeNull();
+        expect(readFileSync(join(dir, 'secrets.json'), 'utf8')).toContain(garbage);
+        // An explicit change replaces the unreadable value.
+        store.setNexusKey(null);
+        expect(JSON.parse(readFileSync(join(dir, 'secrets.json'), 'utf8')).nexusKey).toBeNull();
 
         writeFileSync(join(dir, 'secrets.json'), '{broken');
         expect(new SecretsStore(dir, fakeCipher(), nullLogger).getNexusKey()).toBeNull();
     });
 
+    it('merges the file when encryption becomes available after start-up', () => {
+        new SecretsStore(dir, fakeCipher(), nullLogger).setNexusKey('old-key-value');
+        const cipher = fakeCipher(false);
+        const store = new SecretsStore(dir, cipher, nullLogger);
+        cipher.available = true;
+        expect(store.getNexusKey()).toBeNull();
+        store.setNexusKey('new-key-value');
+        expect(new SecretsStore(dir, fakeCipher(), nullLogger).getNexusKey()).toBe('new-key-value');
+    });
+
     it('imports legacy secrets without overwriting existing ones', () => {
         const cipher = fakeCipher();
         const store = new SecretsStore(dir, cipher, nullLogger);
-        store.setServerPassword('keep', 'current');
-        const done = store.importLegacy({ nexusKey: 'legacy-key-12345', serverPasswords: { keep: 'old', other: 'pw' } });
-        expect(done).toBe(true);
+        expect(store.importLegacy({ nexusKey: 'legacy-key-12345' })).toBe(true);
         expect(store.getNexusKey()).toBe('legacy-key-12345');
-        expect(store.getServerPassword('keep')).toBe('current');
-        expect(new SecretsStore(dir, cipher, nullLogger).getServerPassword('other')).toBe('pw');
+        expect(new SecretsStore(dir, cipher, nullLogger).getNexusKey()).toBe('legacy-key-12345');
 
         store.setNexusKey('newer-key-67890');
-        store.importLegacy({ nexusKey: 'legacy-key-12345', serverPasswords: {} });
+        store.importLegacy({ nexusKey: 'legacy-key-12345' });
         expect(store.getNexusKey()).toBe('newer-key-67890');
+    });
+
+    it('reports a legacy import as not done when the encrypted write failed', () => {
+        // a folder where the file should go: the write fails
+        mkdirSync(join(dir, 'secrets.json'));
+        const store = new SecretsStore(dir, fakeCipher(), nullLogger);
+        expect(store.importLegacy({ nexusKey: 'legacy-key-12345' })).toBe(false);
+        expect(store.getNexusKey()).toBe('legacy-key-12345');
+        expect(store.hasStoredNexusKey()).toBe(false);
+        rmSync(join(dir, 'secrets.json'), { recursive: true });
+        store.setNexusKey('legacy-key-67890');
+        expect(store.hasStoredNexusKey('legacy-key-67890')).toBe(true);
+        expect(store.importLegacy({ nexusKey: 'legacy-key-12345' })).toBe(true);
+    });
+
+    it('refuses a sign-out or a new key that could not be written, and keeps the key that is on disk', () => {
+        const store = new SecretsStore(dir, fakeCipher(), nullLogger);
+        store.setNexusKey('key-on-disk-12345');
+        const saved = readFileSync(join(dir, 'secrets.json'), 'utf8');
+        // a folder where the file should go: the write fails
+        rmSync(join(dir, 'secrets.json'));
+        mkdirSync(join(dir, 'secrets.json'));
+        expect(() => store.setNexusKey(null)).toThrow(/Could not remove the Nexus Mods API key/);
+        expect(store.getNexusKey()).toBe('key-on-disk-12345');
+        expect(store.nexusKeyRemoved).toBe(false);
+        expect(() => store.setNexusKey('another-key-67890')).toThrow(/Could not save the Nexus Mods API key/);
+        expect(store.getNexusKey()).toBe('key-on-disk-12345');
+        // the file is free again: the same calls go through
+        rmSync(join(dir, 'secrets.json'), { recursive: true });
+        writeFileSync(join(dir, 'secrets.json'), saved);
+        store.setNexusKey(null);
+        expect(store.getNexusKey()).toBeNull();
+        expect(store.nexusKeyRemoved).toBe(true);
+        expect(new SecretsStore(dir, fakeCipher(), nullLogger).nexusKeyRemoved).toBe(true);
+    });
+
+    it('still takes a key for the session when encryption is unavailable', () => {
+        const store = new SecretsStore(dir, fakeCipher(false), nullLogger);
+        expect(() => store.setNexusKey('session-only-key')).not.toThrow();
+        expect(store.getNexusKey()).toBe('session-only-key');
+        expect(store.nexusKeyRemoved).toBe(false);
     });
 
     it('reports a legacy import as not persisted when encryption is unavailable', () => {
         const store = new SecretsStore(dir, fakeCipher(false), nullLogger);
-        expect(store.importLegacy({ nexusKey: 'legacy-key-12345', serverPasswords: {} })).toBe(false);
-        expect(store.importLegacy({ nexusKey: null, serverPasswords: {} })).toBe(true);
+        expect(store.importLegacy({ nexusKey: 'legacy-key-12345' })).toBe(false);
+        expect(store.importLegacy({ nexusKey: null })).toBe(true);
         expect(existsSync(join(dir, 'secrets.json'))).toBe(false);
     });
 });

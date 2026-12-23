@@ -1,13 +1,21 @@
-/**
- * Discord rich presence. The connection is injected (`PresenceConnection`) so the logic here does not
- * depend on Discord running; discord-client.ts provides the real one.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/discord.ts
+* 
+* Manages Discord rich presence logic over an injected connection so it works without Discord running.
+* 
+* Discord rich presence. The connection is injected (`PresenceConnection`) so the logic here does not
+* depend on Discord running; discord-client.ts provides the real one.
+* 
+*/
 import type { Logger } from '../core';
-import type { Timers } from './updater';
-import { realTimers } from './updater';
+import type { Timers } from '../base/timers';
+import { realTimers } from '../base/timers';
+import { DISCORD_CLIENT_ID } from '../base/endpoints';
 
-// Public application id (safe to ship; there is no secret in it). Same as the previous app.
-export const DISCORD_CLIENT_ID = '1330098254653816842';
+export { DISCORD_CLIENT_ID };
+
 export const RETRY_MS = 2 * 60 * 1000;
 const NEXUS_BASE_URL = 'https://www.nexusmods.com';
 const MAX_NAME_LENGTH = 23;
@@ -153,11 +161,15 @@ export class DiscordPresence {
             this.connecting = false;
         }
         if (!connection) {
-            if (generation === this.generation) this.scheduleRetry();
+            // Also after a disable/enable while this attempt ran: the newer enable is still waiting.
+            this.scheduleRetry();
             return;
         }
         if (generation !== this.generation || !this.enabled) {
             connection.destroy().catch(() => undefined);
+            // Turned off and on again while connecting: that enable's connect() returned early
+            // because this one was in flight, so connect again for it.
+            if (this.enabled) void this.connect();
             return;
         }
         this.connection = connection;

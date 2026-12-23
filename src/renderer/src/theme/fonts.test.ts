@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/theme/fonts.test.ts
+* 
+* Tests for applying font settings as CSS variables on the document root and remembering them.
+* 
+*/
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_FONTS, applyFonts, lastAppliedFonts } from './fonts';

@@ -1,3 +1,12 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/net/http.ts
+* 
+* Holds HTTP helpers that redact URLs for display and follow redirects hop by hop with request
+* options.
+* 
+*/
 import { AppError } from '@shared/errors';
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;

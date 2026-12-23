@@ -1,639 +1,59 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/styles.css
+* 
+* Global Tailwind stylesheet defining the Remastered design tokens, base styles and shared UI classes.
+* 
+*/
 @import 'tailwindcss';
+@import './fonts.css';
 
 /*
  * UE Mod Hub · "Remastered" design language. See src/renderer/DESIGN.md.
  *
  * Colour tokens (--c-*) are runtime variables: the active theme writes them on :root
- * (theme/registry.ts). The defaults below are the 'stellar' theme so the first paint is right.
+ * (theme/registry.ts). The defaults below are the default 'modhub' theme so the first paint is right.
  * Tailwind consumes them through @theme inline: bg-panel, border-edge, text-muted, text-acc-text…
  */
 
-/*
- * Dekita brand type (public/fonts/lexend, SIL OFL): Lexend for everything, the default of the
- * text font setting (--font-text). Split latin / latin-ext like Fontsource so only what a string
- * needs is loaded. The CSP only allows local fonts.
- */
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 300;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-300-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 800 900;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 300 400;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-ext-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-ext-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-ext-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend';
-    font-style: normal;
-    font-weight: 700 900;
-    font-display: swap;
-    src: url('/fonts/lexend/lexend-latin-ext-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-/* Optional text fonts (Settings → Look & Feel → Fonts). Fontsource builds of Google Fonts, SIL OFL (OFL.txt beside each). */
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 900;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-900-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-ext-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-ext-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-ext-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-ext-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-ext-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Source Sans 3';
-    font-style: normal;
-    font-weight: 900;
-    font-display: swap;
-    src: url('/fonts/source-sans-3/source-sans-3-latin-ext-900-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 900;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-900-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-ext-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-ext-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-ext-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-ext-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-ext-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Lexend Deca';
-    font-style: normal;
-    font-weight: 900;
-    font-display: swap;
-    src: url('/fonts/lexend-deca/lexend-deca-latin-ext-900-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 800 900;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Atkinson Hyperlegible Next';
-    font-style: normal;
-    font-weight: 800 900;
-    font-display: swap;
-    src: url('/fonts/atkinson-hyperlegible-next/atkinson-hyperlegible-next-latin-ext-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 900;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-900-normal.woff2') format('woff2');
-    unicode-range:
-        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
-        U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 400;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-ext-400-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 500;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-ext-500-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-ext-600-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-ext-700-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 800;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-ext-800-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-    font-family: 'Nunito';
-    font-style: normal;
-    font-weight: 900;
-    font-display: swap;
-    src: url('/fonts/nunito/nunito-latin-ext-900-normal.woff2') format('woff2');
-    unicode-range:
-        U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
-        U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
+/* The bundled fonts' @font-face rules (generated from src/shared/fonts.ts: yarn gen:fonts) are in fonts.css. */
 
 :root {
-    --c-body: #050a1e;
-    --c-text: #b3b6d1;
+    /* = theme/themes.generated.ts 'modhub' (theme.test.ts checks they match). */
+    --c-body: #1f1929;
+    --c-text: #f3f4f3;
     --c-heading: #ffffff;
-    --c-muted: #999cc2;
-    --c-panel: #0e1433;
-    --c-card: #131a40;
-    --c-edge: #1c2047;
-    --c-edge2: #070d23;
-    --c-inset: #070d23;
-    --c-nav: #040715;
-    --c-bar: #464f7c;
+    --c-muted: #b2b1b5;
+    --c-panel: #1a1424;
+    --c-card: #150e1f;
+    --c-edge: #241e2e;
+    --c-edge2: #1e1828;
+    --c-inset: #1e1828;
+    --c-nav: #16121d;
+    --c-bar: #484384;
     --c-on-bar: #ffffff;
-    --c-pri: #2d3572;
-    --c-pri-hi: #5a64a3;
+    --c-pri: #3b72c2;
+    --c-pri-hi: #77a3f9;
     --c-on-pri: #ffffff;
-    --c-acc: #552a3c;
-    --c-acc-hi: #703c52;
-    --c-acc-lo: #3d1c29;
-    --c-on-acc: #ffffff;
-    --c-acc-text: #b5717e;
-    --c-name: #7580c2;
-    --c-success: #3f9a52;
-    --c-on-success: #050a1e;
-    --c-success-ink: #3f9a52;
-    --c-warning: #d0952b;
-    --c-on-warning: #050a1e;
-    --c-warning-ink: #d0952b;
-    --c-danger: #601f2e;
+    --c-acc: #43883a;
+    --c-acc-hi: #43883a;
+    --c-acc-lo: #035402;
+    --c-on-acc: #0e0917;
+    --c-acc-text: #e7aa50;
+    --c-name: #77a3f9;
+    --c-success: #43883a;
+    --c-on-success: #0e0917;
+    --c-success-ink: #79bf6c;
+    --c-warning: #bc8220;
+    --c-on-warning: #1f1929;
+    --c-warning-ink: #ffc05f;
+    --c-danger: #852c38;
     --c-on-danger: #ffffff;
-    --c-danger-ink: #b86f81;
-    --c-info: #464f7c;
+    --c-danger-ink: #f38f95;
+    --c-info: #484384;
     --c-on-info: #ffffff;
-    --c-info-ink: #7981b6;
-
-    /* Older names still used by pages; they resolve to the tokens above (keep in sync with LEGACY_TOKEN_ALIASES). */
-    --c-surface-0: var(--c-body);
-    --c-surface-1: var(--c-panel);
-    --c-surface-2: var(--c-card);
-    --c-surface-3: var(--c-edge);
-    --c-line: var(--c-edge);
-    --c-line-strong: var(--c-edge);
-    --c-fg: var(--c-text);
-    --c-fg-muted: var(--c-muted);
-    --c-fg-subtle: var(--c-muted);
-    --c-primary: var(--c-pri);
-    --c-primary-strong: var(--c-pri);
-    --c-on-primary: var(--c-on-pri);
-    --c-primary-ink: var(--c-acc-text);
-    --c-secondary: var(--c-acc);
-    --c-secondary-strong: var(--c-acc-lo);
-    --c-on-secondary: var(--c-on-acc);
-    --c-secondary-ink: var(--c-acc-text);
-    --c-success-strong: var(--c-success);
-    --c-warning-strong: var(--c-warning);
-    --c-danger-strong: var(--c-danger);
-    --c-info-strong: var(--c-info);
-    --c-focus: var(--c-acc-text);
+    --c-info-ink: #a9a3ed;
 
     /* Depth: drop shadows are softer on light themes. */
     --shade: 0 0 0;
@@ -641,7 +61,7 @@
     --hi-a: 0.06;
 
     /*
-     * Fonts (Settings → Look & Feel → Fonts): theme/fonts.ts rewrites these from settings.
+     * Fonts (Settings → Customization → Fonts): theme/fonts.ts rewrites these from settings.
      * --font-text is everything; --font-heading only the brand moments (.umh-brand), and follows
      * the text font unless the user picks another.
      */
@@ -660,12 +80,14 @@
     /*
      * Surfaces (DESIGN.md › Sizes): the edge width of panels, cards, blocks, fields and rules, and how
      * opaque panels/cards/bars/wells are, so the game art shows through a little. Focus rings stay 3px.
+     * theme/derive.ts checks text contrast against these surfaces as blended (SURFACE_ALPHA,
+     * WELL_ALPHA; theme.test.ts checks they match), so change both together.
      */
     --bw: 2px;
     --surface-alpha: 82%;
     --well-alpha: 78%;
 
-    --titlebar-h: 34px;
+    --titlebar-h: 40px;
     --nav-h: 68px;
     --footer-h: 62px;
     color-scheme: dark;
@@ -724,30 +146,6 @@
     --color-info: var(--c-info);
     --color-on-info: var(--c-on-info);
     --color-info-ink: var(--c-info-ink);
-
-    /* legacy names (pages being converted) */
-    --color-surface-0: var(--c-surface-0);
-    --color-surface-1: var(--c-surface-1);
-    --color-surface-2: var(--c-surface-2);
-    --color-surface-3: var(--c-surface-3);
-    --color-line: var(--c-line);
-    --color-line-strong: var(--c-line-strong);
-    --color-fg: var(--c-fg);
-    --color-fg-muted: var(--c-fg-muted);
-    --color-fg-subtle: var(--c-fg-subtle);
-    --color-focus: var(--c-focus);
-    --color-primary: var(--c-primary);
-    --color-primary-strong: var(--c-primary-strong);
-    --color-on-primary: var(--c-on-primary);
-    --color-primary-ink: var(--c-primary-ink);
-    --color-secondary: var(--c-secondary);
-    --color-secondary-strong: var(--c-secondary-strong);
-    --color-on-secondary: var(--c-on-secondary);
-    --color-secondary-ink: var(--c-secondary-ink);
-    --color-success-strong: var(--c-success-strong);
-    --color-warning-strong: var(--c-warning-strong);
-    --color-danger-strong: var(--c-danger-strong);
-    --color-info-strong: var(--c-info-strong);
 
     /* Type scale. Lexend is ~10% wider than the original's Source Sans, so the body is 15px. */
     --text-2xs: 0.6875rem;
@@ -1126,6 +524,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        /* The label's box is its capitals (cap height down to the baseline), so the button centres
+           the letters themselves, whatever space the font keeps above and below them. The padding
+           and the equal negative margin give descenders room inside the clip without moving anything. */
+        text-box: trim-both cap alphabetic;
+        padding-block: 0.4em;
+        margin-block: -0.4em;
     }
     .umh-blk .umh-blk-sub {
         font-size: 0.8125rem;
@@ -1134,6 +538,15 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        text-box: trim-end cap alphabetic;
+        padding-bottom: 0.4em;
+        margin-bottom: -0.4em;
+    }
+    /* Two lines: the pair is centred from the top of the title's capitals to the subtitle's baseline. */
+    .umh-blk:has(.umh-blk-sub) .umh-blk-title {
+        text-box: trim-start cap alphabetic;
+        padding-bottom: 0;
+        margin-bottom: 0;
     }
     .umh-blk:hover:not(:disabled, [aria-disabled='true']) {
         filter: brightness(1.12);
@@ -1190,6 +603,16 @@
         border-color: color-mix(in oklab, var(--c-danger) 60%, black);
         color: var(--c-on-danger);
         --ledge: color-mix(in oklab, var(--c-danger) 45%, black);
+    }
+    /* Flat modifier: same fill, no ledge, gradient or drop shadow, and no press-down (the nav's update button). */
+    .umh-blk-flat,
+    .umh-blk-flat:active:not(:disabled, [aria-disabled='true']),
+    .umh-blk-flat[data-pressed='true'] {
+        box-shadow: none;
+        transform: none;
+    }
+    .umh-blk-accent.umh-blk-flat {
+        background: var(--c-acc);
     }
     /* Flat text button for low-emphasis actions inside rows (no block, no ledge). */
     .umh-blk-ghost {
@@ -1274,7 +697,10 @@
         flex: 1 1 0;
         min-width: max-content;
         padding: 0 10px;
-        line-height: calc(var(--seg-h) - 2 * var(--bw));
+        /* Centred on the capitals, like the block buttons (see .umh-blk-title). */
+        line-height: 1.25;
+        text-box: trim-both cap alphabetic;
+        align-content: center;
         text-align: center;
         font-size: 0.9375rem;
         color: var(--c-muted);

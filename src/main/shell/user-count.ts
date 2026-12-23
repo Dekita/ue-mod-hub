@@ -1,6 +1,17 @@
-/** Anonymous active-user counter ping (dekitarpg.com). Electron-free; fetch is injected. Never throws. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/user-count.ts
+* 
+* Sends an anonymous active-user counter ping with injected fetch, caching results and never throwing.
+* 
+* Anonymous active-user counter ping (dekitarpg.com). Electron-free; fetch is injected. Never throws.
+* 
+*/
 
-export const USER_COUNT_URL = 'https://dekitarpg.com/rpc-ping';
+import { USER_COUNT_URL } from '../base/endpoints';
+
+export { USER_COUNT_URL };
 export const USER_COUNT_TTL_MS = 10 * 60 * 1000;
 /** Failures are cached briefly so a dead network is not hammered on every page view. */
 export const USER_COUNT_FAILURE_TTL_MS = 60 * 1000;

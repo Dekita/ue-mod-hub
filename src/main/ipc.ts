@@ -1,6 +1,16 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/ipc.ts
+* 
+* Typed IPC router that validates command arguments and dispatches them to handlers.
+* 
+*/
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent, WebContents } from 'electron';
 import type { z } from 'zod';
-import { COMMAND_NAMES, IPC_INVOKE_CHANNEL, commandArgs } from '@shared/contract';
+import { checkCommand } from '@shared/command-check';
+import { COMMAND_NAMES, IPC_INVOKE_CHANNEL } from '@shared/contract';
+import type { commandArgs } from '@shared/contract';
 import type { CommandName, CommandResult } from '@shared/contract';
 import { AppError } from '@shared/errors';
 import type { IpcResponse } from '@shared/errors';
@@ -48,17 +58,10 @@ export class IpcRouter {
     async dispatch(event: IpcMainInvokeEvent, command: unknown, rawArgs: unknown): Promise<IpcResponse<unknown>> {
         try {
             if (!this.isTrustedSender(event)) throw new AppError('FORBIDDEN', 'Untrusted sender');
-            if (typeof command !== 'string' || !Object.hasOwn(commandArgs, command)) {
-                throw new AppError('INVALID_ARGS', 'Unknown command');
-            }
-            const name = command as CommandName;
+            const { name, args } = checkCommand(command, rawArgs, (known) => this.handlers.has(known));
             const handler = this.handlers.get(name);
             if (!handler) throw new AppError('UNSUPPORTED', `Command not available: ${name}`);
-            const parsed = commandArgs[name].safeParse(rawArgs);
-            if (!parsed.success) {
-                throw new AppError('INVALID_ARGS', `Invalid arguments for ${name}: ${parsed.error.issues[0]?.message ?? 'invalid'}`);
-            }
-            const value = await handler(parsed.data, { sender: event.sender, window: this.windowFor(event.sender) });
+            const value = await handler(args, { sender: event.sender, window: this.windowFor(event.sender) });
             return { ok: true, value };
         } catch (error) {
             const appError = AppError.from(error);

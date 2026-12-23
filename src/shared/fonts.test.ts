@@ -1,3 +1,12 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/shared/fonts.test.ts
+* 
+* Tests for parsing and validating font choices, including bundled presets and the heading-only same
+* option.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { settingsPatchSchema } from './contract';
 import { FONT_WEIGHTS, fontStack, fontWeights, isFontChoice, parseFontChoice } from './fonts';

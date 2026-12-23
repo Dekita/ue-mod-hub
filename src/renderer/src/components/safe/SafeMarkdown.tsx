@@ -1,8 +1,16 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/safe/SafeMarkdown.tsx
+* 
+* Renders untrusted Markdown as React elements, dropping raw HTML and unsafe URLs.
+* 
+*/
 import { memo } from 'react';
 import Markdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import { cn } from '@/lib/cn';
-import { safeImageUrl, safeLinkUrl } from '@/lib/safe-url';
+import { nexusImageUrl, safeLinkUrl } from '@/lib/safe-url';
 import { ExternalLink } from './ExternalLink';
 
 export interface SafeMarkdownProps {
@@ -14,7 +22,8 @@ export interface SafeMarkdownProps {
 const components: Components = {
     a: ({ href, children }) => (href && safeLinkUrl(href) ? <ExternalLink href={href}>{children}</ExternalLink> : <span>{children}</span>),
     img: ({ src, alt }) => {
-        const safe = typeof src === 'string' ? safeImageUrl(src) : null;
+        // The same rule as SafeBBCode and the CSP: pictures load from Nexus Mods only.
+        const safe = typeof src === 'string' ? nexusImageUrl(src) : null;
         if (!safe) return null;
         return <img src={safe} alt={alt ?? ''} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} className="max-w-full" />;
     },

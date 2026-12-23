@@ -1,9 +1,14 @@
-/**
- * Applies the font settings (settings.appearance.textFont / headingFont / textSize) by writing CSS
- * variables on :root, like themes: no React, so picking a font is instant. styles.css consumes
- * --font-text (everything), --font-heading (brand moments: .umh-brand), --root-size and the
- * --fw-* weight scale (lighter for the Lexend family).
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/theme/fonts.ts
+* 
+* Applies the font settings (settings.appearance.textFont / headingFont / textSize) by writing CSS
+* variables on :root, like themes: no React, so picking a font is instant. styles.css consumes
+* --font-text (everything), --font-heading (brand moments: .umh-brand), --root-size and the
+* --fw-* weight scale (lighter for the Lexend family).
+* 
+*/
 import { DEFAULT_HEADING_FONT, DEFAULT_TEXT_FONT, TEXT_SIZES, TEXT_SIZE_PX, fontStack, fontWeights, isFontChoice } from '@shared/fonts';
 import type { TextSize } from '@shared/fonts';
 

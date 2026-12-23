@@ -1,0 +1,15 @@
+# the-killing-antidote (nexusmods.com/thekillingantidote), 6 most-downloaded mods, fetched 2026-11-25
+# all files placed: 5 · some files not placed: 0 · nothing installable: 1
+
+## 79 Unlock All Clothes Mod (file 3334): pakMods
+  1 → TheKillingAntidote/Content/Paks/~mods  (builtin:pak)
+## 25 TKA Cheat Engine Table  (Cheats Cosmetics Camera) (file 3354): NOTHING INSTALLABLE
+  skipped TheKillingAntidote-Win64-Shipping.CT: Not inside a recognised game folder
+## 78 Unlock All 42 Hairstyles and 5 Hidden Ones (file 3332): pakMods
+  1 → TheKillingAntidote/Content/Paks/~mods  (builtin:pak)
+## 299 Acrobatic Jodi (file 3182): pakMods
+  1 → TheKillingAntidote/Content/Paks/~mods  (builtin:pak)
+## 198 Armor Shop by BE (file 3280): pakMods
+  1 → TheKillingAntidote/Content/Paks/~mods  (builtin:pak)
+## 5 Enhanced Antidote Visuals (file 28): pakMods
+  1 → TheKillingAntidote/Content/Paks/~mods  (builtin:pak)

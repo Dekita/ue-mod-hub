@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/user-count.test.ts
+* 
+* Tests for the anonymous active-user counter ping.
+* 
+*/
 import { describe, expect, it, vi } from 'vitest';
 import type { FetchLike } from './user-count';
 import { USER_COUNT_FAILURE_TTL_MS, USER_COUNT_TTL_MS, USER_COUNT_URL, createUserCounter } from './user-count';

@@ -1,6 +1,6 @@
 # UE Mod Hub · "Remastered" design language
 
-The original app's layout and character, polished. Spec: `design/direction-a/*` (a.css + mockups).
+The original app's layout and character, polished.
 Kit: `@/components/ui`, shell: `@/components/shell`, game helpers: `@/components/game`.
 
 ## Tokens (Tailwind utilities: `bg-panel`, `border-edge`, `text-acc-text`…)
@@ -12,11 +12,11 @@ Kit: `@/components/ui`, shell: `@/components/shell`, game helpers: `@/components
 | `edge` / `edge2` | the edges (`--bw`, 2px) / dark outer line and block ledges |
 | `inset` | fields, segmented strips, read-only wells |
 | `nav` | nav/footer strip (used translucent) |
-| `bar` + `on-bar` | title bar, "Select Active Game" bar, update strip |
+| `bar` + `on-bar` | title bar, "Select Active Game" bar |
 | `pri`, `pri-hi`, `on-pri` | primary block, active tab cell, menu highlight / meters |
-| `acc`, `acc-hi`, `acc-lo`, `on-acc` | THE accent block (launch, install, join) + its ledge |
+| `acc`, `acc-hi`, `acc-lo`, `on-acc` | THE accent block (launch, install) + its ledge |
 | `acc-text` | emphasised text: active nav link, `<em>` in facts, links, focus rings |
-| `name` | mod / server names on cards |
+| `name` | mod names on cards |
 | `success|warning|danger|info` (+`-ink`, `on-`) | states only. `-ink` is the text colour |
 Older names (`surface-*`, `fg*`, `line*`, `primary*`, `focus`) still resolve; don't use them in new code.
 Themes: every game's colours are the `theme.css` in its config folder (`resources/games/<key>/`), in the
@@ -40,7 +40,7 @@ Dekita brand kit (self-hosted, OFL): **Lexend** for everything, 15px body (`text
 Heading levels and sizes are in **Sizes** below.
 `umh-brand` (the app name in the title bar and on About): heading font, uppercase, black weight, 0.02em tracking.
 
-**Fonts are a setting** (Settings → Look & Feel → Fonts; `shared/fonts.ts`, `theme/fonts.ts`): two dropdowns
+**Fonts are a setting** (Settings → Customization → Fonts; `shared/fonts.ts`, `theme/fonts.ts`): two dropdowns
 and a size strip. Never name a font family in a component: use `font-sans` (= `--font-text`, everything) or
 `umh-brand` (= `--font-heading`).
 - Only fonts that ship with the app (`public/fonts/<id>`, Fontsource builds of Google Fonts, OFL, latin + latin-ext,
@@ -88,7 +88,7 @@ Add Mod From Zip, Preview), `default` = everything else (Cancel and Close includ
 | Page title (`PageHeader`) | `umh-h1 umh-h1-page` | 28/800 |
 | Dialog title | `umh-h-dialog` | 23/700 |
 | Section title (panels) | `Heading level={2}` / `umh-h2` | 20/700 |
-| Sub-section, card title | `umh-h3` (+ `text-name` on mod/server cards) | 16/700 |
+| Sub-section, card title | `umh-h3` (+ `text-name` on mod cards) | 16/700 |
 | Group label ("Game themes") | `umh-label` | 13/600 muted |
 | Facts line | `Facts` (`size="sm"` on cards) | 14 (13 on cards), parts joined by "  ·  " |
 | Brand (title bar, About) | `umh-brand` | heading font, uppercase, black weight |
@@ -111,16 +111,16 @@ toasts and body copy in sentence case. Quoted Nexus UI keeps its own casing: “
 ## Kit
 - `BlockButton title subtitle? variant=default|accent|primary|danger|ghost size=lg|md|sm|xs loading` — the pressable block; `BlockLink` is the same block as a router link (every block that goes to another screen).
 - `Button` / `IconButton` — older API, same block look (Button drops `icon` when it has a label; `variant="link"` is the text link). `CloseButton` = modal ✕, `CrossIcon` the one ✕ glyph.
-- `Panel padding`, `Card` (variant default=panel, raised=card, inset), `CardHeader/Body/Footer` — chunky surfaces.
+- `Panel padding` — chunky surface.
 - `Bar` — tinted bar row. `Inset` — dark well. `Frame` / `FrameBox` — double-framed image/content.
 - `Heading level=1|2`, `Rule` (edge-width divider), `Facts parts={[{em:'17 mods'},' ready to go', …]}` — the "a · b · c" line.
-- `Tabs/TabsList/TabsTrigger/TabsContent` and `SegTabs` — the segmented strip (`adornment` → "Installed · 17").
+- `Tabs/TabsList/TabsTrigger/TabsContent` (tabs over panels), `SegTabs` (pick one value: a radio group) and `SegNav` (route links) — the segmented strip (`adornment` → "Installed · 17").
 - `Input`, `SearchInput` (the one search field: magnifier, ✕ to clear, Esc clears), `Textarea`, `Select`, `Field`, `SettingRow` (text left, control right), `Switch`, `Checkbox`, `Slider`.
 - `Dialog title description footer media size=sm|md|lg` — the mockup modal; footer takes BlockButtons (see Sizes).
 - `confirm({...})`, `toast.success/error/…`, `DropdownMenu*`, `Caret`, `ProgressBar`, `Spinner`, `Skeleton`,
-  `EmptyState` / `ErrorState` (plain text + a block button), `Badge tone variant=text|flag` (coloured text or square flag), `ScrollArea`, `Tooltip` (icon-only controls).
+  `EmptyState` / `ErrorState` (plain text + a block button), `Badge tone variant=text|flag` (coloured text or square flag), `Tooltip` (icon-only controls).
 - Mod loaders (UE4SS, DNA): names, summaries ("UE4SS v3.1.0-6 · DNA 1.2.0"), per-loader mod warnings and error
-  text live in `components/game/modloaders.ts`; the one loader row is `ModloaderRow` (components/play/ModloaderPanel:
+  text live in `components/game/modloaders.ts`; the one loader row is `ModloaderRow` (components/modloaders/ModloaderPanel:
   Play's `ModloadersPanel`, the Settings game dialog's `ModloaderList`). Never hard-code "UE4SS" in a new screen.
 - `GameSelectBar` (components/game) — the only game switcher (Play and Settings → Games). `GameArt` — key art / name tile. `ArtThumb` — cheap thumbnail of a big image.
 - Icons: `CogIcon` (settings), `DiscordIcon`, `WindowIcon glyph=minimize|maximize|restore|close` — inline SVG, aria-hidden; the control carries the label.
@@ -131,13 +131,24 @@ toasts and body copy in sentence case. Quoted Nexus UI keeps its own casing: “
 - Page, gaps and panel padding: see Sizes (`Page` and `Panel padding` do it; don't override).
 - Rows of block buttons: equal columns (`grid grid-cols-3 gap-[22px]`). Toolbars: `size="sm"` single-line.
 - Panels float on the art; don't put a panel inside a panel (use `Inset` or `Rule`).
-- Heights: title bar 34, nav 68, footer 62 (`--titlebar-h`, `--nav-h`, `--footer-h`).
+- Heights: title bar 40, nav 68, footer 62 (`--titlebar-h`, `--nav-h`, `--footer-h`).
 - `#main-scroll` always shows its chunky scrollbar track (`overflow-y: scroll`, stable gutter): no sideways
   shift between short and long pages or when a dialog opens.
 - Responsive: check 960×600 → 1600×1000. Use fluid grids (`grid-cols-[repeat(auto-fill,minmax(min(100%,Npx),1fr))]`)
   and `min-w-0`, not fixed widths. Mixing `md:` with `min-[…]:` breakpoints sorts unpredictably: use one kind per element.
 - Every enabled control shows the pointer (global rule in styles.css); clickable cards are real buttons
   (the ModCard/GameCard pattern: a button in the title whose `::after` covers the card).
+
+## State and imports
+- Zustand stores live in `src/data/` (`stores.ts`: UI state, the nxm queue, a dropped archive; `checks.ts`: what the
+  user asked the Installed tab to check) and are imported from `@/data`. The two exceptions are private to one kit
+  file and never exported: the toast list (`ui/Toast.tsx`) and the confirm queue (`ui/ConfirmDialog.tsx`), because
+  the kit does not depend on `data/`.
+- What a background job is working on comes from the job (`Job.subject`, read with `data/jobs.ts`), not from a
+  store that remembers which job a screen started.
+- `components/` never imports from `pages/`; a piece both need moves down into `components/` or `data/`.
+- Stock glyphs come from `@/components/ui` (`ChevronLeftIcon`, `ExpandIcon`, … re-exported in `ui/Icons.tsx`);
+  only kit files import `lucide-react`.
 
 ## Do
 - Friendly, slightly cheeky copy with exclamation marks on block subtitles ("With Installed Mods!").

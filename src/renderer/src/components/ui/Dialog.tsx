@@ -1,8 +1,17 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Dialog.tsx
+* 
+* Modal dialog wrapper on Radix with a title, description and close button.
+* 
+*/
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import type { ReactNode } from 'react';
+import type { Key, KeyboardEvent, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { CloseButton } from './IconButton';
+import { keepOpenForToasts } from './Toast';
 
 export interface DialogProps {
     open: boolean;
@@ -28,6 +37,15 @@ export interface DialogProps {
     className?: string;
     bodyClassName?: string;
     footerClassName?: string;
+    /** Controls beside the ✕ (e.g. previous / next). */
+    headerActions?: ReactNode;
+    onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
+    /** A new key starts the body afresh (scrolled to the top) without reopening the dialog. */
+    bodyKey?: Key;
+    /** Where focus goes on open (the first control by default); call `preventDefault` to move it yourself. */
+    onOpenAutoFocus?: (event: Event) => void;
+    /** Where focus goes on close; call `preventDefault` to move it yourself. */
+    onCloseAutoFocus?: (event: Event) => void;
 }
 
 const SIZES = { sm: 'max-w-[460px]', md: 'max-w-[580px]', lg: 'max-w-[800px]' } as const;
@@ -51,8 +69,13 @@ export function Dialog({
     className,
     bodyClassName,
     footerClassName,
+    headerActions,
+    onKeyDown,
+    bodyKey,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
 }: DialogProps) {
-    const t = useT();
+    const { t } = useI18n();
     return (
         <DialogPrimitive.Root open={open} onOpenChange={(next) => (dismissible || next ? onOpenChange(next) : undefined)}>
             <DialogPrimitive.Portal>
@@ -60,8 +83,12 @@ export function Dialog({
                 <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center px-6 pt-[calc(var(--titlebar-h)+20px)] pb-6">
                     <DialogPrimitive.Content
                         onEscapeKeyDown={(e) => (dismissible ? undefined : e.preventDefault())}
-                        onPointerDownOutside={(e) => (dismissible ? undefined : e.preventDefault())}
-                        className={cn('umh-panel bg-panel pointer-events-auto relative flex max-h-full w-full animate-rise-in flex-col overflow-hidden', SIZES[size], className)}
+                        onPointerDownOutside={(e) => (dismissible ? keepOpenForToasts(e) : e.preventDefault())}
+                        onInteractOutside={keepOpenForToasts}
+                        onOpenAutoFocus={onOpenAutoFocus}
+                        onCloseAutoFocus={onCloseAutoFocus}
+                        onKeyDown={onKeyDown}
+                        className={cn('umh-panel bg-panel pointer-events-auto relative flex outline-none max-h-full w-full animate-rise-in flex-col overflow-hidden', SIZES[size], className)}
                     >
                         <div className="flex shrink-0 items-start gap-4 border-b-3 border-edge px-[22px] py-[18px]">
                             <div className="min-w-0 flex-1">
@@ -71,9 +98,12 @@ export function Dialog({
                                         <div className="umh-facts mt-1">{description}</div>
                                     </DialogPrimitive.Description>
                                 ) : (
-                                    <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
+                                    <DialogPrimitive.Description asChild>
+                                        <div className="sr-only">{title}</div>
+                                    </DialogPrimitive.Description>
                                 )}
                             </div>
+                            {headerActions ? <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div> : null}
                             {!hideClose && dismissible ? (
                                 <DialogPrimitive.Close asChild>
                                     <CloseButton label={t('common.close')} />
@@ -81,7 +111,7 @@ export function Dialog({
                             ) : null}
                         </div>
                         {media ? <div className="shrink-0 px-2.5 pt-2.5">{media}</div> : null}
-                        {children ? <div className={cn('min-h-0 flex-1 overflow-y-auto px-[22px] py-4', bodyClassName)}>{children}</div> : null}
+                        {children ? <div key={bodyKey} className={cn('min-h-0 flex-1 overflow-y-auto px-[22px] py-4', bodyClassName)}>{children}</div> : null}
                         {footer ? (
                             <div className={cn('flex shrink-0 flex-wrap items-center justify-end gap-3 border-t-3 border-edge px-2.5 pt-3 pb-3.5 [&_.umh-blk]:min-w-[150px]', footerClassName)}>{footer}</div>
                         ) : null}
@@ -91,5 +121,3 @@ export function Dialog({
         </DialogPrimitive.Root>
     );
 }
-
-export const DialogClose = DialogPrimitive.Close;

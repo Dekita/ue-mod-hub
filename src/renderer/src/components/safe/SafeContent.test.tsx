@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/safe/SafeContent.test.tsx
+* 
+* Tests for the safe renderers of untrusted BBCode, Markdown and plain text content.
+* 
+*/
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@/test/render';
@@ -5,7 +13,8 @@ import { HOSTILE_DESCRIPTION } from '@/lib/mock-data';
 import { SafeBBCode } from './SafeBBCode';
 import { SafeMarkdown } from './SafeMarkdown';
 import { PlainText } from './PlainText';
-import { MAX_DEPTH, decodeEntities, parseBBCode } from './bbcode';
+import { MAX_BBCODE_LENGTH, MAX_DEPTH, parseBBCode } from './bbcode';
+import { decodeEntities, stripUnsafeChars } from './entities';
 
 const invoke = vi.fn(() => Promise.resolve());
 
@@ -129,6 +138,33 @@ describe('SafeBBCode: injection attempts render inert', () => {
         expect(img.className).toContain('max-w-full');
     });
 
+    it('never loads images from outside Nexus Mods: one placeholder stands in for a run of them', () => {
+        const container = render(
+            <SafeBBCode
+                pageUrl="https://www.nexusmods.com/palworld/mods/1"
+                source={'[img]https://i.imgur.com/a.png[/img]\n[url=https://example.com/page][img]https://cdn.example.com/b.png[/img][/url]\n[img]https://i.imgur.com/c.png[/img] text [img]https://staticdelivery.nexusmods.com/d.png[/img]'}
+            />,
+        ).container;
+        expectInert(container);
+        const images = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'));
+        expect(images).toEqual(['https://staticdelivery.nexusmods.com/d.png']);
+        const placeholders = container.querySelectorAll('[data-external-images]');
+        expect(placeholders).toHaveLength(1);
+        expect(placeholders[0]?.textContent).toContain('3 images from other sites');
+        expect(placeholders[0]?.textContent).toContain('i.imgur.com, cdn.example.com');
+        expect(placeholders[0]?.querySelector('a')?.getAttribute('href')).toBe('https://example.com/page');
+    });
+
+    it('names a single external image and offers the mod page', () => {
+        const container = render(<SafeBBCode pageUrl="https://www.nexusmods.com/palworld/mods/1" source="[center][img]https://i.imgur.com/a.png[/img][/center]" />).container;
+        expect(container.querySelector('img')).toBeNull();
+        const placeholder = container.querySelector('[data-external-images]');
+        expect(placeholder?.textContent).toContain('Image from another site');
+        const view = [...(placeholder?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.includes('View on'));
+        act(() => view?.click());
+        expect(invoke).toHaveBeenCalledWith('app.openExternal', { url: 'https://www.nexusmods.com/palworld/mods/1' });
+    });
+
     it('renders youtube as an external link, not an embed', () => {
         const container = renderBB('[youtube]dQw4w9WgXcQ[/youtube]');
         expect(container.querySelector('iframe')).toBeNull();
@@ -180,6 +216,35 @@ describe('SafeBBCode: structure and robustness', () => {
         expect(renderBB('[b][i]x').querySelector('strong em')?.textContent).toBe('x');
     });
 
+    it('closes tags left open inside a list item at the next item', () => {
+        const container = renderBB('[list][*][b]one[*]two[*][i][u]three[*]four[/list]after');
+        expect([...container.querySelectorAll('ul > li')].map((li) => li.textContent)).toEqual(['one', 'two', 'three', 'four']);
+        expect(container.querySelector('li:nth-child(2) strong')).toBeNull();
+        expect(container.querySelector('ul')?.nextSibling?.textContent).toBe('after');
+        // Items of a nested list stay in that list.
+        const nested = renderBB('[list][*]a[list][*]b[*]c[/list][*]d[/list]');
+        expect([...nested.querySelectorAll('ul ul > li')].map((li) => li.textContent)).toEqual(['b', 'c']);
+        expect(nested.querySelectorAll('ul > li').length).toBe(4);
+    });
+
+    it('parses many unclosed raw tags in linear time', () => {
+        // Each unclosed [img] used to search to the end again: 200 KB took seconds.
+        const source = '[img]x'.repeat(200_000 / 6);
+        const started = performance.now();
+        const tree = parseBBCode(source);
+        expect(performance.now() - started).toBeLessThan(1000);
+        expect(tree).toHaveLength(1);
+        expect(tree[0]).toMatchObject({ type: 'text' });
+        // A closer later in the text is still found for the tags before it.
+        expect(parseBBCode('[img]a [img]b [code]c[/code]').some((n) => n.type === 'raw' && n.name === 'code')).toBe(true);
+    });
+
+    it('caps the parsed length', () => {
+        const text = parseBBCode('a'.repeat(MAX_BBCODE_LENGTH + 10));
+        expect(text[0]).toMatchObject({ type: 'text' });
+        expect((text[0] as { text: string }).text).toHaveLength(MAX_BBCODE_LENGTH);
+    });
+
     it('bounds nesting depth', () => {
         const deep = '[b]'.repeat(5000) + 'core' + '[/b]'.repeat(5000);
         const tree = parseBBCode(deep);
@@ -222,14 +287,15 @@ describe('SafeMarkdown', () => {
     it('drops raw HTML and unsafe links/images', () => {
         const { container } = render(
             <SafeMarkdown
-                source={'# Title\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1)) [file](file:///c:/x) [data](data:text/html,x)\n\n![insecure](http://x.com/a.png) ![js](javascript:alert(1))\n\n[good](https://example.com) ![ok](https://example.com/a.png)'}
+                source={'# Title\n\n<script>alert(1)</script>\n\n<img src=x onerror=alert(1)>\n\n[bad](javascript:alert(1)) [file](file:///c:/x) [data](data:text/html,x)\n\n![insecure](http://x.com/a.png) ![js](javascript:alert(1))\n\n[good](https://example.com) ![elsewhere](https://example.com/a.png) ![ok](https://staticdelivery.nexusmods.com/a.png)'}
             />,
         );
         expectInert(container);
         expect(container.querySelector('h1')?.textContent).toBe('Title');
         const links = [...container.querySelectorAll('a')];
         expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://example.com/']);
-        expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['https://example.com/a.png']);
+        // Pictures load from Nexus Mods only, as in SafeBBCode (and as the CSP allows).
+        expect([...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))).toEqual(['https://staticdelivery.nexusmods.com/a.png']);
         expect(container.textContent).toContain('bad');
     });
 });
@@ -244,5 +310,28 @@ describe('PlainText and helpers', () => {
 
     it('decodes entities without producing control characters', () => {
         expect(decodeEntities('&#0;&#xD800;&lt;ok&gt;')).toBe('<ok>');
+    });
+
+    it('drops bidi controls written as entities', () => {
+        expect(decodeEntities('a&#x202E;b&#8238;c&#x2066;d&#x200F;e')).toBe('abcde');
+        expect(renderBB('[url=https://a.com]&#x202E;gpj.exe[/url]').textContent).toBe('gpj.exe');
+    });
+
+    it('takes bidi and control characters out of a description: its text, a quote’s name, a spoiler’s title, code', () => {
+        const rlo = String.fromCharCode(0x202e);
+        const lri = String.fromCharCode(0x2066);
+        const bell = String.fromCharCode(0x07);
+        const c1 = String.fromCharCode(0x9b);
+        const bad = `${rlo}${lri}${bell}${c1}`;
+        const container = renderBB(`plain${bad}text [quote=Ad${bad}min]said[/quote] [spoiler=Open${bad}Me]in${bad}side[/spoiler] [code]co${bad}de[/code] &#7;&#x9b;&#x2066;end`);
+        const text = container.textContent ?? '';
+        for (const ch of bad) expect(text.includes(ch), `U+${ch.codePointAt(0)?.toString(16)}`).toBe(false);
+        expect(text).toContain('plaintext');
+        expect(text).toContain('Admin');
+        expect(container.querySelector('summary')?.textContent).toBe('OpenMe');
+        expect(container.querySelector('code')?.textContent).toBe('code');
+        expect(text.trimEnd().endsWith('end')).toBe(true);
+        // Tabs and line breaks are text.
+        expect(stripUnsafeChars('a\tb\nc')).toBe('a\tb\nc');
     });
 });

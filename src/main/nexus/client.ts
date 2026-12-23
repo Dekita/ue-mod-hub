@@ -1,14 +1,22 @@
-/** Thin REST v1 client: headers, error mapping, rate-limit headers, response validation. No caching. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/nexus/client.ts
+* 
+* Provides a thin Nexus REST v1 client handling headers, error mapping, rate limits and response
+* validation.
+* 
+* Thin REST v1 client: headers, error mapping, rate-limit headers, response validation. No caching.
+* 
+*/
 import type { z } from 'zod';
 import { AppError } from '@shared/errors';
 import type { NexusRateLimits } from '@shared/types';
 import type { FetchLike } from '../net/http';
-import { rawDownloadLinksSchema, rawFilesSchema, rawModListSchema, rawModSchema, rawTrackedSchema, rawUserSchema } from './schemas';
+import { rawDownloadLinksSchema, rawFilesSchema, rawModSchema, rawTrackedSchema, rawUserSchema } from './schemas';
 
 export const NEXUS_API_BASE = 'https://api.nexusmods.com/v1';
 export const APP_NAME = 'UE Mod Hub';
-
-export type RawFeed = 'latest_added' | 'latest_updated' | 'trending';
 
 export interface NexusClientOptions {
     appVersion: string;
@@ -35,6 +43,13 @@ export function readRateLimits(response: Response): NexusRateLimits | null {
     return Object.values(limits).some((value) => value !== null) ? limits : null;
 }
 
+/** Nexus did not accept an nxm link's key (HTTP 403): asking again with the same link cannot work. */
+export class NxmLinkRefused extends AppError {
+    constructor() {
+        super('NEXUS_ERROR', 'This Nexus download link has expired or is invalid. Click "Mod manager download" on the site again.');
+    }
+}
+
 export function errorForStatus(status: number, kind: RequestKind): AppError {
     if (status === 401) return new AppError('NEXUS_KEY_INVALID', 'Nexus Mods rejected the API key. Check it in Settings.');
     if (status === 403 && kind === 'downloadLink') {
@@ -43,15 +58,23 @@ export function errorForStatus(status: number, kind: RequestKind): AppError {
             'Direct downloads need Nexus Mods Premium. Use the "Mod manager download" button on the mod\'s Files page instead.',
         );
     }
-    if (status === 403 && kind === 'nxmDownloadLink') {
-        return new AppError('NEXUS_ERROR', 'This Nexus download link has expired or is invalid. Click "Mod manager download" on the site again.');
-    }
+    if (status === 403 && kind === 'nxmDownloadLink') return new NxmLinkRefused();
     if (status === 404) return new AppError('NOT_FOUND', 'Not found on Nexus Mods.');
     if (status === 429) return new AppError('NEXUS_RATE_LIMITED', 'Nexus Mods request limit reached. Try again later.');
     return new AppError('NEXUS_ERROR', `Nexus Mods returned an error (HTTP ${status}).`);
 }
 
 const enc = encodeURIComponent;
+
+/** Headers Nexus asks every app to send (its API terms): JSON, the app's name and version. */
+export function nexusHeaders(appVersion: string): Record<string, string> {
+    return {
+        accept: 'application/json',
+        'application-name': APP_NAME,
+        'application-version': appVersion,
+        'user-agent': `${APP_NAME}/${appVersion} (${process.platform}; Node ${process.versions.node})`,
+    };
+}
 
 export class NexusClient {
     private readonly fetchImpl: FetchLike;
@@ -61,12 +84,7 @@ export class NexusClient {
     constructor(private readonly options: NexusClientOptions) {
         this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
         this.timeoutMs = options.timeoutMs ?? 20_000;
-        this.headers = {
-            accept: 'application/json',
-            'application-name': APP_NAME,
-            'application-version': options.appVersion,
-            'user-agent': `${APP_NAME}/${options.appVersion} (${process.platform}; Node ${process.versions.node})`,
-        };
+        this.headers = nexusHeaders(options.appVersion);
     }
 
     private async get<S extends z.ZodType>(path: string, key: string, schema: S, kind: RequestKind = 'default'): Promise<z.output<S>> {
@@ -79,6 +97,9 @@ export class NexusClient {
                 signal: AbortSignal.timeout(this.timeoutMs),
             });
         } catch (error) {
+            // An error that already says what is wrong (the proxy from the options is not in place, so
+            // nothing was sent: settings/proxy.ts) is not a connection that failed.
+            if (error instanceof AppError) throw error;
             // Never include the URL: download_link paths carry nxm keys.
             throw new AppError('NETWORK', 'Could not reach Nexus Mods. Check your connection.', { cause: error });
         }
@@ -109,10 +130,6 @@ export class NexusClient {
 
     files(key: string, slug: string, modId: number) {
         return this.get(`/games/${enc(slug)}/mods/${modId}/files.json`, key, rawFilesSchema);
-    }
-
-    feed(key: string, slug: string, feed: RawFeed) {
-        return this.get(`/games/${enc(slug)}/mods/${feed}.json`, key, rawModListSchema);
     }
 
     tracked(key: string) {

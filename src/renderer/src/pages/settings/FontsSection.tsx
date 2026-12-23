@@ -1,4 +1,12 @@
-import { useRef, useState } from 'react';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/settings/FontsSection.tsx
+* 
+* Renders the font settings controls and builds dropdown options with each name shown in its own font.
+* 
+*/
+import { useState } from 'react';
 import { FONT_PRESETS, TEXT_SIZES, fontStack } from '@shared/fonts';
 import type { FontRole, TextSize } from '@shared/fonts';
 import { SegTabs, Select, SettingRow } from '@/components/ui';
@@ -8,11 +16,7 @@ import { DEFAULT_FONTS, applyFonts } from '@/theme/fonts';
 import type { FontSettings } from '@/theme/fonts';
 import { useI18n } from '@/i18n';
 import { SettingsPanel } from './GeneralSections';
-
-/** Persists after the browser has painted (the change is already on screen). */
-function afterPaint(fn: () => void) {
-    requestAnimationFrame(() => setTimeout(fn, 0));
-}
+import { afterPaint } from '@/lib/timing';
 
 /** The dropdown options for a role, each name drawn in its own font. */
 export function fontOptions(role: FontRole, sameLabel: string): SelectOption[] {
@@ -24,7 +28,7 @@ export function fontOptions(role: FontRole, sameLabel: string): SelectOption[] {
 }
 
 /**
- * Settings → Look & Feel → Fonts: text font, heading font (brand moments) and text size, from the
+ * Settings → Customization → Fonts: text font, heading font (brand moments) and text size, from the
  * fonts that ship with the app. Picking applies at once through CSS variables (theme/fonts.ts)
  * and saves afterwards.
  */
@@ -33,17 +37,25 @@ export function FontsSection() {
     const appearance = useSettings().data?.appearance;
     const { update } = useUpdateSettings();
     // Local picks win until settings catch up, so the control moves on the click, not the save.
+    // Once the saved settings match a pick it is dropped, so later changes (another window, a
+    // reset) show again instead of being shadowed by an old pick.
     const [local, setLocal] = useState<Partial<FontSettings>>({});
+    const caughtUp = appearance ? (Object.keys(local) as (keyof FontSettings)[]).filter((key) => local[key] === appearance[key]) : [];
+    if (caughtUp.length > 0) {
+        setLocal((prev) => {
+            const next = { ...prev };
+            for (const key of caughtUp) delete next[key];
+            return next;
+        });
+    }
     const current: FontSettings = {
         textFont: local.textFont ?? appearance?.textFont ?? DEFAULT_FONTS.textFont,
         headingFont: local.headingFont ?? appearance?.headingFont ?? DEFAULT_FONTS.headingFont,
         textSize: local.textSize ?? appearance?.textSize ?? DEFAULT_FONTS.textSize,
     };
-    const currentRef = useRef(current);
-    currentRef.current = current;
 
     const pick = (patch: Partial<FontSettings>) => {
-        applyFonts({ ...currentRef.current, ...patch });
+        applyFonts({ ...current, ...patch });
         setLocal((prev) => ({ ...prev, ...patch }));
         afterPaint(() => update({ appearance: patch }));
     };
@@ -71,6 +83,7 @@ export function FontsSection() {
             <SettingRow
                 title={t('settings.appearance.textSize')}
                 description={t('settings.appearance.textSizeDescription')}
+                labelFor={false}
                 control={() => (
                     <SegTabs<TextSize>
                         size="sm"

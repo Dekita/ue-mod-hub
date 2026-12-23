@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/modloader/ini.test.ts
+* 
+* Tests for the line-preserving INI parser and editor used for UE4SS settings.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { parseIni, splitSettingKey, updateIni } from './ini';
 
@@ -25,6 +33,19 @@ describe('parseIni', () => {
             General: { EnableHotReloadSystem: '1', bUseUObjectArrayCache: 'true' },
             Debug: { ConsoleEnabled: '0', EnableHotReloadSystem: '7' },
         });
+    });
+});
+
+describe('parseIni and hostile section names', () => {
+    it('treats [__proto__] and [constructor] as plain section names without touching Object.prototype', () => {
+        const parsed = parseIni('[__proto__]\npolluted = yes\n[constructor]\nprototype = x\n[General]\n__proto__ = y\n');
+        expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+        expect(Object.prototype).not.toHaveProperty('polluted');
+        expect(Object.keys(parsed)).toEqual(['__proto__', 'constructor', 'General']);
+        expect(parsed['__proto__']).toEqual({ polluted: 'yes' });
+        expect(parsed['constructor']).toEqual({ prototype: 'x' });
+        expect(Object.keys(parsed['General'] ?? {})).toEqual(['__proto__']);
+        expect(Object.getPrototypeOf(parsed)).toBeNull();
     });
 });
 

@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Checkbox.tsx
+* 
+* Chunky square checkbox built on Radix with checked and indeterminate states.
+* 
+*/
 import { Checkbox as CheckboxPrimitive } from 'radix-ui';
 import { Check, Minus } from 'lucide-react';
 import type { ComponentProps } from 'react';

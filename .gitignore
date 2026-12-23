@@ -4,21 +4,17 @@ node_modules
 # logs
 *.log
 
-# build output
-out
-release
-build-output
-dist
+# build output (electron-vite builds into /build, electron-builder packages into /release)
+/build
+/release
+/build-output
+/dist
 
 # local testing caches
-ModHubCache
-ModCache
-cache
-app
-
-# legacy next.js output
-.next
-next-env.d.ts
+/ModHubCache
+/ModCache
+/cache
+/app
 
 # local env files
 .env

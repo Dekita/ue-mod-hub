@@ -1,6 +1,13 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Badge.tsx
+* 
+* Small colored badge component with tone variants.
+* 
+*/
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
-import type { IconComponent } from './Button';
 
 export type Tone = 'neutral' | 'primary' | 'secondary' | 'info' | 'success' | 'warning' | 'danger';
 
@@ -28,15 +35,11 @@ export interface BadgeProps extends ComponentProps<'span'> {
     tone?: Tone;
     /** text: plain bold coloured text (default) · flag: a square-ish strip, for labels on art or cards. */
     variant?: 'text' | 'flag';
-    /** @deprecated Ignored: labels carry no decorative icons in this design. */
-    icon?: IconComponent;
-    /** @deprecated Ignored. */
-    dot?: boolean;
     size?: 'sm' | 'md';
 }
 
 /** A short status label: "Installed · v1.4", "Update available". Never a pill. */
-export function Badge({ tone = 'neutral', variant = 'text', icon: _icon, dot: _dot, size = 'sm', className, children, ...rest }: BadgeProps) {
+export function Badge({ tone = 'neutral', variant = 'text', size = 'sm', className, children, ...rest }: BadgeProps) {
     return (
         <span
             className={cn(

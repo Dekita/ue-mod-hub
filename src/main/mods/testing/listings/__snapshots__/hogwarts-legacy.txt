@@ -1,0 +1,56 @@
+# hogwarts-legacy (nexusmods.com/hogwartslegacy), 23 most-downloaded mods, fetched 2026-11-25
+# all files placed: 17 · some files not placed: 2 · nothing installable: 4
+
+## 69 Ascendio III - FPS Hotfix and Engine Tweaks for Hogwarts Legacy (file 5802): NOTHING INSTALLABLE
+  skipped Ascendio III Installer.exe: Not inside a recognised game folder
+## 56 Blueprint Apparate Modloader (file 4292): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 1409 Thai Localization (file 7281): pakMods
+  1 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 974 Character Editor (file 5097): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 297 AUTOHOMORA - Auto Skip Alohomora Minigame (file 7491): ue4ssMods [needs ue4ss]
+  4 → Phoenix/Binaries/Win64/Mods  (root:mods)
+## 1058 Brighter Eyes (file 3981): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 200 Vessnelle's Complexions (file 3614): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 907 NPC Schedule Enhanced (Better AI) (file 7263): paks
+  3 → Phoenix/Content/Paks/WindowsNoEditor  (root:content)
+  skipped NPCScheduleEnhanced/NPCScheduleEnhanced.uplugin: Not inside a recognised game folder
+## 120 LSF - Redux (file 7681): NOTHING INSTALLABLE
+  skipped LSF - Redux (Main)/CChromaEditorLibrary64.dll: Not inside a recognised game folder
+  skipped LSF - Redux (Main)/Engine.ini: Not inside a recognised game folder
+  (2 doc/system files skipped)
+## 77 Hogwarts Legacy Save Game Editor (file 1796): NOTHING INSTALLABLE
+  (1 doc/system file skipped)
+## 858 Eluvia - Edited Female Face 14 (file 5194): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 1139 Pleated Mini Skirt and Legs (file 4241): pakMods
+  3 → Phoenix/Content/Paks/~mods  (root:~mods)
+## 942 RE-UE4SS for Hogwarts Legacy (file 7299): ue4ssMods [needs ue4ss]
+  18 → Phoenix/Binaries/Win64  (root:project)
+## 84 Alohomora Mod (file 352): pakMods
+  1 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 61 Mouse Controls for Broom (file 3658): pakMods
+  1 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 706 Companions Mod (file 5414): pakMods
+  1 → Phoenix/Content/Paks/~mods  (builtin:pak)
+  (2 doc/system files skipped)
+## 449 DragonOgryff (file 6326): pakMods
+  6 → Phoenix/Content/Paks/~mods  (root:project)
+## 442 Short School Uniform Skirts (file 2199): pakMods
+  9 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 1260 UICore (file 7207): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 95 Silencio - Floo Lady Silencer (file 730): pakMods
+  1 → Phoenix/Content/Paks/~mods  (builtin:pak)
+## 702 The Goblet Overhaul (file 6301): pakMods
+  11 → Phoenix/Content/Paks/~mods  (builtin:pak)
+  skipped The Goblet Overhaul/fomod/info.xml: Not inside a recognised game folder
+  skipped The Goblet Overhaul/fomod/ModuleConfig.xml: Not inside a recognised game folder
+  (12 doc/system files skipped)
+## 4 (x6 Reshade options) Hogwarts Legacy Realism Overhaul Reshade Better Textures 2024 (file 163): NOTHING INSTALLABLE
+  skipped Clarity.fx: Not inside a recognised game folder
+## 364 Better Slytherins (Sebastian and Ominis appearance overhaul) (file 1795): pakMods
+  3 → Phoenix/Content/Paks/~mods  (builtin:pak)

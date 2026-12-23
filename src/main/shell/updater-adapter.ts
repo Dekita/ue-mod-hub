@@ -1,4 +1,13 @@
-/** electron-updater behind the `UpdaterAdapter` interface. Loaded only in packaged builds. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/updater-adapter.ts
+* 
+* Wraps electron-updater behind the UpdaterAdapter interface, loaded only in packaged builds.
+* 
+* electron-updater behind the `UpdaterAdapter` interface. Loaded only in packaged builds.
+* 
+*/
 import type { Logger } from '../core';
 import type { UpdaterAdapter, UpdaterEvent } from './updater';
 
@@ -39,8 +48,21 @@ export async function createElectronUpdaterAdapter(logger: Logger): Promise<Upda
         async check() {
             await autoUpdater.checkForUpdates();
         },
+        // Starts the installer before the app's own quit events run: the caller must have dealt with
+        // running jobs and unsaved state already (UpdaterController.install does).
+        // electron-updater reports an installer it could not start (no downloaded file, a start that
+        // threw) only as an `error` event sent during the call, and then does not quit: that becomes
+        // a throw here, so the caller knows the app keeps running.
         quitAndInstall() {
-            autoUpdater.quitAndInstall(true, true);
+            const failures: Error[] = [];
+            const onError = (error: unknown): void => void failures.push(error instanceof Error ? error : new Error(String(error)));
+            autoUpdater.on('error', onError);
+            try {
+                autoUpdater.quitAndInstall(true, true);
+            } finally {
+                autoUpdater.off('error', onError);
+            }
+            if (failures[0]) throw failures[0];
         },
     };
 }

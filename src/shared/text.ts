@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/shared/text.ts
+* 
+* Small text helpers that clean version labels and decode HTML entities for display.
+* 
+*/
 /** Version label without a leading "v" (the UI adds its own), e.g. "v1.2" → "1.2". */
 export function cleanVersion(raw: string | null | undefined): string {
     return (raw ?? '').trim().replace(/^v+(?=\d)/i, '');

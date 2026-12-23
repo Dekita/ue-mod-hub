@@ -1,0 +1,308 @@
+{
+ "game": "palworld",
+ "nexusSlug": "palworld",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 16,
+   "fileId": 15662,
+   "name": "MapUnlocker",
+   "files": [
+    [
+     "MapUnlocker/enabled.txt",
+     2
+    ],
+    [
+     "MapUnlocker/Scripts/main.lua",
+     166
+    ]
+   ]
+  },
+  {
+   "modId": 336,
+   "fileId": 24828,
+   "name": "Pal Analyzer",
+   "files": [
+    [
+     "LogicMods/PalAnalyzer.pak",
+     74359
+    ]
+   ]
+  },
+  {
+   "modId": 703,
+   "fileId": 16035,
+   "name": "Creative Menu",
+   "files": [
+    [
+     "CreativeMenu_P.pak",
+     339
+    ],
+    [
+     "CreativeMenu_P.ucas",
+     528480
+    ],
+    [
+     "CreativeMenu_P.utoc",
+     13352
+    ]
+   ]
+  },
+  {
+   "modId": 577,
+   "fileId": 8526,
+   "name": "Mod Config Menu (UI)",
+   "files": [
+    [
+     "Pal/Binaries/Win64/Mods/DekModConfigMenu/enabled.txt",
+     0
+    ],
+    [
+     "Pal/Binaries/Win64/Mods/DekModConfigMenu/Scripts/main.lua",
+     13638
+    ],
+    [
+     "Pal/Content/Paks/LogicMods/DekModConfigMenu_P.pak",
+     12092638
+    ]
+   ]
+  },
+  {
+   "modId": 11,
+   "fileId": 1123,
+   "name": "Carry weight increase",
+   "files": [
+    [
+     "vuxWeightCapacityIncrease1k/enabled.txt",
+     0
+    ],
+    [
+     "vuxWeightCapacityIncrease1k/Scripts/config.lua",
+     313
+    ],
+    [
+     "vuxWeightCapacityIncrease1k/Scripts/main.lua",
+     1707
+    ]
+   ]
+  },
+  {
+   "modId": 146,
+   "fileId": 7713,
+   "name": "Basic MiniMap",
+   "files": [
+    [
+     "LogicMods/DekBasicMinimap_P.modconfig.json",
+     9300
+    ],
+    [
+     "LogicMods/DekBasicMinimap_P.pak",
+     86208
+    ],
+    [
+     "LogicMods/DekBasicMinimap_P.png",
+     79615
+    ]
+   ]
+  },
+  {
+   "modId": 96,
+   "fileId": 757,
+   "name": "AlwaysFastTravel",
+   "files": [
+    [
+     "AlwaysFastTravel/enabled.txt",
+     0
+    ],
+    [
+     "AlwaysFastTravel/Scripts/main.lua",
+     13304
+    ]
+   ]
+  },
+  {
+   "modId": 98,
+   "fileId": 24085,
+   "name": "Less Restrictive Building (for 1.0)",
+   "files": [
+    [
+     "LessRestrictiveBuilding Paks/LessRestrictiveSettings_P.pak",
+     49674
+    ],
+    [
+     "LessRestrictiveBuilding Paks/NoCollisionBedsAndWalls_P.pak",
+     65013
+    ],
+    [
+     "LessRestrictiveBuilding Paks/NoCollisionFarmsAndExped_P.pak",
+     153803
+    ],
+    [
+     "LessRestrictiveBuilding Paks/NoCollisionFencesAndTrees_P.pak",
+     298870
+    ],
+    [
+     "LessRestrictiveBuilding Paks/NoCollisionFoundationSets_P.pak",
+     1462689
+    ]
+   ]
+  },
+  {
+   "modId": 550,
+   "fileId": 15703,
+   "name": "Better Night Light V2.6",
+   "files": [
+    [
+     "BNLrelease_P.pak",
+     2918
+    ]
+   ]
+  },
+  {
+   "modId": 13,
+   "fileId": 2600,
+   "name": "Remove flying stamina cost",
+   "files": [
+    [
+     "vuxRemoveFlyingStamina/enabled.txt",
+     0
+    ],
+    [
+     "vuxRemoveFlyingStamina/Scripts/config.lua",
+     403
+    ],
+    [
+     "vuxRemoveFlyingStamina/Scripts/main.lua",
+     1868
+    ]
+   ]
+  },
+  {
+   "modId": 1,
+   "fileId": 13777,
+   "name": "Enhanced Palworld Visuals",
+   "files": [
+    [
+     "ZFrancisLouis_EPWVSharpenDisabled_P.pak",
+     175244
+    ]
+   ]
+  },
+  {
+   "modId": 89,
+   "fileId": 4189,
+   "name": "No food decay",
+   "files": [
+    [
+     "NoFoodDecay/enabled.txt",
+     0
+    ],
+    [
+     "NoFoodDecay/Scripts/main.lua",
+     1158
+    ]
+   ]
+  },
+  {
+   "modId": 38,
+   "fileId": 3148,
+   "name": "More Status and Tech Points (for 1.0)",
+   "files": [
+    [
+     "MoreTechnologyPointsx8/enabled.txt",
+     0
+    ],
+    [
+     "MoreTechnologyPointsx8/Scripts/config.lua",
+     793
+    ],
+    [
+     "MoreTechnologyPointsx8/Scripts/main.lua",
+     3531
+    ]
+   ]
+  },
+  {
+   "modId": 343,
+   "fileId": 23704,
+   "name": "(1.0.3) MH All Game Setting and Faster Hatch Press (instant)(GamePass and Steam)",
+   "files": [
+    [
+     "LogicMods/MHGameSetting_P.json",
+     3157
+    ],
+    [
+     "LogicMods/MHGameSetting_P.pak",
+     339
+    ],
+    [
+     "LogicMods/MHGameSetting_P.ucas",
+     49472
+    ],
+    [
+     "LogicMods/MHGameSetting_P.utoc",
+     1665
+    ]
+   ]
+  },
+  {
+   "modId": 55,
+   "fileId": 189,
+   "name": "Increased base amount and worker pals",
+   "files": [
+    [
+     "vuxBase_P.pak",
+     1112
+    ]
+   ]
+  },
+  {
+   "modId": 437,
+   "fileId": 9763,
+   "name": "Pal IVs",
+   "files": [
+    [
+     "LogicMods/PalIVs.pak",
+     16957
+    ]
+   ]
+  },
+  {
+   "modId": 524,
+   "fileId": 5137,
+   "name": "One of a Kind - Pal Variant Overhaul",
+   "files": [
+    [
+     "zzzzzzzzzzzzzzzzzzzzOKV2/0OneOfAKindV2-ModelStuff_P.pak",
+     51215706
+    ],
+    [
+     "zzzzzzzzzzzzzzzzzzzzOKV2/ZOneOfAKindV2-Main_P.pak",
+     6481734
+    ]
+   ]
+  },
+  {
+   "modId": 178,
+   "fileId": 8486,
+   "name": "Pal Info",
+   "files": [
+    [
+     "LogicMods/PalInfo.pak",
+     63121
+    ]
+   ]
+  },
+  {
+   "modId": 183,
+   "fileId": 20282,
+   "name": "100 Percent Pal Capture Rates - Pals Work Suitability LV8 (3 Versions)",
+   "files": [
+    [
+     "100% Capture Rates - Pals Work Suitability LV8__P.pak",
+     230192
+    ]
+   ]
+  }
+ ]
+}

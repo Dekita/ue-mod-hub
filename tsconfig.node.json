@@ -3,10 +3,12 @@
     "compilerOptions": {
         "lib": ["ES2023"],
         "types": ["node"],
+        // the root configs import ./aliases.ts with its extension (Vite's native config loader wants it)
+        "allowImportingTsExtensions": true,
         "paths": {
             "@shared/*": ["./src/shared/*"],
             "@main/*": ["./src/main/*"]
         }
     },
-    "include": ["src/main/**/*", "src/preload/**/*", "src/shared/**/*", "electron.vite.config.ts", "vitest.config.ts", "vite.web.config.ts"]
+    "include": ["src/main/**/*", "src/preload/**/*", "src/shared/**/*", "aliases.ts", "electron.vite.config.ts", "vitest.config.ts", "vite.web.config.ts"]
 }

@@ -1,0 +1,121 @@
+# mgs-delta (nexusmods.com/metalgearsoliddeltasnakeeater), 21 most-downloaded mods, fetched 2026-11-25
+# all files placed: 12 · some files not placed: 0 · nothing installable: 9
+
+## 27 MGSDeltaFix (file 550): NOTHING INSTALLABLE
+  skipped dsound.dll: Not inside a recognised game folder
+  skipped EXTRACT_TO_GAME_FOLDER: Not inside a recognised game folder
+  skipped MGSDeltaFix.asi: Not inside a recognised game folder
+  skipped MGSDeltaFix.ini: Not inside a recognised game folder
+## 17 Camera Tweaks (file 119): pakMods
+  6 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 16 Optimized Tweaks MGSD - Reduced Stutter Improved Performance Lower Latency Better Frametimes (file 686): pakMods
+  1 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 197 MGS Snake EVA - Playable Hero (file 592): pakMods
+  3 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 39 MGS DELTA SAVE SET 100 PERCENT COMPLETION - FOXHOUND - CAMOS - FILM REELS (file 74): NOTHING INSTALLABLE
+  skipped SaveGames1_0.sav: Not inside a recognised game folder
+  skipped SaveGames1_1.sav: Not inside a recognised game folder
+  skipped SaveGames2_0.sav: Not inside a recognised game folder
+  skipped SaveGames2_1.sav: Not inside a recognised game folder
+  skipped SaveGames3_0.sav: Not inside a recognised game folder
+  skipped SaveGames3_1.sav: Not inside a recognised game folder
+  skipped SaveGames4_0.sav: Not inside a recognised game folder
+  skipped SaveGames4_1.sav: Not inside a recognised game folder
+  skipped SaveGames5_0.sav: Not inside a recognised game folder
+  skipped SaveGames5_1.sav: Not inside a recognised game folder
+  skipped SaveGames6_0.sav: Not inside a recognised game folder
+  skipped SaveGames6_1.sav: Not inside a recognised game folder
+  skipped SaveGames7_0.sav: Not inside a recognised game folder
+  skipped SaveGames7_1.sav: Not inside a recognised game folder
+  skipped SaveGames8_0.sav: Not inside a recognised game folder
+  skipped 10 more
+  (1 doc/system file skipped)
+## 47 BetterUncapFPS v5.7 - Ultra RT Preset Switch - FrameGen Toggle and No DoF Cutscenes (file 321): NOTHING INSTALLABLE
+  skipped dwmapi.dll: Not inside a recognised game folder
+  skipped Engine.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Abiotic Factor/MemberVariableLayout.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Abiotic Factor/VTableLayout.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Atomic Heart/MemberVariableLayout.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Atomic Heart/UE4SS-settings.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Borderlands 3/UE4SS-settings.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Borderlands 3/VTableLayout.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/MemberVariableLayout.ini: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/UE4SS_Signatures/FName_Constructor.lua: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/UE4SS_Signatures/FText_Constructor.lua: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/UE4SS_Signatures/GNatives.lua: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/UE4SS_Signatures/GUObjectArray.lua: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/UE4SS_Signatures/ProcessLocalScriptFunction.lua: Not inside a recognised game folder
+  skipped ue4ss/CustomGameConfigs/Final Fantasy 7 Rebirth/UE4SS-settings.ini: Not inside a recognised game folder
+  skipped 136 more
+  (85 doc/system files skipped)
+## 11 Unlock FPS (file 16): NOTHING INSTALLABLE
+  skipped Engine.ini: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 80 ANTIBigBoss's MGS3 Delta Trainer (file 185): NOTHING INSTALLABLE
+  skipped .data: Not inside a recognised game folder
+  skipped .didat: Not inside a recognised game folder
+  skipped .idata: Not inside a recognised game folder
+  skipped .reloc: Not inside a recognised game folder
+  skipped .rsrc_1: Not inside a recognised game folder
+  skipped .rsrc/0/40/BASEURL: Not inside a recognised game folder
+  skipped .rsrc/0/40/HOMESITE: Not inside a recognised game folder
+  skipped .rsrc/0/41/SETUPCFG: Not inside a recognised game folder
+  skipped .rsrc/0/42/COUNT: Not inside a recognised game folder
+  skipped .rsrc/0/42/FILEDATA0: Not inside a recognised game folder
+  skipped .rsrc/0/42/FILEKEY0: Not inside a recognised game folder
+  skipped .rsrc/0/43/1000: Not inside a recognised game folder
+  skipped .rsrc/0/43/1001: Not inside a recognised game folder
+  skipped .rsrc/0/43/1002: Not inside a recognised game folder
+  skipped .rsrc/0/43/1003: Not inside a recognised game folder
+  skipped 96 more
+  (1 doc/system file skipped)
+## 23 EVA's Classic Face Reshape Plus Optional Makeup (file 257): pakMods
+  3 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 8 Tranq Gun Tweaks (file 20): pakMods
+  3 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 79 Classic Snake Eater Song (file 292): pakMods
+  1 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 37 Optimax - Performance (Stutter FPS Latency Fix) (file 428): NOTHING INSTALLABLE
+  skipped 1. Mode - Default/1. Ultra Quality/Engine.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/1. Ultra Quality/Input.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/1. Ultra Quality/OptimaxP_Config.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/2. Quality/Engine.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/2. Quality/Input.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/2. Quality/OptimaxP_Config.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/3. Balanced/Engine.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/3. Balanced/Input.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/3. Balanced/OptimaxP_Config.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/4. Performance/Engine.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/4. Performance/Input.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/4. Performance/OptimaxP_Config.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/5. Ultra Performance/Engine.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/5. Ultra Performance/Input.ini: Not inside a recognised game folder
+  skipped 1. Mode - Default/5. Ultra Performance/OptimaxP_Config.ini: Not inside a recognised game folder
+  skipped 19 more
+  (1 doc/system file skipped)
+## 2 No Intro (file 2): pakMods
+  3 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 21 Laser Sights (file 155): projectRoot
+  3 → MGSDelta/MGSDelta/Content/Paks/~mods  (root:project)
+## 51 Enable Ray Tracing - Hardware Level (file 105): NOTHING INSTALLABLE
+  skipped Engine.ini: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 137 Complete save game file (file 380): NOTHING INSTALLABLE
+  skipped SaveGamesAutoSave_1.sav: Not inside a recognised game folder
+  skipped UserProfile_0.sav: Not inside a recognised game folder
+  skipped UserProfile_1.sav: Not inside a recognised game folder
+  skipped UserSettings_0.sav: Not inside a recognised game folder
+  skipped UserSettings_1.sav: Not inside a recognised game folder
+## 75 20th Century FOX - Historical Camos (file 377): pakMods
+  3 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 123 Solid Frame Mod - Up to 50 Percent FPS Boost All GPUs and Steam Deck (file 305): pakMods
+  7 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 48 Disable Vignette (file 90): pakMods
+  1 → MGSDelta/Content/Paks/~mods  (builtin:pak)
+## 18 Metal Gear Solid Delta Snake Eater 100_120FPS Unlock (file 31): NOTHING INSTALLABLE
+  skipped 100/Engine.ini: Not inside a recognised game folder
+  skipped 100/GameUserSettings.ini: Not inside a recognised game folder
+  skipped 120/Engine.ini: Not inside a recognised game folder
+  skipped 120/GameUserSettings.ini: Not inside a recognised game folder
+## 102 EVA's Classic Body Reshape (file 261): pakMods
+  3 → MGSDelta/Content/Paks/~mods  (builtin:pak)

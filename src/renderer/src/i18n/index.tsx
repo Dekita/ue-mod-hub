@@ -1,15 +1,24 @@
-/**
- * Small typed i18n.
- *
- *   const { t } = useI18n();
- *   t('settings.title')                         // plain
- *   t('logs.lineCount', { count: 12 })          // plural: leaf is { one, other, ... }
- *   t('updater.available', { version: '1.2' })  // interpolation: "{version}"
- *
- * Keys are checked at compile time against the English base locale. Missing keys in other locales
- * fall back to English; a key missing everywhere renders as the key itself.
- * `{app}` and `{nexus}` are always available as interpolation variables.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/i18n/index.tsx
+* 
+* Small typed i18n: a provider and the useI18n hook that translate keys with interpolation,
+* plurals and English fallback.
+* 
+*   const { t } = useI18n();
+*   t('settings.title')                         // plain
+*   t('logs.lineCount', { count: 12 })          // plural: leaf is { one, other, ... }
+*   t('updater.available', { version: '1.2' })  // interpolation: "{version}"
+* 
+* Keys are checked at compile time against the English base locale. Missing keys in other locales
+* fall back to English; a key missing everywhere renders as the key itself. The `dev` locale shows
+* every key itself (English formatting, dev builds only), to find which key a piece of text comes from.
+* `{app}` and `{nexus}` are always available as interpolation variables.
+* Numbers are formatted for the locale ("1,200"), except identifiers: placeholders named `id` or
+* ending in `Id` (`{modId}`, `{fileId}`) are inserted as-is, so mod #12345 never reads "#12,345".
+* 
+*/
 import { createContext, useContext, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { en } from './locales/en';
@@ -46,10 +55,13 @@ const LOCALES: Record<string, { label: string; messages: LocaleMessages }> = {
 
 export const AVAILABLE_LOCALES = Object.entries(LOCALES).map(([id, { label }]) => ({ id, label }));
 
+/** Shows the keys instead of the text. Dev builds only: elsewhere it reads as English. */
+export const DEV_LOCALE = 'dev';
+
 /** Picks the best registered locale for a requested tag ('en-GB' → 'en'). */
 export function resolveLocale(requested: string | null | undefined): string {
     if (!requested) return 'en';
-    if (LOCALES[requested]) return requested;
+    if ((requested === DEV_LOCALE && import.meta.env.DEV) || LOCALES[requested]) return requested;
     const base = requested.split(/[-_]/)[0]?.toLowerCase();
     return base && LOCALES[base] ? base : 'en';
 }
@@ -71,6 +83,8 @@ export function isMessageKey(key: string): key is MessageKey {
 }
 
 const BASE_VARS: MessageVars = { app: en.app.name, nexus: en.app.nexus };
+/** Placeholders holding identifiers, which are never number-formatted. */
+const isIdPlaceholder = (name: string) => name === 'id' || name.endsWith('Id');
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 
 function pluralRules(locale: string): Intl.PluralRules {
@@ -85,6 +99,7 @@ function pluralRules(locale: string): Intl.PluralRules {
 /** Translates outside React (e.g. in mutation callbacks). Prefer `useI18n().t` in components. */
 export function translate(locale: string, key: MessageKey, vars?: MessageVars): string {
     const id = resolveLocale(locale);
+    if (id === DEV_LOCALE) return key;
     const entry = lookup(LOCALES[id]?.messages, key) ?? lookup(en, key);
     if (entry === undefined) return key;
     const all: MessageVars = { ...BASE_VARS, ...vars };
@@ -98,11 +113,12 @@ export function translate(locale: string, key: MessageKey, vars?: MessageVars): 
     return template.replace(/\{(\w+)\}/g, (match, name: string) => {
         const value = all[name];
         if (value === undefined || value === null) return match;
-        return typeof value === 'number' ? new Intl.NumberFormat(id).format(value) : value;
+        return typeof value === 'number' && !isIdPlaceholder(name) ? new Intl.NumberFormat(id).format(value) : String(value);
     });
 }
 
 interface I18nValue {
+    /** Locale for formatting numbers and dates ('en' while the `dev` locale shows keys). */
     locale: string;
     t: TFunction;
 }
@@ -111,14 +127,10 @@ const I18nContext = createContext<I18nValue>({ locale: 'en', t: (key, vars) => t
 
 export function I18nProvider({ locale, children }: { locale: string | null | undefined; children: ReactNode }) {
     const resolved = resolveLocale(locale);
-    const value = useMemo<I18nValue>(() => ({ locale: resolved, t: (key, vars) => translate(resolved, key, vars) }), [resolved]);
+    const value = useMemo<I18nValue>(() => ({ locale: resolved === DEV_LOCALE ? 'en' : resolved, t: (key, vars) => translate(resolved, key, vars) }), [resolved]);
     return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18nValue {
     return useContext(I18nContext);
-}
-
-export function useT(): TFunction {
-    return useContext(I18nContext).t;
 }

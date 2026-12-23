@@ -1,22 +1,24 @@
-/**
- * One-time import from the previous app's electron-store files. Pure functions over the parsed JSON;
- * the caller reads the files with `readLegacyStore` (which never writes).
- *
- * electron-store used dot-notation keys, so "games.active" was stored as { games: { active } },
- * "api-keys.nexus" as { "api-keys": { nexus } }, and server addresses (which contain dots) as
- * nested objects too.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/settings/migrate.ts
+* 
+* Imports settings and secrets once from the previous app's electron-store files using pure functions.
+* 
+* One-time import from the previous app's electron-store files. Pure functions over the parsed JSON;
+* the caller reads the files with `readLegacyStore` (which never writes).
+* 
+* electron-store used dot-notation keys, so "games.active" was stored as { games: { active } },
+* "api-keys.nexus" as { "api-keys": { nexus } }.
+* 
+*/
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
 import type { Settings } from '@shared/types';
-import { serverIdFromAddress } from '../base/ids';
 import type { WindowState } from './schema';
+import { isRecord } from '../base/values';
 
 type Json = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function bool(value: unknown): boolean | undefined {
     return typeof value === 'boolean' ? value : undefined;
@@ -100,29 +102,9 @@ export function migrateLegacySettings(
 
 export interface LegacySecretsImport {
     nexusKey: string | null;
-    /** serverId → password */
-    serverPasswords: Record<string, string>;
 }
 
-/** Flattens electron-store's dot-nested objects back into "a.b.c" → string leaves. */
-function flattenStrings(source: Json, prefix = '', out: Record<string, string> = {}, depth = 0): Record<string, string> {
-    if (depth > 32) return out;
-    for (const [key, value] of Object.entries(source)) {
-        const path = prefix ? `${prefix}.${key}` : key;
-        if (typeof value === 'string') out[path] = value;
-        else if (isRecord(value)) flattenStrings(value, path, out, depth + 1);
-    }
-    return out;
-}
-
-export function migrateLegacySecrets(appdata: Json | null, serverPass: Json | null): LegacySecretsImport {
+export function migrateLegacySecrets(appdata: Json | null): LegacySecretsImport {
     const key = appdata ? nonEmptyString(dig(appdata, 'api-keys.nexus'), 512) : undefined;
-    const serverPasswords: Record<string, string> = {};
-    if (serverPass) {
-        for (const [address, password] of Object.entries(flattenStrings(serverPass))) {
-            if (!address.trim() || password.length === 0 || password.length > 256) continue;
-            serverPasswords[serverIdFromAddress(address)] = password;
-        }
-    }
-    return { nexusKey: key && key.length >= 8 ? key : null, serverPasswords };
+    return { nexusKey: key && key.length >= 8 ? key : null };
 }

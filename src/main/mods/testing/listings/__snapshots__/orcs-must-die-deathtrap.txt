@@ -1,0 +1,74 @@
+# orcs-must-die-deathtrap (nexusmods.com/orcsmustdiedeathtrap), 25 most-downloaded mods, fetched 2026-11-25
+# all files placed: 21 · some files not placed: 1 · nothing installable: 3
+
+## 3 OMD Deathtrap Modding Framework (file 190): NOTHING INSTALLABLE
+  skipped dwmapi.dll: Not inside a recognised game folder
+  skipped ue4ss/LICENCE: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/_init.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Error.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Notify.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Retrieve.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Types/_init.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Types/Structs/_init.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Types/Structs/FGameplayTag.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Types/Structs/FOMDEndGameParameters.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/UI.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Deathtrap/Utils.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/Globals.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/info.json: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/OMDLib/lib/json.lua: Not inside a recognised game folder
+  skipped 18 more
+## 13 Free Unlimited Barricades (Host only) (file 20): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_InfiniteBarricadesMod  (builtin:ue4ss-mod)
+## 59 Find Chest (file 139): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/QoL_Keybinding_FindChestMod  (builtin:ue4ss-mod)
+## 55 Toggle Game Speed (Host only) (file 124): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_Keybind_ToggleGameSpeedMod  (builtin:ue4ss-mod)
+## 67 Traps on all surfaces (file 160): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_TrapsOnAllSurfacesMod  (builtin:ue4ss-mod)
+## 45 Show Trap Damage by Type (file 189): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/QoL_Keybinding_ShowTopTrapDamageMod_Chat_v2  (builtin:ue4ss-mod)
+## 42 Multiple Loadout - Hotbar (file 186): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_Keybind_MultipleLoadoutsMod_With_Save  (builtin:ue4ss-mod)
+## 50 Show Individual Trap Damage (file 127): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Willi.IndividualTrapDamage  (builtin:ue4ss-mod)
+## 62 Briar Garden (file 142): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_BriarGardenMod  (builtin:ue4ss-mod)
+## 19 Invincible Barricades (Host only) (file 70): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_InvincibleBarricadesMod_v2  (builtin:ue4ss-mod)
+## 4 Difficulty 50 - 100 (Extend Difficulty slider) (file 125): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/QoL_ExtendMaxDifficultySliderMod  (builtin:ue4ss-mod)
+## 71 Add Thread (file 175): NOTHING INSTALLABLE
+  skipped Cheat_Command_AddThreadMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ConsoleEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  (2 doc/system files skipped)
+## 21 Double Jump for All (file 34): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/DoubleJump  (builtin:ue4ss-mod)
+## 22 Sandbox Mode (file 35): NOTHING INSTALLABLE
+  skipped Cheat_InfiniteRiftPointsKeybindMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped Gameplay_FreeTrapsMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped Gameplay_TrapsOnAllSurfacesMod/Scripts/main.lua: Not inside a recognised game folder
+  (3 doc/system files skipped)
+## 56 Improved Trap Grid (file 118): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_ImprovedTrapGridMod  (builtin:ue4ss-mod)
+## 74 Free Traps (file 174): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_FreeTrapsMod  (builtin:ue4ss-mod)
+## 68 Threads for All (file 161): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_Keybind_OpenThreadSelection  (builtin:ue4ss-mod)
+## 1 FoV Adjustment (file 5): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/FoVAdjustmentMod  (builtin:ue4ss-mod)
+## 80 Reroll missions and distortions mid run (file 188): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Cheat_Keybind_RerollMissionsMod  (builtin:ue4ss-mod)
+## 2 No-Intro (Skip Startup - Splash Videos) (file 2): movies
+  1 → OMD/Content/Movies  (root:content)
+  skipped ReadMe.txt: Outside the mod's folder
+## 24 No Flyers (file 81): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_NoFlyersMod_v3  (builtin:ue4ss-mod)
+## 25 No Assassins or Hunters (file 80): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_NoAssassinsMod_v3  (builtin:ue4ss-mod)
+## 52 Orcs Must Fly (file 108): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_OrcsMustFlyMod  (builtin:ue4ss-mod)
+## 32 Edit Hotbar Mid-Mission (file 56): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/SpellbookMidWave  (builtin:ue4ss-mod)
+## 48 No Rift Corruption (file 159): ue4ssMods [needs ue4ss]
+  2 → OMD/Binaries/Win64/Mods/Gameplay_NoRiftCorruptionMod  (builtin:ue4ss-mod)

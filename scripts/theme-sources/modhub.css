@@ -1,0 +1,57 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* scripts/theme-sources/modhub.css
+* 
+* Holds the legacy colour variables of the app's own theme, used as input for theme generation.
+* 
+*/
+:root {
+	--dek-gen-version: 0.0.96;
+	--dek-body-color: #1f1929;
+	--dek-text-color: #f3f4f3;
+
+	--dek-modal-body-color: #1a1424;
+	--dek-modal-text-color: #ffffff;
+	--dek-modal-border-color: #241e2e;
+
+	--dek-card-body-color: #150e1f;
+	--dek-card-text-color: #ffffff;
+	--dek-card-header-color: #484384;
+	
+    --dek-primary-normal: #3b72c2;
+	--dek-primary-darker: #0055a1;
+	--dek-primary-darkest: #003a81;
+	--dek-primary-light: #77a3f9;
+	
+    --dek-secondary-normal: #965ca6;
+	--dek-secondary-darker: #763e87;
+	--dek-secondary-darkest: #572168;
+	--dek-secondary-light: #cc8ddc;
+
+    --dek-info-normal: #484384;
+	--dek-info-darker: #343170;
+	--dek-info-darkest: #1e205c;
+	--dek-info-light: #6961a6;    
+
+    --dek-success-normal: #43883a;
+	--dek-success-darker: #1f671b;
+	--dek-success-darkest: #004800;
+	--dek-success-light: #79bf6c;
+
+    --dek-warning-normal: #bc8220;
+	--dek-warning-darker: #915d00;
+	--dek-warning-darkest: #683b00;
+	--dek-warning-light: #ffc05f;
+
+    --dek-danger-normal: #852c38;
+	--dek-danger-darker: #6e1627;
+	--dek-danger-darkest: #590017;
+	--dek-danger-light: #a94c55;
+}
+
+body {
+    background-color: var(--dek-body-color);
+    color: var(--dek-text-color);
+}
+

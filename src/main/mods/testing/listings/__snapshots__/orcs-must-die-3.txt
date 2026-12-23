@@ -1,0 +1,66 @@
+# orcs-must-die-3 (nexusmods.com/orcsmustdie3), 25 most-downloaded mods, fetched 2026-11-25
+# all files placed: 24 · some files not placed: 1 · nothing installable: 0
+
+## 4 Endless War (file 197): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  (2 doc/system files skipped)
+## 9 Specials and Uniques - Upgrades Unlocked (file 199): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)
+## 26 Invincible Barricades (file 167): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 14 Endless Coin (file 170): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)
+## 7 Sandbox Mode (file 146): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 5 War Machines Indoors (file 10): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 10 Super Scramble (file 221): pakMods
+  2 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)
+## 6 Lasers Everywhere (file 11): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 23 Excalibur (file 148): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 18 Xerulized (file 141): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 19 Easy Endless (file 196): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 13 Orcs Must Fly (file 183): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 44 Sandbox (file 224): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 20 Green Tide - Overhaul (file 135): pakMods
+  2 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)
+## 24 No Flyers (file 150): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 3 Colorful Orc Archer (file 7): pakMods
+  2 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)
+## 29 OMD2 Experience (file 166): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  (2 doc/system files skipped)
+## 25 Nightmare Difficulty (file 151): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 15 Orcs Must Die 3 Community Upgrade Library (file 156): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  skipped example.xml: Not inside a recognised game folder
+  skipped src/OMD/Content/Data/UpgradeProtos.uasset: Not inside a recognised game folder
+  skipped src/OMD/Content/Data/UpgradeProtos.uexp: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 50 Mini Menu V1.2 (file 243): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 45 No More Immunity (file 225): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 8 Endless Only Maps in Campaign (file 13): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 1 OMD2 Style Orcs (file 39): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)
+## 42 No Flyer Mod (file 219): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+## 12 In Their Prime - Sorceress (file 37): pakMods
+  1 → OMD/Content/Paks/~mods  (builtin:pak)
+  (1 doc/system file skipped)

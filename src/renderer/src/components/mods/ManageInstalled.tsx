@@ -1,38 +1,49 @@
-import { useId } from 'react';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/mods/ManageInstalled.tsx
+* 
+* Provides the on/off switch and management controls for one installed mod.
+* 
+*/
+import { useId, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { InstalledMod } from '@shared/types';
 import { BlockButton, Facts, Switch, confirm, toast } from '@/components/ui';
-import { openExternal } from '@/components/safe';
-import { useCommandMutation, useUiStore } from '@/data';
+import { stripBidiControls } from '@/components/safe/entities';
+import { queryKeys, useCommandMutation, useModJob } from '@/data';
 import { formatRelative } from '@/lib/format';
 import { useI18n } from '@/i18n';
-import { nexusModUrl } from './nexus';
 import { revealTargetFor, targetLabel } from './targets';
+import { toastJobStarted } from '@/components/shell/activity-toast';
 
-/** The on/off switch logic for one installed mod (asks first when it could not be turned back on). */
-export function useToggleInstalled(gameId: string, mod: InstalledMod) {
-    const { t } = useI18n();
-    const setEnabled = useCommandMutation('mods.setEnabled');
-    const checked = setEnabled.isPending && setEnabled.variables ? setEnabled.variables.enabled : mod.enabled;
-    /** Off, and can't come back on: the archive is gone from the cache. */
-    const cantEnable = !mod.enabled && !mod.archiveAvailable;
-    const toggle = async (next: boolean) => {
-        if (!next && !mod.archiveAvailable) {
-            const ok = await confirm({
-                title: t('mods.row.disableTitle', { name: mod.name }),
-                description: t('mods.row.disableBody'),
-                confirmLabel: t('mods.row.disableConfirm'),
-                tone: 'danger',
-            });
-            if (!ok) return;
-        }
+/** The on/off switch logic for one installed mod. */
+function useToggleInstalled(gameId: string, mod: InstalledMod) {
+    const queryClient = useQueryClient();
+    // The value just chosen, held until the reloaded mod list has it: the call returns before that
+    // list does, and showing `mod.enabled` in between would flick the switch back for a moment.
+    const [held, setHeld] = useState<boolean | null>(null);
+    const setEnabled = useCommandMutation('mods.setEnabled', {
+        onSuccess: (_result, asked) =>
+            void queryClient
+                .invalidateQueries({ queryKey: queryKeys.command('mods.list', { gameId: asked.gameId }) })
+                .catch(() => undefined)
+                .then(() => setHeld(null)),
+        onError: () => setHeld(null),
+    });
+    const checked = held ?? mod.enabled;
+    /** Off, and can't come back on: its files were not kept and the archive is gone from the cache. */
+    const cantEnable = !mod.enabled && !mod.archiveAvailable && !mod.parked;
+    // Switching off keeps the mod's files (they wait in the app's folder), so it never needs asking.
+    const toggle = (next: boolean) => {
+        setHeld(next);
         setEnabled.mutate({ gameId, modKey: mod.key, enabled: next });
     };
-    return { checked, cantEnable, pending: setEnabled.isPending, toggle };
+    return { checked, cantEnable, pending: setEnabled.isPending || held !== null, toggle };
 }
 
 /** The chunky switch on an installed mod's flag strip / manage section. */
 export function InstalledSwitch({ gameId, mod, disabled }: { gameId: string; mod: InstalledMod; disabled?: boolean }) {
-    const { t } = useI18n();
     const { checked, cantEnable, pending, toggle } = useToggleInstalled(gameId, mod);
     return (
         <Switch
@@ -40,14 +51,14 @@ export function InstalledSwitch({ gameId, mod, disabled }: { gameId: string; mod
             checked={checked}
             onCheckedChange={(next) => void toggle(next)}
             disabled={disabled || pending || cantEnable}
-            aria-label={t('mods.row.toggle', { name: mod.name })}
+            // Named for the mod it controls; aria-checked says whether it is on.
+            aria-label={stripBidiControls(mod.name)}
         />
     );
 }
 
 export interface ManageInstalledProps {
     gameId: string;
-    nexusSlug: string | null;
     mod: InstalledMod;
     /** Shown when a Nexus mod lost its archive: e.g. jump to the Files tab. */
     onReinstall?: () => void;
@@ -56,9 +67,9 @@ export interface ManageInstalledProps {
 
 /**
  * "Manage" section of the details modals: what is installed where, and block buttons for switch
- * on/off, verify, repair, show in folder, open on Nexus and uninstall.
+ * on/off, verify, repair, show in folder and uninstall ("Open on Nexus" is the dialog footer's).
  */
-export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninstalled }: ManageInstalledProps) {
+export function ManageInstalled({ gameId, mod, onReinstall, onUninstalled }: ManageInstalledProps) {
     const { t, locale } = useI18n();
     const titleId = useId();
     const { checked, cantEnable, pending, toggle } = useToggleInstalled(gameId, mod);
@@ -68,7 +79,7 @@ export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninsta
     });
     const repair = useCommandMutation('mods.repair', {
         onSuccess: () =>
-            toast.info(t('mods.row.repairStarted', { name: mod.name }), { action: { label: t('activity.open'), onClick: () => useUiStore.getState().setActivityOpen(true) } }),
+            toastJobStarted(t, t('mods.row.repairStarted', { name: mod.name })),
     });
     const verify = useCommandMutation('mods.verify', {
         onSuccess: (reports) => {
@@ -82,7 +93,8 @@ export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninsta
         },
     });
     const reveal = useCommandMutation('app.reveal');
-    const modUrl = mod.nexus && nexusSlug ? nexusModUrl(nexusSlug, mod.nexus.modId) : null;
+    // The repair call returns once its job has started: the job says for how long the mod stays busy.
+    const working = useModJob(gameId, mod.key) !== null;
 
     const onUninstall = async () => {
         const ok = await confirm({
@@ -116,28 +128,27 @@ export function ManageInstalled({ gameId, nexusSlug, mod, onReinstall, onUninsta
                         checked={checked}
                         onCheckedChange={(next) => void toggle(next)}
                         disabled={pending || cantEnable || uninstall.isPending}
-                        aria-label={t('mods.row.toggle', { name: mod.name })}
+                        aria-label={stripBidiControls(mod.name)}
                     />
                 </label>
             </div>
-            {!mod.archiveAvailable ? <p className="text-sm text-warning-ink">{t('mods.row.archiveMissingHint')}</p> : null}
-            <div className="grid grid-cols-3 gap-3 max-[760px]:grid-cols-2">
-                <BlockButton size="md" title={t('mods.manage.verify')} subtitle={t('mods.manage.verifySub')} loading={verify.isPending} onClick={() => verify.mutate({ gameId, modKey: mod.key })} />
+            {!mod.archiveAvailable ? <p className="text-sm text-warning-ink">{t(cantEnable ? 'mods.row.archiveMissingOffHint' : 'mods.row.archiveMissingHint')}</p> : null}
+            <div className="grid grid-cols-4 gap-3 max-[760px]:grid-cols-2">
+                <BlockButton size="md" tooltip={t('tips.mods.verify')} title={t('mods.manage.verify')} subtitle={t('mods.manage.verifySub')} loading={verify.isPending} onClick={() => verify.mutate({ gameId, modKey: mod.key })} />
                 {mod.archiveAvailable || !onReinstall ? (
                     <BlockButton
                         size="md"
-                        title={t('mods.manage.repair')}
+                        tooltip={t('tips.mods.repair')} title={t('mods.manage.repair')}
                         subtitle={t('mods.manage.repairSub')}
-                        loading={repair.isPending}
+                        loading={repair.isPending || working}
                         disabled={!mod.archiveAvailable}
                         onClick={() => repair.mutate({ gameId, modKey: mod.key })}
                     />
                 ) : (
-                    <BlockButton size="md" title={t('mods.manage.reinstall')} subtitle={t('mods.manage.reinstallSub')} onClick={onReinstall} />
+                    <BlockButton size="md" tooltip={t('tips.mods.reinstall')} title={t('mods.manage.reinstall')} subtitle={t('mods.manage.reinstallSub')} onClick={onReinstall} />
                 )}
-                <BlockButton size="md" title={t('mods.manage.reveal')} subtitle={t('mods.manage.revealSub')} onClick={() => reveal.mutate({ target: revealTargetFor(gameId, mod.target) })} />
-                {modUrl ? <BlockButton size="md" title={t('mods.manage.openNexus')} subtitle={t('mods.manage.openNexusSub')} onClick={() => void openExternal(modUrl)} /> : null}
-                <BlockButton size="md" variant="danger" title={t('mods.manage.uninstall')} subtitle={t('mods.manage.uninstallSub')} loading={uninstall.isPending} onClick={() => void onUninstall()} />
+                <BlockButton size="md" tooltip={t('tips.mods.reveal')} title={t('mods.manage.reveal')} subtitle={t('mods.manage.revealSub')} onClick={() => reveal.mutate({ target: revealTargetFor(gameId, mod.target) })} />
+                <BlockButton size="md" variant="dangerOutline" tooltip={t('tips.mods.uninstall')} title={t('mods.manage.uninstall')} subtitle={t('mods.manage.uninstallSub')} loading={uninstall.isPending} onClick={() => void onUninstall()} />
             </div>
         </section>
     );

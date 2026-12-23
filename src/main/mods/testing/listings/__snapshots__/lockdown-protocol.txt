@@ -1,0 +1,98 @@
+# lockdown-protocol (nexusmods.com/lockdownprotocol), 22 most-downloaded mods, fetched 2026-11-25
+# all files placed: 18 · some files not placed: 1 · nothing installable: 3
+
+## 15 PlayerPlusPlus (file 88): logicMods [needs ue4ss]
+  3 → LockdownProtocol/Content/Paks/LogicMods/player++  (root:logicmods)
+## 45 LOCKDOWN Protocol Traditional Chinese Localization (file 72): binaries
+  43 → LockdownProtocol/Binaries/Win64  (root:project)
+## 60 UE4SS with Lockdown Protocol Signatures (file 87): NOTHING INSTALLABLE
+  skipped dwmapi.dll: Not inside a recognised game folder
+  skipped ue4ss/LICENCE: Not inside a recognised game folder
+  skipped ue4ss/Mods/BPML_GenericFunctions/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/BPModLoaderMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/CheatManagerEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/dump_object.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/set.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/summon_unloaded_assets.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/Keybinds/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/LineTraceMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/mods.json: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/UEHelpers/UEHelpers.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/SplitScreenMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped 4 more
+  (2 doc/system files skipped)
+## 17 Wrong Version Remover (file 31): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 5 Ghost Teleport (file 9): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 76 FurAdditions (file 155): ue4ssMods [needs ue4ss]
+  22 → LockdownProtocol/Binaries/Win64/Mods/FurAdditions  (builtin:ue4ss-mod)
+## 14 Session Name Changer (file 23): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 2 BetterSFX (file 7): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (root:~mods)
+## 82 ReviveLP (file 145): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 67 Blackout Mod (file 156): ue4ssMods [needs ue4ss]
+  3 → LockdownProtocol/Content/Paks/LogicMods  (root:logicmods)
+  5 → LockdownProtocol/Binaries/Win64/Mods/BlackoutMod  (root:mods)
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/dwmapi.dll: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/LICENSE: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/BPML_GenericFunctions/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/BPModLoaderMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/CheatManagerEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/ConsoleCommandsMod/Scripts/dump_object.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/ConsoleCommandsMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/ConsoleCommandsMod/Scripts/set.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/ConsoleCommandsMod/Scripts/summon_unloaded_assets.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/ConsoleEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/Keybinds/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/LineTraceMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/mods.json: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/shared/UEHelpers/UEHelpers.lua: Not inside a recognised game folder
+  skipped BlackoutMod_v3.0/Dependencies/UE4SS/ue4ss/Mods/SplitScreenMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped 3 more
+  (4 doc/system files skipped)
+## 97 UE4SS Experimental (latest) for LOCKDOWN Protocol (file 147): NOTHING INSTALLABLE
+  skipped dwmapi.dll: Not inside a recognised game folder
+  skipped ue4ss/LICENSE: Not inside a recognised game folder
+  skipped ue4ss/Mods/BPML_GenericFunctions/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/BPModLoaderMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/CheatManagerEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/dump_object.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/set.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleCommandsMod/Scripts/summon_unloaded_assets.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/ConsoleEnablerMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/Keybinds/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/LineTraceMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/mods.json: Not inside a recognised game folder
+  skipped ue4ss/Mods/shared/UEHelpers/UEHelpers.lua: Not inside a recognised game folder
+  skipped ue4ss/Mods/SplitScreenMod/Scripts/main.lua: Not inside a recognised game folder
+  skipped 3 more
+  (2 doc/system files skipped)
+## 9 Permanent Blocker Anti-Troll and Anti-Griefer Mod (file 14): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 38 Sinicization blockade agreement (file 65): binaries
+  22 → LockdownProtocol/Binaries/Win64  (root:project)
+## 69 MorePlayers (file 115): ue4ssMods [needs ue4ss]
+  4 → LockdownProtocol/Binaries/Win64/Mods/MorePlayers  (builtin:ue4ss-mod)
+## 79 MaxPlayers (file 126): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 62 Mapping LP 0.4.0-x (file 89): NOTHING INSTALLABLE
+  skipped MappingsLP.0.4.0.usmap: Not inside a recognised game folder
+## 74 More Hiding Spots (file 123): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 87 Gamemodes (file 144): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 103 RE_BORN (Revival Community Project) (file 157): binaries [needs ue4ss]
+  36 → LockdownProtocol  (root:project)
+  (1 doc/system file skipped)
+## 73 Wrong Version Remover for 1.4.2 (file 122): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 71 Low Gravity (file 117): pakMods
+  3 → LockdownProtocol/Content/Paks/~mods  (builtin:pak)
+## 96 Ultrawide-patch (file 151): ue4ssMods [needs ue4ss]
+  3 → LockdownProtocol/Binaries/Win64/Mods/UltrawideFixMod  (builtin:ue4ss-mod)

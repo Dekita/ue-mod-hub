@@ -1,5 +1,14 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/safe/PlainText.tsx
+* 
+* Renders untrusted text as plain text with optional line clamping and preserved line breaks.
+* 
+*/
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
+import { stripBidiControls } from './entities';
 
 export interface PlainTextProps {
     /** UNTRUSTED plain text (server names, descriptions, file names…). */
@@ -10,17 +19,6 @@ export interface PlainTextProps {
     preserveLines?: boolean;
     className?: string;
     as?: 'span' | 'p' | 'div';
-}
-
-/** Bidi overrides/isolates can make text read differently from what it is ("exe.txt" tricks). */
-function stripBidiControls(text: string): string {
-    let out = '';
-    for (const ch of text) {
-        const c = ch.codePointAt(0) ?? 0;
-        if ((c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069) || c === 0x200e || c === 0x200f) continue;
-        out += ch;
-    }
-    return out;
 }
 
 /** Renders an untrusted string as text only, with optional line clamping. */

@@ -1,0 +1,75 @@
+# black-myth-wukong (nexusmods.com/blackmythwukong), 22 most-downloaded mods, fetched 2026-11-25
+# all files placed: 17 · some files not placed: 1 · nothing installable: 4
+
+## 13 BMWK - SPF Redux - Better Performance - Better Visuals (file 4613): NOTHING INSTALLABLE
+  skipped BMWK - SPF Redux/Engine.ini: Not inside a recognised game folder
+  (1 doc/system file skipped)
+## 60 simple map (file 695): pakMods
+  1 → b1/Content/Paks/~mods/Mod文件/b1/Content/Paks/LogicMods  (builtin:pak)
+  skipped 标点存档/标点存档更新至第三章/SaveGames/MapMod_MarkData0.sav: Not inside a recognised game folder
+  skipped 标点存档/标点存档更新至第三章/存档位置.lnk: Not inside a recognised game folder
+## 664 CSharpLoader (file 2655): binaries
+  11 → b1/Binaries/Win64  (root:project)
+  (2 doc/system files skipped)
+## 133 Signature Bypass (file 565): NOTHING INSTALLABLE
+  skipped bitfix/sig.lua: Not inside a recognised game folder
+  skipped dsound.dll: Not inside a recognised game folder
+  skipped LICENSE: Not inside a recognised game folder
+## 92 Somersault Cloud Anywhere (JinDouYun Anywhere) (file 414): binaries [needs ue4ss]
+  4 → b1  (root:project)
+## 55 Better dodge(rage) (file 253): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 405 Increased Rare Item Drop Rates (file 1792): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 668 BossRushV3 (file 3391): binaries
+  2 → b1/Binaries/Win64/CSharpLoader/Mods/BossRushV3  (root:project)
+  (1 doc/system file skipped)
+## 291 stronger JinguBang (file 3438): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 426 TrueDasheng (file 1261): binaries
+  4 → b1  (root:project)
+## 1 Enhanced Wukong Visuals (file 235): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 709 Protobuf Loader (file 2657): ue4ssMods [needs ue4ss]
+  2 → b1/Binaries/Win64/Mods/ProtobufLoader  (root:mods)
+## 137 PingPing The Foxy Lady (file 1295): pakMods
+  1 → b1/Content/Paks/~mods  (root:project)
+## 42 Double Bladed Lightsaber (file 4581): pakMods
+  1 → b1/Content/Paks/~mods  (root:project)
+## 310 Wukong_DataEditor (file 3864): NOTHING INSTALLABLE
+  skipped CommunityToolkit.Mvvm.dll: Not inside a recognised game folder
+  skipped config.cfg: Not inside a recognised game folder
+  skipped Google.Protobuf.dll: Not inside a recognised game folder
+  skipped GSE.ProtobufDB.dll: Not inside a recognised game folder
+  skipped Json/ComparisonTable.json: Not inside a recognised game folder
+  skipped Json/DefaultDescConfig.json: Not inside a recognised game folder
+  skipped Json/DefaultMd5Config.json: Not inside a recognised game folder
+  skipped Json/DefaultOriData.oridata: Not inside a recognised game folder
+  skipped Json/DefaultRemark.defDesc: Not inside a recognised game folder
+  skipped Json/DefaultRemark.json: Not inside a recognised game folder
+  skipped Log/main_20250220_0.log: Not inside a recognised game folder
+  skipped Microsoft.Extensions.DependencyInjection.Abstractions.dll: Not inside a recognised game folder
+  skipped Microsoft.Extensions.DependencyInjection.dll: Not inside a recognised game folder
+  skipped Newtonsoft.Json.dll: Not inside a recognised game folder
+  skipped Protobuf.RunTime.dll: Not inside a recognised game folder
+  skipped 11 more
+  (1 doc/system file skipped)
+## 244 Smooth Combat Tweaks (file 4930): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 264 Regenerate health magic vessel and spirit (file 716): binaries
+  2 → b1/Binaries/Win64/ue4ss/Mods/HCL_Regeneration  (root:project)
+## 905 jiyingying nezha (file 3467): pakMods
+  3 → b1/Content/Paks/~mods  (root:project)
+  (3 doc/system files skipped)
+## 91 Better attack (file 290): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 66 Thai Localization Mod (No Longer Updated) (file 3908): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)
+## 148 Save file 100 percent completed (file 402): NOTHING INSTALLABLE
+  skipped Readme.txt: Outside the mod's folder
+  skipped 76561197960272671/ArchiveSaveFile.1.sav: Not inside a recognised game folder
+  skipped 76561197960272671/ShareArchiveSaveFile.sav: Not inside a recognised game folder
+  skipped 76561197960272671/steam_autocloud.vdf: Not inside a recognised game folder
+  skipped 76561197960272671/UserSettingSaveGame.sav: Not inside a recognised game folder
+## 4 Downgraded Wukong Visuals (file 32): pakMods
+  1 → b1/Content/Paks/~mods  (builtin:pak)

@@ -1,7 +1,16 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Surfaces.tsx
+* 
+* Panel, frame and inset surface components with the app's shared paddings and borders.
+* 
+*/
 import { Slot } from 'radix-ui';
 import type { ComponentProps, ReactNode } from 'react';
 import { Fragment } from 'react';
 import { cn } from '@/lib/cn';
+import { appImageUrl } from '@/lib/safe-url';
 
 interface SurfaceProps extends ComponentProps<'div'> {
     /** Render the child element with the surface styles (e.g. a <section> or <li>). */
@@ -47,11 +56,12 @@ export interface FrameProps extends ComponentProps<'img'> {
     frameClassName?: string;
 }
 
-/** A double-framed image (dark inner line, edge-coloured outer ring). */
-export function Frame({ className, frameClassName, alt = '', ...rest }: FrameProps) {
+/** A double-framed image (dark inner line, edge-coloured outer ring). A `src` the app may not load (see `appImageUrl`) leaves the frame empty. */
+export function Frame({ className, frameClassName, alt = '', src, ...rest }: FrameProps) {
+    const safe = typeof src === 'string' ? appImageUrl(src) : null;
     return (
         <span className={cn('umh-frame', frameClassName)}>
-            <img alt={alt} draggable={false} className={cn('block size-full object-cover', className)} {...rest} />
+            {safe ? <img alt={alt} draggable={false} className={cn('block size-full object-cover', className)} {...rest} src={safe} /> : null}
         </span>
     );
 }

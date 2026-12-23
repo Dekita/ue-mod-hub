@@ -1,11 +1,19 @@
-import type { Core, ModloaderService } from '../core';
-import { setModloaderManager } from './registry';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/modloader/index.ts
+* 
+* Creates the modloader service and exports its IPC handler registration.
+* 
+*/
 import { createModloaderManager } from './service';
+import type { ModloaderCore, ModloaderManager } from './service';
 
 export { registerModloaderHandlers } from './handlers';
 
-export function createModloaderService(core: Core): ModloaderService {
-    const manager = createModloaderManager(core);
-    setModloaderManager(core, manager);
-    return manager;
+export type { ModloaderManager } from './service';
+
+/** The full manager: `core.modloader` is its small side, the modloader handlers use the rest. */
+export function createModloaderService(core: ModloaderCore): ModloaderManager {
+    return createModloaderManager(core);
 }

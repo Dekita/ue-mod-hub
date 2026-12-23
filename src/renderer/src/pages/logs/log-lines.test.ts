@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/logs/log-lines.test.ts
+* 
+* Tests for log line parsing, covering level detection for app and UE4SS log formats.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { MAX_LINES, detectLevel, filterLines, parseLog } from './log-lines';
 

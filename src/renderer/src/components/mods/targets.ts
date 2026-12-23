@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/mods/targets.ts
+* 
+* Lists the mod install targets and resolves and labels them for the target selector.
+* 
+*/
 import type { InstallTarget, ModloaderKind, RevealTarget } from '@shared/types';
 import type { TFunction } from '@/i18n';
 

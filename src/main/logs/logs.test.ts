@@ -1,9 +1,17 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/logs/logs.test.ts
+* 
+* Tests for log tail reading and log file watching.
+* 
+*/
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { makeTempDir } from '../games/testing/fake-core';
+import { makeTempDir } from '../testing/fake-core';
 import { readTail } from './tail';
-import { LogWatchers } from './watchers';
+import { LogSubscriptions, LogWatchers } from './watchers';
 import type { FileWatcher } from './watchers';
 
 let temp: { dir: string; cleanup: () => void };
@@ -73,5 +81,50 @@ describe('LogWatchers', () => {
         watchers.releaseSender(7);
         expect(watchers.activeKeys()).toEqual(['ue4ss:g']);
         expect([...active.keys()]).toEqual(['/ue4ss.log']);
+    });
+});
+
+describe('LogSubscriptions', () => {
+    function setup() {
+        const active = new Map<string, () => void>();
+        const watcher: FileWatcher = {
+            watch: (path, listener) => void active.set(path, listener),
+            unwatch: (path) => void active.delete(path),
+        };
+        return { subscriptions: new LogSubscriptions(new LogWatchers(watcher)), active };
+    }
+
+    it('stops the poller after two watches without a game id and two unwatches', () => {
+        const { subscriptions, active } = setup();
+        // no game id sent: both resolved to the active game
+        subscriptions.watch(1, 'ue4ss', undefined, 'ue4ss:palworld', '/UE4SS.log', () => undefined);
+        subscriptions.watch(1, 'ue4ss', undefined, 'ue4ss:palworld', '/UE4SS.log', () => undefined);
+        subscriptions.unwatch(1, 'ue4ss', undefined);
+        expect(active.size).toBe(1);
+        subscriptions.unwatch(1, 'ue4ss', undefined);
+        expect(active.size).toBe(0);
+    });
+
+    it('follows the active game, and releases a watch whose game can no longer be resolved', () => {
+        const { subscriptions, active } = setup();
+        subscriptions.watch(1, 'ue4ss', undefined, 'ue4ss:a', '/a.log', () => undefined);
+        subscriptions.watch(1, 'ue4ss', undefined, 'ue4ss:b', '/b.log', () => undefined);
+        expect([...active.keys()]).toEqual(['/b.log']);
+        subscriptions.unwatch(1, 'ue4ss', undefined);
+        expect(active.size).toBe(0);
+
+        subscriptions.watch(2, 'dna', 'g', 'dna:g', '/dna.log', () => undefined);
+        subscriptions.unwatch(2, 'dna', 'g');
+        expect(active.size).toBe(0);
+    });
+
+    it("drops a closed window's watches and records", () => {
+        const { subscriptions, active } = setup();
+        subscriptions.watch(7, 'ue4ss', undefined, 'ue4ss:a', '/a.log', () => undefined);
+        subscriptions.watch(8, 'ue4ss', undefined, 'ue4ss:a', '/a.log', () => undefined);
+        subscriptions.releaseSender(7);
+        expect(active.size).toBe(1);
+        subscriptions.unwatch(8, 'ue4ss', undefined);
+        expect(active.size).toBe(0);
     });
 });

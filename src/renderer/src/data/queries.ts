@@ -1,5 +1,13 @@
-/** Convenience hooks for data the shell and many screens need. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/data/queries.ts
+* 
+* Convenience query hooks for app, settings, game and Nexus data used across the shell and screens.
+* 
+*/
 import { useQueryClient } from '@tanstack/react-query';
+import { mergeSettingsPatch } from '@shared/settings';
 import type { GameDefinition, ManagedGame, Settings, SettingsPatch } from '@shared/types';
 import { useCommandMutation, useCommandQuery } from './hooks';
 import { queryKeys } from './keys';
@@ -32,18 +40,6 @@ export function useActiveGameDefinition(): GameDefinition | null {
     return useGameDefinition(useActiveGame().game?.gameKey);
 }
 
-function mergeSettings(current: Settings, patch: SettingsPatch): Settings {
-    return {
-        ...current,
-        ...(patch.locale !== undefined ? { locale: patch.locale } : null),
-        ...(patch.devtools !== undefined ? { devtools: patch.devtools } : null),
-        appearance: { ...current.appearance, ...patch.appearance },
-        startup: { ...current.startup, ...patch.startup },
-        integrations: { ...current.integrations, ...patch.integrations },
-        updates: { ...current.updates, ...patch.updates },
-    };
-}
-
 /**
  * Updates settings with an optimistic cache write (switches and sliders feel instant) and rolls
  * back if main rejects the patch.
@@ -58,10 +54,12 @@ export function useUpdateSettings() {
             if (queryClient.isMutating({ mutationKey: ['cmd', 'settings.update'] }) <= 1) queryClient.setQueryData(key, settings);
         },
         onError: () => void queryClient.invalidateQueries({ queryKey: key }),
+        // The user count is cached for minutes; show or hide it as soon as the opt-in changes.
+        invalidate: ({ patch }) => (patch.integrations?.userCount !== undefined ? [queryKeys.command('app.userCount')] : []),
     });
     const preview = (patch: SettingsPatch) => {
         const current = queryClient.getQueryData<Settings>(key);
-        if (current) queryClient.setQueryData(key, mergeSettings(current, patch));
+        if (current) queryClient.setQueryData(key, mergeSettingsPatch(current, patch));
     };
     return {
         ...mutation,

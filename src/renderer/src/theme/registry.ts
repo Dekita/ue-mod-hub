@@ -1,17 +1,26 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/theme/registry.ts
+* 
+* Registers the available themes and exposes theme ids, lookup and the default and automatic theme
+* choices.
+* 
+*/
 import type { GameDefinition } from '@shared/types';
 import { deriveTokens, normalizeThemeVars } from './derive';
 import { GENERATED_THEMES } from './themes.generated';
-import { LEGACY_TOKEN_ALIASES, THEME_TOKENS } from './types';
+import { THEME_TOKENS } from './types';
 import type { ThemeDefinition, ThemeToken } from './types';
 
-export type { ThemeDefinition, ThemeToken } from './types';
+export type { ThemeDefinition } from './types';
 
 /** Stored theme id meaning "use the theme that belongs to the active game". */
 export const AUTO_THEME_ID = 'auto';
 /** The app's own theme: the only built-in one, and the fallback for games without a theme.css. */
 export const DEFAULT_THEME_ID = 'modhub';
 
-export const THEMES: readonly ThemeDefinition[] = GENERATED_THEMES;
+const THEMES: readonly ThemeDefinition[] = GENERATED_THEMES;
 const BY_ID = new Map(THEMES.map((theme) => [theme.id, theme]));
 
 const defaultTheme = (): ThemeDefinition => {
@@ -26,7 +35,7 @@ export function getThemeById(id: string | null | undefined): ThemeDefinition | n
 }
 
 /** Stored id of a game's theme (its config folder's theme.css). */
-export const gameThemeId = (gameKey: string) => `game:${gameKey}`;
+const gameThemeId = (gameKey: string) => `game:${gameKey}`;
 const GAME_THEME_ID = /^game:([a-z0-9][a-z0-9-]{0,39})$/;
 
 /**
@@ -115,8 +124,6 @@ export function themeStyle(theme: ThemeDefinition): Record<string, string> {
     if (hit) return hit;
     const style: Record<string, string> = {};
     for (const token of THEME_TOKENS) style[`--c-${token}`] = theme.tokens[token];
-    // Older names must resolve inside the scope too (on :root styles.css does this).
-    for (const [alias, token] of Object.entries(LEGACY_TOKEN_ALIASES)) style[`--c-${alias}`] = `var(--c-${token})`;
     styleCache.set(theme, style);
     return style;
 }

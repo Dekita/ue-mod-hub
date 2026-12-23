@@ -1,8 +1,17 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/validate.test.ts
+* 
+* Tests for matching game folders against the catalog and building their paths.
+* 
+*/
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GAME_CATALOG } from './testing/builtin-catalog';
-import { buildGamePaths, detectCustomLayout, matchCatalog, validateTarget } from './validate';
-import { makeTempDir, writeTree } from './testing/fake-core';
+import { detectCustomLayout, matchCatalog, matchesPathPattern, validateTarget } from './validate';
+import { buildGamePaths } from './game-paths';
+import { makeTempDir, writeTree } from '../testing/fake-core';
 
 let temp: { dir: string; cleanup: () => void };
 beforeEach(() => {
@@ -95,5 +104,25 @@ describe('detectCustomLayout', () => {
     it('rejects non-Unreal folders', async () => {
         writeTree(temp.dir, { 'Game.exe': '', 'data/file.bin': '' });
         expect(await detectCustomLayout(temp.dir)).toBeNull();
+    });
+});
+
+describe('matchesPathPattern', () => {
+    it('tells the demo from the full game by its folder, with either slash and any case', () => {
+        expect(matchesPathPattern('D:\\Steam\\steamapps\\common\\StellarBladeDemo', '/StellarBladeDemo')).toBe(true);
+        expect(matchesPathPattern('d:/steam/steamapps/common/stellarbladedemo', '/StellarBladeDemo')).toBe(true);
+        expect(matchesPathPattern('D:\\Steam\\steamapps\\common\\StellarBlade', '/StellarBladeDemo')).toBe(false);
+        expect(matchesPathPattern('D:\\Anything', undefined)).toBe(true);
+        expect(matchesPathPattern('D:\\Games\\Foo Demo', 'Demo$')).toBe(true);
+    });
+
+    it('never stalls on a pattern from a config, and matches nothing with one it does not run', () => {
+        const path = `C:/${','.repeat(250)}`;
+        const started = performance.now();
+        expect(matchesPathPattern(path, '^(.*?,?){18}#')).toBe(false);
+        expect(matchesPathPattern(`${path}!`, '^C:/(,+)+$')).toBe(false);
+        expect(performance.now() - started).toBeLessThan(500);
+        expect(matchesPathPattern('C:/aa', '(a)\\1')).toBe(false);
+        expect(matchesPathPattern('C:/a', '(?=a)')).toBe(false);
     });
 });

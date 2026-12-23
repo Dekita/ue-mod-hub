@@ -1,9 +1,17 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/modloader/source.test.ts
+* 
+* Tests for choosing the first usable loader release from GitHub and Nexus sources.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { AppError } from '@shared/errors';
 import type { ModloaderSource, ModloaderSpec, NexusFile, NexusState } from '@shared/types';
-import { resolveSource, sourceHints } from './source';
+import { latestRelease, resolveSource, sourceHints } from './source';
 import type { SourceDeps } from './source';
-import { nexusState, release } from './testing';
+import { nexusState, release } from './testing/fixtures';
 
 const spec = (...sources: ModloaderSource[]): ModloaderSpec => ({ kind: 'dna', required: false, sources, patches: {}, settings: {} });
 const NEXUS: ModloaderSource = { type: 'nexus', game: 'site', modId: 42 };
@@ -75,14 +83,23 @@ describe('resolveSource', () => {
         await expect(resolveSource(spec(GITHUB), value)).rejects.toMatchObject({ code: 'NETWORK', message: expect.stringContaining("GitHub's download limit") });
         const log: string[] = [];
         const fallback = await resolveSource(spec(GITHUB, { type: 'url', url: 'https://cdn.example.com/dna/DNA-1.0.zip' }), value, { log: (t) => log.push(t) });
-        expect(fallback).toEqual({ from: 'url', url: 'https://cdn.example.com/dna/DNA-1.0.zip', version: 'DNA-1.0', fileName: 'url-DNA-1.0.zip' });
+        expect(fallback).toMatchObject({ from: 'url', url: 'https://cdn.example.com/dna/DNA-1.0.zip', version: 'DNA-1.0', fileName: expect.stringMatching(/^url-[0-9a-f]{10}-DNA-1\.0\.zip$/) });
         expect(log.join('\n')).toContain('trying the next download source');
     });
 
     it('url: https only; a configured version label wins', async () => {
         const { value } = deps();
         await expect(resolveSource(spec({ type: 'url', url: 'http://example.com/x.zip' }), value)).rejects.toMatchObject({ code: 'FORBIDDEN' });
-        expect(await resolveSource(spec({ type: 'url', url: 'https://example.com/a%20b.zip', version: '2.0' }), value)).toMatchObject({ version: '2.0', fileName: 'url-a_b.zip' });
+        expect(await resolveSource(spec({ type: 'url', url: 'https://example.com/a%20b.zip', version: '2.0' }), value)).toMatchObject({ version: '2.0', fileName: expect.stringMatching(/^url-[0-9a-f]{10}-a_b\.zip$/) });
+    });
+
+    it('url: the cache name differs for different URLs with the same file name', async () => {
+        const { value } = deps();
+        const a = await resolveSource(spec({ type: 'url', url: 'https://example.com/v1/latest/download/UE4SS.zip' }), value);
+        const b = await resolveSource(spec({ type: 'url', url: 'https://example.com/v2/latest/download/UE4SS.zip' }), value);
+        const again = await resolveSource(spec({ type: 'url', url: 'https://example.com/v1/latest/download/UE4SS.zip' }), value);
+        expect(a.fileName).not.toBe(b.fileName);
+        expect(again.fileName).toBe(a.fileName);
     });
 
     it('nexus with Premium: the newest non-archived main file, or the configured file', async () => {
@@ -146,5 +163,30 @@ describe('sourceHints', () => {
         expect(sourceHints(spec(NEXUS), nexusState(true))).toEqual({ needsNexusLink: false, nexusUrl: 'https://www.nexusmods.com/site/mods/42?tab=files' });
         expect(sourceHints(spec(NEXUS), nexusState(true, false))).toMatchObject({ needsNexusLink: true });
         expect(sourceHints(spec(GITHUB), nexusState(false))).toEqual({ needsNexusLink: false, nexusUrl: null });
+    });
+});
+
+describe('latestRelease', () => {
+    const github = { [LATEST]: release('v2.0.0', 'DNA-2.0.0.zip') };
+
+    it('follows the source a reinstall would use, without downloading', async () => {
+        // Premium: the Nexus page's newest main file.
+        expect(await latestRelease('dna', [NEXUS, GITHUB], deps({ files: FILES, text: github }).value)).toEqual({
+            version: '1.3',
+            pinned: false,
+            needsNexusLink: false,
+            nexusUrl: 'https://www.nexusmods.com/site/mods/42',
+        });
+        // Free account: GitHub when the config lists it after Nexus, else Nexus through "Mod manager download".
+        expect(await latestRelease('dna', [NEXUS, GITHUB], deps({ files: FILES, text: github, state: nexusState(false) }).value)).toMatchObject({ version: 'v2.0.0', needsNexusLink: false });
+        expect(await latestRelease('dna', [NEXUS], deps({ files: FILES, state: nexusState(false) }).value)).toMatchObject({ version: '1.3', needsNexusLink: true });
+        // A fixed file, tag or link is pinned.
+        expect(await latestRelease('dna', [{ ...NEXUS, fileId: 2 }], deps({ files: FILES }).value)).toMatchObject({ version: '1.2', pinned: true });
+        expect(await latestRelease('dna', [{ type: 'url', url: 'https://x.test/DNA.zip', version: '1.0' }], deps().value)).toEqual({ version: '1.0', pinned: true, needsNexusLink: false, nexusUrl: null });
+    });
+
+    it('needs a linked account for a Nexus-only loader', async () => {
+        await expect(latestRelease('dna', [NEXUS], deps({ state: nexusState(false, false) }).value)).rejects.toMatchObject({ code: 'NEXUS_NO_KEY' });
+        expect(await latestRelease('dna', [NEXUS, GITHUB], deps({ text: github, state: nexusState(false, false) }).value)).toMatchObject({ version: 'v2.0.0' });
     });
 });

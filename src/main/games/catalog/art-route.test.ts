@@ -1,7 +1,15 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/catalog/art-route.test.ts
+* 
+* Tests for serving game art over app://game-art, including missing, hidden and non-GET requests.
+* 
+*/
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { appSchemeRouter } from '../../base/app-scheme';
-import { makeTempDir, writeTree } from '../testing/fake-core';
+import { makeTempDir, writeTree } from '../../testing/fake-core';
 import { serveGameArt } from './art-route';
 import type { ArtFile } from './loader';
 

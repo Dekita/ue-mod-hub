@@ -1,6 +1,11 @@
-/**
- * Fixture data for the development mock API (mock-api.ts). Never imported by production code.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/lib/mock-data.ts
+* 
+* Fixture data for the development mock API (mock-api.ts). Never imported by production code.
+* 
+*/
 import type {
     DetectedGame,
     GameDefinition,
@@ -10,26 +15,126 @@ import type {
     ModloaderSpec,
     ModloaderStatus,
     NexusFile,
+    NexusFileContents,
+    NexusImage,
+    NexusImageSet,
     NexusMod,
-    ServerEntry,
+    NexusModMedia,
     Settings,
     Ue4ssSettings,
 } from '@shared/types';
-import deltaCard from './mock-art/mgs-delta-card.webp';
-import palworldBg1 from './mock-art/palworld-bg1.webp';
-import palworldBg2 from './mock-art/palworld-bg2.webp';
-import palworldCard from './mock-art/palworld-card.webp';
-import stellarBg1 from './mock-art/stellar-blade-bg1.webp';
-import stellarCard from './mock-art/stellar-blade-card.webp';
+import deltaCard from '@games/mgs-delta/card.webp';
+import palworldBg1 from '@games/palworld/bg1.webp';
+import palworldBg2 from '@games/palworld/bg2.webp';
+import palworldCard from '@games/palworld/card.webp';
+import stellarBg1 from '@games/stellar-blade/bg1.webp';
+import stellarCard from '@games/stellar-blade/card.webp';
 import { parseThemeFile } from '@/theme/derive';
 
 const now = Date.now();
 const iso = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
 
-export const PICTURES = [
+const PICTURES = [
     'https://staticdelivery.nexusmods.com/mods/6063/images/1313/1313-1712987634-744711640.png',
     'https://staticdelivery.nexusmods.com/mods/6063/images/1678/1678-1720655960-891455967.png',
 ];
+
+/** Real (non-adult) pictures from each game's own Nexus pages, so a game's mock mods look like that game. */
+const GAME_PICTURES: Record<string, readonly string[]> = {
+    palworld: PICTURES,
+    stellarblade: [
+        'https://staticdelivery.nexusmods.com/mods/7804/images/1496/1496-1768001822-979061138.jpg',
+        'https://staticdelivery.nexusmods.com/mods/7804/images/390/390-1750074010-1897034149.jpeg',
+        'https://staticdelivery.nexusmods.com/mods/7804/images/232/232-1749844662-1422566644.png',
+        'https://staticdelivery.nexusmods.com/mods/7804/images/1711/1711-1753961877-1174651245.png',
+    ],
+    blackmythwukong: [
+        'https://staticdelivery.nexusmods.com/mods/6713/images/19/19-1724195836-598011896.jpeg',
+        'https://staticdelivery.nexusmods.com/mods/6713/images/55/55-1724402777-973226667.png',
+        'https://staticdelivery.nexusmods.com/mods/6713/images/405/405-1726164925-845943589.png',
+    ],
+    hogwartslegacy: [
+        'https://staticdelivery.nexusmods.com/mods/5113/images/69/69-1705173284-393995047.png',
+        'https://staticdelivery.nexusmods.com/mods/5113/images/56/56-1676078044-1810353298.png',
+        'https://staticdelivery.nexusmods.com/mods/5113/images/974/974-1683658178-882252426.png',
+    ],
+    finalfantasy7remake: [
+        'https://staticdelivery.nexusmods.com/mods/4202/images/74/74-1640037764-200561396.png',
+        'https://staticdelivery.nexusmods.com/mods/4202/images/590/590-1644777646-542549263.png',
+        'https://staticdelivery.nexusmods.com/mods/4202/images/99/99-1640328768-1177664674.png',
+    ],
+};
+const picturesOf = (slug: string): readonly string[] => GAME_PICTURES[slug] ?? [];
+
+/** The thumbnails Nexus serves next to a staticdelivery picture (same rule as main's `thumbnailsFor`). */
+function thumbs(picture: string | null): Pick<NexusMod, 'thumbnailUrl' | 'blurredThumbnailUrl'> {
+    const match = picture ? /^https:\/\/staticdelivery\.nexusmods\.com\/mods\/(\d+)\/images\/(\d+)\/([^/?#]+)$/.exec(picture) : null;
+    if (!match) return { thumbnailUrl: null, blurredThumbnailUrl: null };
+    const [, game, mod, file] = match as unknown as [string, string, string, string];
+    return {
+        thumbnailUrl: `https://staticdelivery.nexusmods.com/mods/${game}/images/thumbnails/${mod}/${file}`,
+        blurredThumbnailUrl: `https://images.nexusmods.com/mod-images/${game}/tb/med/${mod.slice(0, 2)}/${mod}/${file}`,
+    };
+}
+
+/** Every size of a real Nexus gallery picture (Pal Analyzer's), as v3 sends them. */
+function galleryImage(file: string, title = '', before: string | null = null): NexusImage {
+    const set = (name: string): NexusImageSet => ({
+        url: `https://staticdelivery.nexusmods.com/mods/6063/images/336/${name}`,
+        thumbUrl: `https://staticdelivery.nexusmods.com/mods/6063/images/thumbnails/336/${name}`,
+        largeUrl: `https://images.nexusmods.com/mod-images/6063/t/large/33/336/${name}`,
+        blurredThumbUrl: `https://images.nexusmods.com/mod-images/6063/tb/med/33/336/${name}`,
+        blurredLargeUrl: `https://images.nexusmods.com/mod-images/6063/tb/large/33/336/${name}`,
+    });
+    return { ...set(file), title, before: before ? set(before) : null };
+}
+
+/** Every size of one of a game's pictures (see GAME_PICTURES), as v3 sends them. */
+function gamePicture(picture: string, title = '', before: string | null = null): NexusImage | null {
+    const set = (url: string): NexusImageSet | null => {
+        const match = /^https:\/\/staticdelivery\.nexusmods\.com\/mods\/(\d+)\/images\/(\d+)\/([^/?#]+)$/.exec(url);
+        if (!match) return null;
+        const [, game, mod, file] = match as unknown as [string, string, string, string];
+        const { thumbnailUrl, blurredThumbnailUrl } = thumbs(url);
+        return {
+            url,
+            thumbUrl: thumbnailUrl ?? url,
+            largeUrl: `https://images.nexusmods.com/mod-images/${game}/t/large/${mod.slice(0, 2)}/${mod}/${file}`,
+            blurredThumbUrl: blurredThumbnailUrl,
+            blurredLargeUrl: `https://images.nexusmods.com/mod-images/${game}/tb/large/${mod.slice(0, 2)}/${mod}/${file}`,
+        };
+    };
+    const image = set(picture);
+    return image ? { ...image, title, before: before ? set(before) : null } : null;
+}
+
+/** The mock gallery: the mod's own picture first, then real Nexus pictures of its game, one a before/after pair. */
+export function nexusMedia(mod: NexusMod | undefined): NexusModMedia {
+    const own: NexusImage[] =
+        mod?.pictureUrl && mod.thumbnailUrl
+            ? [{ url: mod.pictureUrl, thumbUrl: mod.thumbnailUrl, largeUrl: mod.pictureUrl, blurredThumbUrl: mod.blurredThumbnailUrl, blurredLargeUrl: mod.blurredThumbnailUrl, title: '', before: null }]
+            : [];
+    const count = mod ? mod.modId % 7 : 5;
+    if (mod && mod.gameSlug !== 'palworld') {
+        const pictures = picturesOf(mod.gameSlug);
+        const gallery = pictures.length
+            ? Array.from({ length: count === 0 ? 0 : count + 1 }, (_, i) =>
+                  gamePicture(pictures[i % pictures.length] ?? '', i === 1 ? 'Before and after' : i === 3 ? 'Settings' : '', i === 1 ? (pictures[(i + 1) % pictures.length] ?? null) : null),
+              ).filter((image): image is NexusImage => image !== null)
+            : [];
+        return { gallery: [...own, ...gallery], tags: ['Quality of Life', mod.category ?? 'Gameplay'], category: mod.category, details: { ...mod, summary: '', createdAt: null, updatedAt: null } };
+    }
+    const gallery = [
+        galleryImage('336-1706999443-379970918.jpeg', 'Hovering a wild Pal'),
+        galleryImage('336-1706999453-1650373704.jpeg', 'Before and after: stats revealed', '336-1706999459-347194301.png'),
+        galleryImage('336-1706999465-1117050589.png'),
+        galleryImage('336-1706999550-525025725.png', 'Settings'),
+        galleryImage('336-1706999459-347194301.png'),
+        galleryImage('336-1706999443-379970918.jpeg', 'Again, for a longer strip'),
+        galleryImage('336-1706999465-1117050589.png'),
+    ].slice(0, count === 0 ? 0 : count + 1);
+    return { gallery: [...own, ...gallery], tags: ['Quality of Life', 'UE4SS', 'Utilities for Players'], category: 'Utilities', details: mod ? { ...mod, summary: '', createdAt: null, updatedAt: null } : null };
+}
 
 const UE4SS_GITHUB: ModloaderSource = { type: 'github', repo: 'UE4SS-RE/RE-UE4SS', tag: 'v3.0.1' };
 const UE4SS_CUSTOM: ModloaderSource = { type: 'url', url: 'https://github.com/Chrisr0/RE-UE4SS/releases/download/3.1.0-6/UE4SS_v3.1.0-6.zip', version: '3.1.0-6' };
@@ -66,12 +171,16 @@ function seeded(spec: ModloaderSpec, extra: Partial<ModloaderStatus> = {}): Modl
     return { ...statusFor(spec, false), ...extra };
 }
 
-/** Sample art bundled for the mock (the real app serves art from app://game-art/…). */
+/** Sample backdrops bundled for the mock (the real app serves art from app://game-art/…). */
 const ART = {
     palworld: { card: palworldCard, backgrounds: [palworldBg1, palworldBg2] },
     'stellar-blade': { card: stellarCard, backgrounds: [stellarBg1] },
     'mgs-delta': { card: deltaCard, backgrounds: [] },
 } as const;
+
+/** Every built-in game's card art, as the real catalog finds card.* in each game folder. */
+const CARD_FILES = import.meta.glob<string>('../../../../resources/games/*/card.webp', { query: '?url', import: 'default', eager: true });
+const cardOf = (key: string): string | null => Object.entries(CARD_FILES).find(([path]) => path.endsWith(`/games/${key}/card.webp`))?.[1] ?? null;
 
 /** The real theme.css of each built-in game folder (the app reads these in main). */
 const THEME_FILES = import.meta.glob<string>('../../../../resources/games/*/theme.css', { query: '?raw', import: 'default', eager: true });
@@ -83,7 +192,7 @@ const themeVarsOf = (key: string): Record<string, string> | null => {
 type GameExtras = Pick<GameDefinition, 'description' | 'source' | 'art' | 'themeVars'>;
 const extras = (key: string, description: string | null): GameExtras => {
     const art = ART[key as keyof typeof ART];
-    return { description, source: 'builtin', art: art ? { card: art.card, backgrounds: [...art.backgrounds] } : { card: null, backgrounds: [] }, themeVars: themeVarsOf(key) };
+    return { description, source: 'builtin', art: { card: art?.card ?? cardOf(key), backgrounds: art ? [...art.backgrounds] : [] }, themeVars: themeVarsOf(key) };
 };
 
 export const CATALOG: GameDefinition[] = [
@@ -194,7 +303,7 @@ export function initialGames(): ManagedGame[] {
             id: 'palworld.steam.game', gameKey: 'palworld', platform: 'steam', variant: 'game', name: 'Palworld', nexusSlug: 'palworld',
             path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Palworld',
             modloaders: [seeded(spec('palworld', 'game', 'ue4ss'), { state: 'installed', installedVersion: 'v3.0.1', installedFrom: 'github' })],
-            installedModCount: 6, enabledModCount: 5,
+            installedModCount: 6, enabledModCount: 5, buildId: '17500000',
         }),
         managed({
             id: 'stellar-blade.steam.game', gameKey: 'stellar-blade', platform: 'steam', variant: 'game', name: 'Stellar Blade', nexusSlug: 'stellarblade',
@@ -246,7 +355,7 @@ export function detectedGames(managed: ManagedGame[]): DetectedGame[] {
     const ids = new Set(managed.map((g) => g.id));
     const found: Omit<DetectedGame, 'alreadyManaged'>[] = [
         { gameKey: 'palworld', name: 'Palworld', platform: 'steam', variant: 'game', path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Palworld' },
-        { gameKey: 'palworld', name: 'Palworld Dedicated Server', platform: 'steam', variant: 'server', path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\PalServer' },
+        { gameKey: 'palworld', name: 'Palworld', platform: 'steam', variant: 'server', path: 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\PalServer' },
         { gameKey: 'stellar-blade', name: 'Stellar Blade', platform: 'steam', variant: 'game', path: 'D:\\SteamLibrary\\steamapps\\common\\StellarBlade' },
         { gameKey: 'hogwarts-legacy', name: 'Hogwarts Legacy', platform: 'epic', variant: 'game', path: 'D:\\Epic Games\\HogwartsLegacy' },
         { gameKey: 'mgs-delta', name: 'Metal Gear Solid Delta: Snake Eater', platform: 'steam', variant: 'game', path: 'D:\\SteamLibrary\\steamapps\\common\\MGSDelta' },
@@ -259,8 +368,10 @@ export const DEFAULT_SETTINGS: Settings = {
     locale: 'en',
     appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'same', textSize: 'md' },
     startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: true },
-    integrations: { nxmLinks: true, discordRpc: true },
-    updates: { auto: true },
+    integrations: { nxmLinks: true, discordRpc: true, userCount: true },
+    updates: { auto: true, checkGames: false },
+    network: { proxy: 'system', proxyUrl: '' },
+    installs: { skipManaged: true },
     devtools: false,
     onboarded: true,
     cacheDir: 'C:\\Users\\Demo\\AppData\\Roaming\\UE Mod Hub\\ModCache',
@@ -332,19 +443,92 @@ interface ModSeed {
     description: string;
     minutesAgo: number;
     adult?: boolean;
+    /** Version of the "Main File (old)" on the Files tab (what an out-of-date install has). */
+    previousVersion?: string;
+    category?: string;
 }
 
-const MOD_SEEDS: ModSeed[] = [
-    { modId: 1204, name: 'UE Mod Hub Companion', summary: 'Mod manager integration for Palworld servers.', author: 'DekitaRPG', version: '1.4.2', downloads: 48210, endorsements: 2210, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 30 },
-    { modId: 1313, name: 'Better Pal Storage', summary: 'Bigger Pal Box with element & level sorting.', author: 'BoxWizard', version: '2.1.0', downloads: 192840, endorsements: 8840, description: FRIENDLY_DESCRIPTION, minutesAgo: 90 },
-    { modId: 1678, name: 'Faster Base Workers', summary: 'Pals at your base work 50% faster. Configurable.', author: 'Lamball_Enjoyer', version: '0.9.3', downloads: 88112, endorsements: 3102, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 5 },
+/** A plain BBCode description for the non-Palworld mock mods. */
+const describe = (name: string, line: string, picture?: string) => `[center][size=5][b]${name}[/b][/size]
+[i]${line}[/i][/center]
+
+[heading]Installation[/heading]
+[list=1]
+[*]Install this mod through UE Mod Hub
+[*]Launch the game
+[/list]
+${picture ? `[img]${picture}[/img]` : ''}`;
+
+/** Test samples every game's feed carries: a hostile description and a very long name. */
+const SAMPLE_SEEDS: ModSeed[] = [
     { modId: 2001, name: 'Hostile Description Sample', summary: 'A mod whose description tries every injection trick. Should render inert.', author: '<script>alert(1)</script>', version: '6.6.6', downloads: 13, endorsements: 0, description: HOSTILE_DESCRIPTION, minutesAgo: 12 },
+    { modId: 1999, name: 'Very Long Mod Name That Keeps Going To Test Truncation In Cards And Lists Everywhere', summary: 'Tests overflow handling with a deliberately long summary that wraps onto several lines in narrow layouts and should be clamped nicely.', author: 'EdgeCase', version: '0.0.1-alpha+build.20251123', downloads: 7, endorsements: 1, description: '', minutesAgo: 3 },
+];
+
+const seed = (modId: number, name: string, summary: string, author: string, version: string, downloads: number, minutesAgo: number, extra: Partial<ModSeed> = {}): ModSeed => ({
+    modId, name, summary, author, version, downloads, endorsements: Math.round(downloads / 22), description: describe(name, summary), minutesAgo, ...extra,
+});
+
+const STELLAR_SEEDS: ModSeed[] = [
+    seed(301, 'Nikke Outfit Pack', 'Outfits from the Nikke collaboration for Eve, with matching hair.', 'NikkeFan', '1.2', 64_300, 60 * 20, { category: 'Outfits', previousVersion: '1.1' }),
+    seed(302, 'Photo Mode Unlocked', 'Free camera, no distance limit, and hides the HUD.', 'Shutterbug', '0.4', 38_900, 60 * 60, { category: 'Utilities' }),
+    seed(305, 'DekCNS Outfit Lists', 'Pick any outfit from a list in game, with DNA.', 'DekitaRPG', '1.1.0', 21_400, 60 * 30, { category: 'Utilities' }),
+    seed(306, 'Stellar Blade Tuner', 'Change combat timing, beta gain and drone cooldowns.', 'Tuner', '0.3.0', 9_870, 60 * 50, { category: 'Gameplay' }),
+    seed(307, 'Better Drone Scanner', 'The scan pulse reaches further and marks supply boxes.', 'Adam_Main', '2.0.1', 52_100, 60 * 4, { category: 'Gameplay' }),
+    seed(308, 'Xion Night Lighting', 'Warmer street lights and deeper shadows in Xion at night.', 'Lumen', '1.5', 17_750, 60 * 24 * 6, { category: 'Visuals' }),
+    seed(309, 'Skip Intro Videos', 'Straight to the title screen.', 'QuickStart', '1.0', 88_200, 60 * 24 * 40, { category: 'Utilities' }),
+    seed(310, 'Daring Outfit Recolours', 'Recoloured outfits. Marked as adult content.', 'Tailor', '1.0', 40_100, 60 * 9, { category: 'Outfits', adult: true, description: '[b]Adult-flagged sample.[/b] The picture is blurred until you choose to see it.' }),
+];
+
+const WUKONG_SEEDS: ModSeed[] = [
+    seed(410, 'Faster Staff Spin', 'The staff spin heavy attack winds up twice as fast.', 'Destined', '1.0', 31_200, 60 * 90, { category: 'Gameplay' }),
+    seed(411, 'Spirit Cooldown Tweaks', 'Shorter cooldowns for every spirit transformation.', 'MonkeyKing', '1.3.2', 45_800, 60 * 7, { category: 'Gameplay' }),
+    seed(412, 'Bigger Gourd', 'Two more gourd charges from the start.', 'Drinker', '0.9', 27_300, 60 * 24 * 2, { category: 'Gameplay' }),
+    seed(413, 'Clean HUD', 'Hides the HUD until you are in a fight.', 'Minimalist', '2.1', 19_600, 60 * 24 * 9, { category: 'User Interface' }),
+];
+
+const HOGWARTS_SEEDS: ModSeed[] = [
+    seed(510, 'Faster Brooms', 'Brooms fly 40% faster, boosted speed included.', 'Quidditch', '1.4', 72_400, 60 * 6, { category: 'Gameplay' }),
+    seed(511, 'No Spell Cooldowns', 'Cast every spell as often as you like.', 'Spellwright', '2.0', 98_100, 60 * 24 * 3, { category: 'Gameplay' }),
+    seed(512, 'Better Map Markers', 'Clearer icons and a filter for collectibles.', 'Cartographer', '1.1.0', 33_900, 60 * 24 * 12, { category: 'User Interface' }),
+    seed(513, 'Room of Requirement Unlocked', 'All decorations from the start.', 'Decorator', '0.8', 21_000, 60 * 40, { category: 'Miscellaneous' }),
+];
+
+/** Any other game: generic Unreal mods. */
+const GENERIC_SEEDS: ModSeed[] = [
+    seed(610, 'Skip Intro Videos', 'Straight to the title screen.', 'QuickStart', '1.0', 41_000, 60 * 24 * 5, { category: 'Utilities' }),
+    seed(611, 'Ultra Graphics Preset', 'Higher view distance and shadow quality than the menu allows.', 'Pixels', '2.2', 36_500, 60 * 8, { category: 'Visuals' }),
+    seed(612, 'FOV Slider', 'A field of view setting from 70 to 120.', 'WideEyes', '1.0.3', 29_800, 60 * 24 * 14, { category: 'Utilities' }),
+    seed(613, 'Photo Mode Plus', 'Free camera and a hidden HUD for screenshots.', 'Shutterbug', '0.6', 12_400, 60 * 30, { category: 'Utilities' }),
+];
+
+/** Each Nexus game's own mock mods (the samples are added to every game's feed). */
+const SEEDS_BY_SLUG: Record<string, ModSeed[]> = {};
+const seedsFor = (slug: string): ModSeed[] => SEEDS_BY_SLUG[slug] ?? GENERIC_SEEDS;
+/** The game a mock mod belongs to, and its seed, from its id. */
+function seedOf(modId: number): { slug: string | null; seed: ModSeed } | null {
+    for (const [slug, seeds] of Object.entries(SEEDS_BY_SLUG)) {
+        const found = seeds.find((m) => m.modId === modId);
+        if (found) return { slug, seed: found };
+    }
+    const found = GENERIC_SEEDS.find((m) => m.modId === modId) ?? SAMPLE_SEEDS.find((m) => m.modId === modId);
+    return found ? { slug: null, seed: found } : null;
+}
+
+/** The game's folder inside its install (Pal for Palworld, SB for Stellar Blade, …), for mock file paths. */
+const ROOT_BY_SLUG: Record<string, string> = { palworld: 'Pal', stellarblade: 'SB', blackmythwukong: 'b1', hogwartslegacy: 'Phoenix', finalfantasy7remake: 'End' };
+const rootOf = (modId: number) => ROOT_BY_SLUG[seedOf(modId)?.slug ?? ''] ?? 'Game';
+
+const PALWORLD_SEEDS: ModSeed[] = [
+    { modId: 1204, name: 'UE Mod Hub Companion', summary: 'Mod manager integration for Palworld servers.', author: 'DekitaRPG', version: '1.4.2', downloads: 48210, endorsements: 2210, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 30 },
+    { modId: 1313, name: 'Better Pal Storage', summary: 'Bigger Pal Box with element & level sorting.', author: 'BoxWizard', version: '2.1.0', previousVersion: '2.0.0', downloads: 192840, endorsements: 8840, description: FRIENDLY_DESCRIPTION, minutesAgo: 90 },
+    { modId: 1678, name: 'Faster Base Workers', summary: 'Pals at your base work 50% faster. Configurable.', author: 'Lamball_Enjoyer', version: '0.9.3', downloads: 88112, endorsements: 3102, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 5 },
     { modId: 1520, name: 'Night Sky Overhaul', summary: 'Rebuilt skybox with real constellations and a brighter moon.', author: 'Stargazer', version: '3.0', downloads: 30450, endorsements: 1820, description: 'Simple description with a link to [url=https://www.nexusmods.com]Nexus Mods[/url].\nNew lines become breaks.', minutesAgo: 60 * 24 * 3 },
     { modId: 1777, name: 'No Stamina Drain While Gliding', summary: 'Glide forever. That is the mod.', author: 'SkyPal', version: '1.0.1', downloads: 120400, endorsements: 5021, description: '[size=5]Glide forever.[/size]', minutesAgo: 60 * 24 * 10 },
-    { modId: 1890, name: 'Quality of Life Pack', summary: 'Dozens of small UI fixes, each one toggleable in the config file.', author: 'QoLGuy', version: '5.2.0', downloads: 76000, endorsements: 2500, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 48 },
-    { modId: 1999, name: 'Very Long Mod Name That Keeps Going To Test Truncation In Cards And Lists Everywhere', summary: 'Tests overflow handling with a deliberately long summary that wraps onto several lines in narrow layouts and should be clamped nicely.', author: 'EdgeCase', version: '0.0.1-alpha+build.20251123', downloads: 7, endorsements: 1, description: '', minutesAgo: 3 },
+    { modId: 1890, name: 'Quality of Life Pack', summary: 'Dozens of small UI fixes, each one toggleable in the config file.', author: 'QoLGuy', version: '5.2.0', previousVersion: '5.1.0', downloads: 76000, endorsements: 2500, description: FRIENDLY_DESCRIPTION, minutesAgo: 60 * 48 },
     { modId: 2100, name: 'Swimsuit Outfit Pack', summary: 'Adds beachwear outfits for every Pal tamer. Marked as adult content.', author: 'Tailor', version: '1.1', downloads: 51200, endorsements: 1404, description: '[b]Adult-flagged sample.[/b] The picture is blurred until you choose to see it.', minutesAgo: 60 * 7, adult: true },
 ];
+Object.assign(SEEDS_BY_SLUG, { palworld: PALWORLD_SEEDS, stellarblade: STELLAR_SEEDS, blackmythwukong: WUKONG_SEEDS, hogwartslegacy: HOGWARTS_SEEDS });
 
 const FILLER_NAMES = ['Better', 'Faster', 'Quieter', 'Brighter', 'Smarter', 'Bigger', 'Cozier', 'Wilder'];
 const FILLER_THINGS = ['Crafting', 'Pal Boxes', 'Farming', 'Base Lights', 'Gliders', 'Mining', 'Cooking', 'Inventory', 'Weather', 'Map Icons'];
@@ -362,6 +546,7 @@ export function manyNexusMods(gameSlug: string, count = 150): NexusMod[] {
             summary: `Generated mod #${i + 1} for list performance testing.`,
             description: `Generated description for [b]${name}[/b].`,
             pictureUrl: i % 4 === 3 ? null : (PICTURES[i % 2] ?? null),
+            ...thumbs(i % 4 === 3 ? null : (PICTURES[i % 2] ?? null)),
             downloads: 1000 + ((i * 7919) % 90000),
             endorsements: 10 + ((i * 104729) % 4000),
             adult: i % 37 === 5,
@@ -391,6 +576,7 @@ export function manyInstalledMods(count = 320): InstalledMod[] {
             archiveAvailable: i % 23 !== 7,
             installedAt: iso(i * 90),
             fileCount: 1 + (i % 12),
+            gameBuild: i % 5 === 0 ? '17000000' : '17500000',
             files: [`Pal/Content/Paks/~mods/Generated${i}_P.pak`],
             pictureUrl: nexus && i % 3 !== 2 ? (PICTURES[i % 2] ?? null) : null,
             summary: null,
@@ -399,13 +585,19 @@ export function manyInstalledMods(count = 320): InstalledMod[] {
 }
 
 export function nexusMods(gameSlug: string): NexusMod[] {
-    return MOD_SEEDS.map((seed, index) => ({
+    const pictures = picturesOf(gameSlug);
+    const own = seedsFor(gameSlug);
+    // The samples sit where they always did in Palworld's feed: fourth and eighth.
+    const seeds = [...own.slice(0, 3), SAMPLE_SEEDS[0]!, ...own.slice(3, 6), SAMPLE_SEEDS[1]!, ...own.slice(6)];
+    return seeds.map((seed, index) => ({
         modId: seed.modId,
         gameSlug,
         name: seed.name,
         summary: seed.summary,
         description: seed.description,
-        pictureUrl: index % 3 === 2 ? null : (PICTURES[index % 2] ?? null),
+        pictureUrl: pictureFor(pictures, index),
+        ...thumbs(pictureFor(pictures, index)),
+        category: seed.category ?? (index % 2 ? 'Gameplay' : 'Utilities'),
         version: seed.version,
         author: seed.author,
         uploaderName: seed.author,
@@ -421,13 +613,57 @@ export function nexusMods(gameSlug: string): NexusMod[] {
     }));
 }
 
+/** Every third mock mod has no picture; the rest take turns with the game's pictures. */
+function pictureFor(pictures: readonly string[], index: number): string | null {
+    return index % 3 === 2 || pictures.length === 0 ? null : (pictures[index % pictures.length] ?? null);
+}
+
+/** File id of a mock mod's current main file (`+1` is the old main file, `+2` the optional one). */
+export const latestFileId = (modId: number) => modId * 10 + 3;
+
+/** The Files tab of a mock mod: the main file at the mod's version, an optional file, and the previous main file. */
+/** Files inside a mock upload, shaped like a typical UE4SS + pak mod. Optional files are small. */
+export function nexusFileContents(modId: number, fileId: number): NexusFileContents | null {
+    const name = `Mod${modId}`;
+    const root = rootOf(modId);
+    if (fileId % 10 === 1) return null;
+    if (fileId % 10 === 2) return { entries: [{ path: `${name}_Extra_P.pak`, isDirectory: false, sizeBytes: 118_200 }], truncated: false };
+    return {
+        entries: [
+            { path: `${root}/`, isDirectory: true, sizeBytes: 0 },
+            { path: `${root}/Binaries/Win64/Mods/`, isDirectory: true, sizeBytes: 0 },
+            { path: `${root}/Binaries/Win64/Mods/${name}/Scripts/main.lua`, isDirectory: false, sizeBytes: 14_210 },
+            { path: `${root}/Binaries/Win64/Mods/${name}/Scripts/config.lua`, isDirectory: false, sizeBytes: 1_904 },
+            { path: `${root}/Binaries/Win64/Mods/${name}/enabled.txt`, isDirectory: false, sizeBytes: 0 },
+            { path: `${root}/Content/Paks/LogicMods/${name}_P.pak`, isDirectory: false, sizeBytes: 4_790_118 },
+            { path: 'README.txt', isDirectory: false, sizeBytes: 2_102 },
+        ],
+        truncated: false,
+    };
+}
+
 export function nexusFiles(modId: number): NexusFile[] {
+    const seed = seedOf(modId)?.seed;
+    const latest = seed?.version ?? '2.1.0';
+    const previous = seed?.previousVersion ?? (seed ? `${latest}-beta` : '2.0.0');
     return [
-        { fileId: modId * 10 + 3, name: 'Main File', fileName: `mod-${modId}-main-2.1.0.zip`, version: '2.1.0', category: 'main', isPrimary: true, sizeBytes: 4_812_334, uploadedAt: iso(90), description: 'The main file. Install this one.', changelogHtml: '<ul><li>Fixed sorting</li></ul>' },
-        { fileId: modId * 10 + 2, name: 'Optional: Extra Pages', fileName: `mod-${modId}-extra.zip`, version: '2.1.0', category: 'optional', isPrimary: false, sizeBytes: 120_400, uploadedAt: iso(95), description: 'Adds two more pages.', changelogHtml: null },
-        { fileId: modId * 10 + 1, name: 'Main File (old)', fileName: `mod-${modId}-main-2.0.0.zip`, version: '2.0.0', category: 'old', isPrimary: false, sizeBytes: 4_700_000, uploadedAt: iso(60 * 24 * 20), description: 'Previous version.', changelogHtml: null },
+        { fileId: latestFileId(modId), name: 'Main File', fileName: `mod-${modId}-main-${latest}.zip`, version: latest, category: 'main', isPrimary: true, sizeBytes: 4_812_334, uploadedAt: iso(90), description: 'The main file. Install this one.<br />Thanks for the support &lt;3', changelogHtml: '<ul><li>Fixed sorting</li></ul>' },
+        { fileId: modId * 10 + 2, name: 'Optional: Extra Pages', fileName: `mod-${modId}-extra.zip`, version: latest, category: 'optional', isPrimary: false, sizeBytes: 120_400, uploadedAt: iso(95), description: 'Adds two more pages.', changelogHtml: null },
+        { fileId: modId * 10 + 1, name: 'Main File (old)', fileName: `mod-${modId}-main-${previous}.zip`, version: previous, category: 'old', isPrimary: false, sizeBytes: 4_700_000, uploadedAt: iso(60 * 24 * 20), description: 'Previous version.', changelogHtml: null },
     ];
 }
+
+/**
+ * The Nexus file an installed mock mod came from: the main or old main file with its version.
+ * (Installed mods used to point at the latest main file whatever their version, so an out-of-date
+ * mod showed the newest file as "Installed" and offered "Reinstall" instead of "Update".)
+ */
+export function installedFileId(modId: number, version: string): number {
+    return nexusFiles(modId).find((f) => (f.category === 'main' || f.category === 'old') && f.version === version)?.fileId ?? latestFileId(modId);
+}
+
+/** The picture a mock mod has in its game's feed (what the app stores at install). */
+const catalogPicture = (slug: string, modId: number) => nexusMods(slug).find((m) => m.modId === modId)?.pictureUrl ?? null;
 
 export function initialMods(): Record<string, InstalledMod[]> {
     const nexusMod = (modId: number, name: string, version: string, enabled: boolean, target: InstalledMod['target'], pic: string | null, minutesAgo: number): InstalledMod => ({
@@ -437,14 +673,17 @@ export function initialMods(): Record<string, InstalledMod[]> {
         version,
         enabled,
         target,
-        nexus: { modId, fileId: modId * 10 + 3 },
+        nexus: { modId, fileId: installedFileId(modId, version) },
         archiveName: `mod-${modId}-main-${version}.zip`,
         archiveAvailable: true,
         installedAt: iso(minutesAgo),
         fileCount: 3 + (modId % 7),
-        files: [`Pal/Binaries/Win64/Mods/Mod${modId}/Scripts/main.lua`, `Pal/Binaries/Win64/Mods/Mod${modId}/enabled.txt`, `Pal/Content/Paks/~mods/Mod${modId}_P.pak`],
+        // Mods older than a week were installed before the (mock) game update.
+        gameBuild: minutesAgo > 60 * 24 * 7 ? '17000000' : '17500000',
+        files: [`${rootOf(modId)}/Binaries/Win64/Mods/Mod${modId}/Scripts/main.lua`, `${rootOf(modId)}/Binaries/Win64/Mods/Mod${modId}/enabled.txt`, `${rootOf(modId)}/Content/Paks/~mods/Mod${modId}_P.pak`],
         pictureUrl: pic,
-        summary: 'Installed from Nexus Mods.',
+        // The Nexus summary, as the real app stores it (the card already says where the mod came from).
+        summary: seedOf(modId)?.seed.summary ?? null,
     });
     return {
         'palworld.steam.game': [
@@ -465,36 +704,27 @@ export function initialMods(): Record<string, InstalledMod[]> {
                 archiveAvailable: false,
                 installedAt: iso(60 * 24),
                 fileCount: 1,
+                gameBuild: null,
                 files: ['Pal/Content/Paks/~mods/MyTweaks_P.pak'],
                 pictureUrl: null,
                 summary: null,
             },
         ],
         'stellar-blade.steam.game': [
-            nexusMod(301, 'Nikke Outfit Pack', '1.2', true, 'pakMods', PICTURES[1] ?? null, 60 * 24),
-            nexusMod(302, 'Photo Mode Unlocked', '0.4', true, 'ue4ssMods', null, 60 * 72),
+            nexusMod(301, 'Nikke Outfit Pack', '1.1', true, 'pakMods', catalogPicture('stellarblade', 301), 60 * 24),
+            nexusMod(302, 'Photo Mode Unlocked', '0.4', true, 'ue4ssMods', catalogPicture('stellarblade', 302), 60 * 72),
             nexusMod(305, 'DekCNS Outfit Lists', '1.1.0', true, 'dnaMods', null, 60 * 30),
         ],
         'stellar-blade.steam.demo': [
             nexusMod(305, 'DekCNS Outfit Lists', '1.1.0', true, 'dnaMods', null, 60 * 30),
             nexusMod(306, 'Stellar Blade Tuner', '0.3.0', true, 'dnaPatches', null, 60 * 50),
         ],
-        'black-myth-wukong.steam.game': [nexusMod(410, 'Faster Staff Spin', '1.0', true, 'dnaPatches', null, 60 * 90)],
+        'black-myth-wukong.steam.game': [nexusMod(410, 'Faster Staff Spin', '1.0', true, 'dnaPatches', catalogPicture('blackmythwukong', 410), 60 * 90)],
         'palworld.steam.server': [],
         'hogwarts-legacy.epic.game': [],
         'ff7remake.steam.game': [],
         'ff7rebirth.steam.game': [],
     };
-}
-
-export function servers(): ServerEntry[] {
-    return [
-        { id: 'srv-1', gameKey: 'palworld', name: 'Pal Paradise [PvE] Modded', description: 'Friendly PvE community. Boosted rates, weekly events. Join our Discord!', longDescription: '## Rules\n- Be nice\n- No griefing\n\n[Website](https://example.com) · [Bad link](javascript:alert(1))\n\n<script>alert(1)</script>', splashUrl: PICTURES[0] ?? null, logoUrl: null, gameVersion: 'v0.6.1', platform: 'steam', players: 23, maxPlayers: 32, hasPassword: false, discordInvite: 'https://discord.gg/WyTdramBkm', requiredModCount: 4, optionalModCount: 2, hasSavedPassword: false },
-        { id: 'srv-2', gameKey: 'palworld', name: 'Hardcore Survival 2x', description: 'Permadeath, no fast travel, hunger x2. Password on Discord.', longDescription: null, splashUrl: PICTURES[1] ?? null, logoUrl: null, gameVersion: 'v0.6.1', platform: 'steam', players: 7, maxPlayers: 16, hasPassword: true, discordInvite: null, requiredModCount: 2, optionalModCount: 0, hasSavedPassword: true },
-        { id: 'srv-3', gameKey: 'palworld', name: `${String.fromCharCode(0x202e)}gnirts desrever${String.fromCharCode(0x202c)} Bidi trick server`, description: 'Tests that untrusted text is rendered as plain text <b>not bold</b>.', longDescription: null, splashUrl: null, logoUrl: null, gameVersion: null, platform: null, players: null, maxPlayers: null, hasPassword: false, discordInvite: null, requiredModCount: 0, optionalModCount: 0, hasSavedPassword: false },
-        { id: 'srv-4', gameKey: 'palworld', name: 'Vanilla+ Friends', description: 'Unmodded server with a couple of optional quality-of-life mods. Casual pace, no wipes.', longDescription: 'Optional mods make building nicer but you can join without them.', splashUrl: PICTURES[1] ?? null, logoUrl: PICTURES[0] ?? null, gameVersion: 'v0.6.1', platform: 'steam', players: 32, maxPlayers: 32, hasPassword: false, discordInvite: 'https://discord.gg/example', requiredModCount: 0, optionalModCount: 3, hasSavedPassword: false },
-        { id: 'srv-5', gameKey: 'palworld', name: 'Private Guild Hall', description: 'Guild members only. Ask an officer for the password.', longDescription: null, splashUrl: null, logoUrl: null, gameVersion: 'v0.6.0', platform: 'steam', players: 3, maxPlayers: 10, hasPassword: true, discordInvite: null, requiredModCount: 6, optionalModCount: 1, hasSavedPassword: false },
-    ];
 }
 
 export const UE4SS_SETTINGS: Ue4ssSettings = {
@@ -528,6 +758,19 @@ export function appLogLine(i: number, at = new Date()): string {
 export function initialAppLog(lines = 1500): string {
     const start = now - lines * 1000;
     return Array.from({ length: lines }, (_, i) => appLogLine(i, new Date(start + i * 1000))).join('\n');
+}
+
+export function initialDnaLog(): string {
+    const lines = [
+        '[2025-11-23 19:40:02.118] [info] DNA:UE 1.2.0 starting',
+        '[2025-11-23 19:40:02.120] [info] Loaded config from DNA/Saved/DNA.ini',
+        '[2025-11-23 19:40:02.341] [info] Found 2 mods in DNA/Mods',
+        "[2025-11-23 19:40:02.402] [info] Loaded mod 'PhotoModePlus'",
+        "[2025-11-23 19:40:02.455] [warn] Patch 'OutfitFix' targets build 1.010, game is 1.012",
+        "[2025-11-23 19:40:02.501] [error] Mod 'BrokenThing' failed to load: missing export DnaModInit",
+        '[2025-11-23 19:40:03.000] [info] Hooks installed, handing over to the game',
+    ];
+    return lines.join('\n');
 }
 
 export function initialUe4ssLog(): string {

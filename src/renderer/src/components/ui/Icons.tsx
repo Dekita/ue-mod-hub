@@ -1,8 +1,27 @@
-/**
- * The few hand-drawn icons the shell needs (inline SVG, no icon font). Decorative: always
- * aria-hidden; the control carrying them has the label.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/Icons.tsx
+* 
+* The few hand-drawn icons the shell needs (inline SVG, no icon font). Decorative: always
+* aria-hidden; the control carrying them has the label.
+* 
+*/
+import { useId } from 'react';
 import { cn } from '@/lib/cn';
+
+// The few stock glyphs screens use (inside an IconButton, a link or a stat): taken from here, never
+// from 'lucide-react' directly, so the set stays small and in one place.
+export {
+    ChevronLeft as ChevronLeftIcon,
+    ChevronRight as ChevronRightIcon,
+    Download as DownloadIcon,
+    ExternalLink as ExternalLinkIcon,
+    Maximize2 as ExpandIcon,
+    ThumbsUp as ThumbsUpIcon,
+    UserRound as UserIcon,
+    X as ThinCrossIcon,
+} from 'lucide-react';
 
 interface IconProps {
     className?: string;
@@ -50,6 +69,66 @@ export function WindowIcon({ glyph, className }: IconProps & { glyph: WindowGlyp
                 </>
             ) : null}
             {glyph === 'close' ? <path d="M1.5 1.5l9 9M10.5 1.5l-9 9" strokeLinecap="round" /> : null}
+        </svg>
+    );
+}
+
+/**
+ * The app's own mark (the "Patch": a D-pad with a plaster on a rounded diamond), drawn in the active
+ * theme's colours so it follows the theme like the rest of the shell. Static copy for the build icons:
+ * resources/images/icon.svg (the default theme's colours).
+ */
+export function AppLogo({ className }: IconProps) {
+    const id = 'umh-logo-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
+    // Outline: a near-black tinted with the primary, and the D-pad a near-white one, so both read on any
+    // theme (on-pri is dark on themes with a light primary, which would sink the D-pad into its outline).
+    const ink = 'color-mix(in srgb, var(--c-pri) 18%, #0b0712)';
+    return (
+        <svg viewBox="0 0 512 512" className={cn('size-6', className)} aria-hidden>
+            <defs>
+                <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" style={{ stopColor: 'var(--c-pri-hi)' }} />
+                    <stop offset="1" style={{ stopColor: 'color-mix(in srgb, var(--c-pri) 58%, #000)' }} />
+                </linearGradient>
+            </defs>
+            {/* The art is drawn with ~43px to spare per side; scale it to fill the box, leaving ~2px (as in icon.svg). */}
+            <g transform="translate(-49.28 -49.28) scale(1.1925)">
+                <path
+                    d="M 164.1 97.9 Q 256 6 347.9 97.9 L 414.1 164.1 Q 506 256 414.1 347.9 L 347.9 414.1 Q 256 506 164.1 414.1 L 97.9 347.9 Q 6 256 97.9 164.1 Z"
+                    fill={`url(#${id})`}
+                    style={{ stroke: ink }}
+                    strokeWidth={18}
+                    strokeLinejoin="round"
+                />
+                <g transform="translate(25.1 25.1) scale(0.902)">
+                    <path
+                        d="M 222 90 H 290 Q 316 90 316 116 V 196 H 396 Q 422 196 422 222 V 290 Q 422 316 396 316 H 316 V 396 Q 316 422 290 422 H 222 Q 196 422 196 396 V 316 H 116 Q 90 316 90 290 V 222 Q 90 196 116 196 H 196 V 116 Q 196 90 222 90 Z"
+                        style={{ fill: 'color-mix(in srgb, var(--c-pri-hi) 10%, #f6f4fa)', stroke: ink }}
+                        strokeWidth={18}
+                        strokeLinejoin="round"
+                    />
+                    <g style={{ fill: 'var(--c-pri)' }}>
+                        <polygon points="256,112 234,145 278,145" />
+                        <polygon points="256,400 234,367 278,367" />
+                        <polygon points="112,256 145,234 145,278" />
+                        <polygon points="400,256 367,234 367,278" />
+                    </g>
+                    <g transform="rotate(-40 256 256)">
+                        <rect x="101.5" y="202" width="309" height="108" rx="54" style={{ fill: 'var(--c-warning-ink)', stroke: ink }} strokeWidth={18} />
+                        {/* Strip and dots: the plaster's own colour darkened, not --c-warning, which some themes
+                            set almost equal to (or lighter than) --c-warning-ink. */}
+                        <g style={{ fill: 'color-mix(in srgb, var(--c-warning-ink) 68%, #000)' }}>
+                            <rect x="202" y="211" width="108" height="90" />
+                            <circle cx="150.1" cy="236.6" r="7.6" />
+                            <circle cx="150.1" cy="275.4" r="7.6" />
+                            <circle cx="185.7" cy="256" r="7.6" />
+                            <circle cx="361.9" cy="236.6" r="7.6" />
+                            <circle cx="361.9" cy="275.4" r="7.6" />
+                            <circle cx="326.3" cy="256" r="7.6" />
+                        </g>
+                    </g>
+                </g>
+            </g>
         </svg>
     );
 }

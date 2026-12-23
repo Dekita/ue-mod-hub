@@ -1,14 +1,20 @@
-/**
- * Minimal BBCode parser for Nexus Mods descriptions. Produces a plain AST (no HTML strings);
- * SafeBBCode turns it into React elements. Pure and synchronous so it can be unit tested.
- *
- * Rules:
- *  - Known tags only; anything else stays literal text.
- *  - Closing tags without an opener are literal text; unclosed tags are closed at the end.
- *  - Nesting deeper than MAX_DEPTH is rendered as literal text (bounded recursion).
- *  - `<br>` is a line break; HTML entities are decoded into text (React escapes them again).
- *  - code / img / youtube / [url]x[/url] take their content verbatim.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/safe/bbcode.ts
+* 
+* Minimal BBCode parser for Nexus Mods descriptions. Produces a plain AST (no HTML strings);
+* SafeBBCode turns it into React elements. Pure and synchronous so it can be unit tested.
+* 
+* Rules:
+*  - Known tags only; anything else stays literal text.
+*  - Closing tags without an opener are literal text; unclosed tags are closed at the end.
+*  - Nesting deeper than MAX_DEPTH is rendered as literal text (bounded recursion).
+*  - `<br>` is a line break; HTML entities are decoded into text (React escapes them again).
+*  - code / img / youtube / [url]x[/url] take their content verbatim.
+* 
+*/
+import { decodeEntities } from './entities';
 
 export type BBNode =
     | { type: 'text'; text: string }
@@ -42,49 +48,61 @@ const RAW = new Set<string>(['code', 'img', 'youtube']);
 
 export const MAX_DEPTH = 24;
 
-const TOKEN = /\[(\/)?([a-z*]{1,10}[1-6]?)(?:=("[^"\]\n]*"|'[^'\]\n]*'|[^\]\n]*))?\]|<br\s*\/?>|\r?\n/gi;
+/**
+ * A `<br>`, a line break, or the start of a tag: `[name]`, `[/name]` or `[name=`. The parameter
+ * after the `=` is read by hand (see tokenizer): as part of the pattern, every `[x=` with no `]`
+ * on its line was scanned to the end of that line again, which is quadratic on a description full
+ * of them and froze the window.
+ */
+const HEAD = /\[(\/)?([a-z*]{1,10}[1-6]?)(?:(\])|=)|<br\s*\/?>|\r?\n/gi;
 
-// ─────────────────────────── entities ───────────────────────────
+export interface BBToken {
+    index: number;
+    /** Source text of the whole token. */
+    whole: string;
+    slash: boolean;
+    /** Tag name as written; empty for a `<br>` or a line break. */
+    name: string;
+    /** Text between `=` and `]` as written; undefined without an `=`. */
+    param: string | undefined;
+}
 
-const NAMED_ENTITIES: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-    apos: "'",
-    nbsp: String.fromCharCode(0xa0),
-    ndash: '–',
-    mdash: '—',
-    hellip: '…',
-    copy: '©',
-    reg: '®',
-    trade: '™',
-    laquo: '«',
-    raquo: '»',
-    lsquo: '‘',
-    rsquo: '’',
-    ldquo: '“',
-    rdquo: '”',
-    bull: '•',
-    middot: '·',
-    deg: '°',
-    times: '×',
-    euro: '€',
-    pound: '£',
-};
+/** Finds `ch` at or after a position, remembering the answer so a run of lookups walks the source once. */
+function finder(source: string, ch: string): (from: number) => number {
+    let asked = -1;
+    let found = -1;
+    return (from) => {
+        if (asked !== -1 && from >= asked && (found === -1 || found >= from)) return found;
+        asked = from;
+        found = source.indexOf(ch, from);
+        return found;
+    };
+}
 
-/** Decodes HTML entities into plain text. Never produces markup: the result is rendered as text. */
-export function decodeEntities(text: string): string {
-    if (!text.includes('&')) return text;
-    return text.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi, (match, body: string) => {
-        if (body[0] === '#') {
-            const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-            // Drop NUL, surrogates and out-of-range code points.
-            if (!Number.isFinite(code) || code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return '';
-            return String.fromCodePoint(code);
+/**
+ * Reads the tokens of a source: the returned function gives the first token at or after a position,
+ * or null. A parameter is everything up to the first `]` on the same line (quotes included);
+ * a `[name=` with no `]` on its line is not a token.
+ */
+export function tokenizer(source: string): (from: number) => BBToken | null {
+    const nextClose = finder(source, ']');
+    const nextBreak = finder(source, '\n');
+    const head = new RegExp(HEAD.source, HEAD.flags);
+    return (from) => {
+        head.lastIndex = from;
+        let match: RegExpExecArray | null;
+        while ((match = head.exec(source)) !== null) {
+            const [text, slash, name, closed] = match;
+            if (text[0] !== '[' || closed) return { index: match.index, whole: text, slash: Boolean(slash), name: name ?? '', param: undefined };
+            const paramStart = match.index + text.length;
+            const close = nextClose(paramStart);
+            const lineEnd = nextBreak(paramStart);
+            if (close !== -1 && (lineEnd === -1 || close < lineEnd)) {
+                return { index: match.index, whole: source.slice(match.index, close + 1), slash: Boolean(slash), name: name ?? '', param: source.slice(paramStart, close) };
+            }
         }
-        return NAMED_ENTITIES[body.toLowerCase()] ?? match;
-    });
+        return null;
+    };
 }
 
 function cleanParam(raw: string | undefined): string | null {
@@ -103,9 +121,24 @@ interface Frame {
     raw: string;
 }
 
+/** Longest source parsed; Nexus caps descriptions far below this, so only junk is cut. */
+export const MAX_BBCODE_LENGTH = 500_000;
+
 export function parseBBCode(input: string): BBNode[] {
-    const source = typeof input === 'string' ? input : '';
+    const source = typeof input === 'string' ? input.slice(0, MAX_BBCODE_LENGTH) : '';
     const lower = source.toLowerCase();
+    /**
+     * Per closing tag, the position from which it is known not to occur. Without it every unclosed
+     * `[img]` would search to the end again: quadratic on a description full of them.
+     */
+    const noCloserFrom = new Map<string, number>();
+    const findCloser = (closeTag: string, from: number): number => {
+        const missing = noCloserFrom.get(closeTag);
+        if (missing !== undefined && from >= missing) return -1;
+        const end = lower.indexOf(closeTag, from);
+        if (end === -1) noCloserFrom.set(closeTag, Math.min(from, missing ?? from));
+        return end;
+    };
     // Nexus HTML-ish descriptions use <br /> for breaks; raw newlines there are just formatting.
     const newlinesAreBreaks = !/<br\s*\/?>/i.test(source);
 
@@ -121,12 +154,12 @@ export function parseBBCode(input: string): BBNode[] {
         else target.push({ type: 'text', text });
     };
 
-    TOKEN.lastIndex = 0;
+    const nextToken = tokenizer(source);
     let cursor = 0;
-    let match: RegExpExecArray | null;
-    while ((match = TOKEN.exec(source)) !== null) {
-        const [whole, slash, rawName, rawParam] = match;
-        const start = match.index;
+    let token: BBToken | null;
+    while ((token = nextToken(cursor)) !== null) {
+        const { whole, slash, name: rawName, param: rawParam } = token;
+        const start = token.index;
         if (start > cursor) pushText(decodeEntities(source.slice(cursor, start)));
         cursor = start + whole.length;
 
@@ -140,7 +173,7 @@ export function parseBBCode(input: string): BBNode[] {
             continue;
         }
 
-        const lowered = (rawName ?? '').toLowerCase();
+        const lowered = rawName.toLowerCase();
         const name = ALIASES[lowered] ?? lowered;
 
         if (slash) {
@@ -159,30 +192,30 @@ export function parseBBCode(input: string): BBNode[] {
         const isRawUrl = name === 'url' && param === null;
         if (RAW.has(name) || isRawUrl) {
             const closeTag = `[/${lowered}]`;
-            const end = lower.indexOf(closeTag, cursor);
+            const end = findCloser(closeTag, cursor);
             if (end === -1) {
                 pushText(whole);
                 continue;
             }
             current().push({ type: 'raw', name: name as RawTag, param, content: decodeEntities(source.slice(cursor, end)) });
             cursor = end + closeTag.length;
-            TOKEN.lastIndex = cursor;
             continue;
+        }
+
+        if (name === '*') {
+            // A list item closes the previous item and anything left open inside it, so one
+            // unclosed tag cannot swallow the rest of the list; outside a list it is literal text.
+            const list = findOpen(stack, 'list');
+            if (list === -1) {
+                pushText(whole);
+                continue;
+            }
+            stack.length = list + 1;
         }
 
         if (!CONTAINER.has(name) || stack.length >= MAX_DEPTH) {
             pushText(whole);
             continue;
-        }
-
-        if (name === '*') {
-            // A list item closes the previous item; outside a list it is literal text.
-            const top = stack[stack.length - 1];
-            if (top?.name === '*') stack.pop();
-            if (stack[stack.length - 1]?.name !== 'list') {
-                pushText(whole);
-                continue;
-            }
         }
 
         const node: Extract<BBNode, { type: 'tag' }> = { type: 'tag', name: name as ContainerTag, param, children: [] };

@@ -1,8 +1,8 @@
 
 ### How To Install
-- Download the latest exe release version from [HERE](https://github.com/Dekita/palhub-client/releases). 
+- Download the latest exe release version from [HERE](https://github.com/dekita/ue-mod-hub/releases/latest). 
 - Once downloaded extract and then run the installer.
-- PalHUB Client is now installed on your PC. Enjoy <3
+- UE Mod Hub is now installed on your PC. Enjoy <3
 
 Future releases will automatically download when you launch the application. 
 <hr class="mt-1">

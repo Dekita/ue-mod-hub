@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/deeplinks.test.ts
+* 
+* Tests for finding nxm:// links in a command line.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { findNxmArg } from './deeplinks';
 

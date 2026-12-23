@@ -1,5 +1,13 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/data/stores.ts
+* 
+* Zustand stores for UI-only state such as activity panel, window maximize and onboarding dismissal.
+* 
+*/
 import { create } from 'zustand';
-import type { NxmRequest } from '@shared/types';
+import type { NxmRequest, PlanDownloads } from '@shared/types';
 
 /** UI state that is not server data. */
 interface UiState {
@@ -23,6 +31,9 @@ export const useUiStore = create<UiState>((set) => ({
     dismissOnboarding: () => set({ onboardingDismissed: true }),
 }));
 
+/** Opens the Activity dialog, from anywhere (also outside React). */
+export const openActivity = (): void => useUiStore.getState().setActivityOpen(true);
+
 /** nxm:// links waiting for the user's decision (filled by EventBridge). */
 interface NxmState {
     queue: NxmRequest[];
@@ -38,4 +49,24 @@ export const useNxmStore = create<NxmState>((set) => ({
             return { queue: [...s.queue, ...requests.filter((r) => !known.has(r.token))] };
         }),
     remove: (token) => set((s) => ({ queue: s.queue.filter((r) => r.token !== token) })),
+}));
+
+/**
+ * Where the files stand that a collection preview waits for (the ones the user downloads from the mod
+ * pages), by plan: what `mods.watchPlan` answered, then kept current by EventBridge.
+ */
+export const usePlanDownloads = create<{ byPlan: Record<string, PlanDownloads>; set: (downloads: PlanDownloads) => void; forget: (planId: string) => void }>((set) => ({
+    byPlan: {},
+    set: (downloads) => set((s) => ({ byPlan: { ...s.byPlan, [downloads.planId]: downloads } })),
+    forget: (planId) =>
+        set((s) => {
+            const { [planId]: _gone, ...rest } = s.byPlan;
+            return { byPlan: rest };
+        }),
+}));
+
+/** A dropped mod archive waiting for the Mods page to open its install dialog (set by GlobalDrop). */
+export const useDroppedModArchive = create<{ path: string | null; set: (path: string | null) => void }>((set) => ({
+    path: null,
+    set: (path) => set({ path }),
 }));

@@ -1,16 +1,24 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/modloader/dna.test.ts
+* 
+* Tests for installing and uninstalling the DNA mod loader for Stellar Blade.
+* 
+*/
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ModloaderSpec } from '@shared/types';
 import type { NexusService, ResolvedGame } from '../core';
 import { GAME_CATALOG } from '../games/testing/builtin-catalog';
-import { createFakeCore, makeTempDir, writeTree } from '../games/testing/fake-core';
-import type { FakeCore } from '../games/testing/fake-core';
+import { createFakeCore, makeTempDir, writeTree } from '../testing/fake-core';
+import type { FakeCore } from '../testing/fake-core';
 import { findDnaTree } from './drivers';
-import { BACKUP_DIR, RECORD_FILE } from './record';
+import { LOADER_BACKUP_DIR as BACKUP_DIR, MODLOADER_RECORD_FILE as RECORD_FILE } from '../game-files/app-files';
 import { createModloaderManager } from './service';
 import type { ModloaderManager } from './service';
-import { nexusState, release, resolvedGame } from './testing';
+import { nexusState, release, resolvedGame } from './testing/fixtures';
 
 let temp: { dir: string; cleanup: () => void };
 let fake: FakeCore;
@@ -54,14 +62,16 @@ beforeEach(async () => {
     const definition = GAME_CATALOG.find((g) => g.key === 'stellar-blade')!;
     game = await resolvedGame(definition, 'game', 'steam', root, [...definition.variants.game!.modloaders, DNA_SPEC]);
     fake.core.games = {
+        configs: { inspectArchive: async () => Promise.reject(new Error('not used')), importArchive: async () => Promise.reject(new Error('not used')) },
         resolve: async () => game,
         refresh: async () => undefined,
         list: async () => [],
         catalog: () => [],
         findByNexusSlug: async () => null,
+        summaries: async () => [],
         launch: async () => undefined,
     };
-    fake.core.nexus = { state: () => nexusState(false), pendingNxm: () => [], takeNxmToken: () => null } as unknown as NexusService;
+    fake.core.nexus = { state: () => nexusState(false), pendingNxm: () => [], nxmGrant: () => null } as unknown as NexusService;
     manager = createModloaderManager(fake.core);
     publish('1.0', releaseZip('1.0', { 'SB/DNA/Mods/DekCNS/DekCNS.dll': 'cns 1.0', 'SB/DNA/Mods/DekCNS/manifest.json': '{}' }));
 });
@@ -192,10 +202,93 @@ describe('DNA:UE driver', () => {
         expect(await dnaStatus()).toMatchObject({ state: 'installed', external: false, installedVersion: 'v1.0' });
     });
 
+    it('reports a switched-off DNA (enabled: false) only once it is found installed, and can take it over', async () => {
+        game = { ...game, modloaderSpecs: game.modloaderSpecs.filter((s) => s.kind !== 'dna'), hiddenModloaderSpecs: [{ ...DNA_SPEC, required: true }] };
+        expect((await manager.status(game)).map((s) => s.kind)).toEqual(['ue4ss']);
+
+        writeTree(sb(), { 'Binaries/Win64/version.dll': 'dna by hand', 'DNA/DNA.dll': 'by hand' });
+        expect((await manager.status(game)).map((s) => s.kind)).toEqual(['ue4ss', 'dna']);
+        expect(await dnaStatus()).toMatchObject({ state: 'installed', external: true, required: false });
+
+        await install();
+        expect(await dnaStatus()).toMatchObject({ state: 'installed', external: false, installedVersion: 'v1.0' });
+    });
+
+    it('reports a DNA the config does not list at all once found installed, as unlisted with nothing to reinstall from', async () => {
+        game = { ...game, modloaderSpecs: game.modloaderSpecs.filter((s) => s.kind !== 'dna'), hiddenModloaderSpecs: [] };
+        expect((await manager.status(game)).map((s) => s.kind)).toEqual(['ue4ss']);
+
+        writeTree(sb(), { 'DNA/DNA.dll': 'by hand' });
+        expect(await dnaStatus()).toMatchObject({ state: 'installed', external: true, required: false, unlisted: true, nexusUrl: null });
+        await expect(install()).rejects.toMatchObject({ code: 'UNSUPPORTED' });
+    });
+
     it('refuses an archive that is not a DNA release, and drops nothing into the game', async () => {
         publish('3.0', { 'README.txt': 'x', 'Other/thing.dll': 'x' });
         await expect(install()).rejects.toMatchObject({ code: 'ARCHIVE_INVALID' });
         expect(readdirSync(sb()).sort()).toEqual(['Binaries', 'Content']);
+    });
+});
+
+describe('DNA:UE parts (per-game profile)', () => {
+    const PROFILE_API = 'https://api.github.com/repos/owner/profile/releases/latest';
+    const githubProfile: ModloaderSpec['parts'] = [
+        { id: 'profile', name: 'Stellar Blade profile', sources: [{ type: 'github', repo: 'owner/profile' }], detect: 'DNA/Profiles/StellarBlade.*.json' },
+    ];
+    const publishProfile = (files: Record<string, string> = { 'DNA/Profiles/StellarBlade.Steam.json': '{ "profile": 1 }' }) => {
+        const asset = 'DNA-Profile-StellarBlade.zip';
+        fake.remote.set(PROFILE_API, release('p1', asset));
+        fake.remote.set(`https://github.com/o/r/releases/download/p1/${asset}`, 'zip');
+        fake.archives.set(join(fake.settings.cacheDir, 'modloader', 'dna', `github-p1-${asset}`), files);
+    };
+    const withParts = (parts: ModloaderSpec['parts']) => {
+        game = { ...game, modloaderSpecs: game.modloaderSpecs.map((s) => (s.kind === 'dna' ? { ...s, parts } : s)) };
+    };
+    // A core release without a profile, as the Modding Tools upload will be.
+    const coreOnly = () => publish('1.0', { 'DNA/DNA.dll': 'core 1.0', 'Binaries/Win64/version.dll': 'loader 1.0' });
+
+    it('installs the core and then its profile in one job, records both, and uninstalls both', async () => {
+        withParts(githubProfile);
+        coreOnly();
+        publishProfile();
+        await install();
+
+        expect(read('DNA', 'DNA.dll')).toBe('core 1.0');
+        expect(read('DNA', 'Profiles', 'StellarBlade.Steam.json')).toBe('{ "profile": 1 }');
+        expect(record().parts.dna.profile.files).toEqual(['SB/DNA/Profiles/StellarBlade.Steam.json']);
+        expect((await dnaStatus())?.missingParts).toBeUndefined();
+
+        await manager.uninstall(game.id, 'dna');
+        expect(existsSync(sb('DNA', 'Profiles', 'StellarBlade.Steam.json'))).toBe(false);
+        expect(existsSync(join(root, RECORD_FILE))).toBe(false);
+    });
+
+    it('skips a part it cannot download yet, shows it missing with its Nexus page, and installs just that part later', async () => {
+        withParts([{ id: 'profile', name: 'Stellar Blade profile', sources: [{ type: 'nexus', game: 'stellarblade', modId: 2222 }] }]);
+        coreOnly();
+        await install();
+        expect(read('DNA', 'DNA.dll')).toBe('core 1.0');
+        expect(jobLogs()).toContain('Stellar Blade profile was not installed');
+        expect((await dnaStatus())?.missingParts).toEqual([
+            { id: 'profile', name: 'Stellar Blade profile', needsNexusLink: true, nexusUrl: 'https://www.nexusmods.com/stellarblade/mods/2222?tab=files' },
+        ]);
+
+        // The part has a GitHub page now: installing just it leaves the core alone.
+        withParts(githubProfile);
+        publishProfile();
+        await (await manager.install(game.id, 'dna', undefined, 'profile')).done;
+        expect(read('DNA', 'Profiles', 'StellarBlade.Steam.json')).toBe('{ "profile": 1 }');
+        expect((await dnaStatus())?.missingParts).toBeUndefined();
+        expect(fake.core.jobs.list().some((job) => job.title === `Install Stellar Blade profile for ${game.name}`)).toBe(true);
+    });
+
+    it('counts a profile placed by hand through its detect file, and rejects an unknown part', async () => {
+        withParts(githubProfile);
+        writeTree(sb(), { 'DNA/DNA.dll': 'by hand' });
+        expect((await dnaStatus())?.missingParts?.map((p) => p.id)).toEqual(['profile']);
+        writeTree(sb(), { 'DNA/Profiles/StellarBlade.Steam.json': '{}' });
+        expect((await dnaStatus())?.missingParts).toBeUndefined();
+        await expect(manager.install(game.id, 'dna', undefined, 'nope')).rejects.toMatchObject({ code: 'NOT_FOUND' });
     });
 });
 
@@ -205,21 +298,28 @@ describe('DNA:UE from Nexus Mods', () => {
         { token: 'good', gameSlug: 'site', modId: 42, fileId: 5, gameId: null, modloaderKind: 'dna' as const, receivedAt: '' },
         { token: 'other', gameSlug: 'site', modId: 7, fileId: 1, gameId: null, modloaderKind: null, receivedAt: '' },
     ];
+    /** Links a download was started with, and what the Nexus service was told about each afterwards. */
     let taken: string[];
+    let used: string[];
+    let failed: { token: string; code: string }[];
     let urlCalls: unknown[][];
 
     beforeEach(() => {
         taken = [];
+        used = [];
+        failed = [];
         urlCalls = [];
         game = { ...game, modloaderSpecs: [NEXUS_SPEC] };
         fake.core.nexus = {
             state: () => nexusState(false),
             pendingNxm: () => pending,
-            takeNxmToken: (token: string) => {
-                taken.push(token);
+            nxmGrant: (token: string) => {
                 const request = pending.find((p) => p.token === token);
                 return request ? { gameSlug: request.gameSlug, modId: request.modId, fileId: request.fileId, key: 'secret', expires: 9_999_999_999 } : null;
             },
+            nxmStarted: (token: string) => void taken.push(token),
+            nxmUsed: (token: string) => void used.push(token),
+            nxmFailed: (token: string, error: unknown) => void failed.push({ token, code: (error as { code: string }).code }),
             getFiles: async () => [
                 { fileId: 5, name: 'DNA', fileName: 'DNA-1.2-StellarBlade-42-1-2.zip', version: '1.2', category: 'main', isPrimary: true, sizeBytes: 1, uploadedAt: null, description: '', changelogHtml: null },
             ],
@@ -243,6 +343,21 @@ describe('DNA:UE from Nexus Mods', () => {
         expect(urlCalls).toEqual([['site', 42, 5, { key: 'secret', expires: 9_999_999_999 }]]);
         expect(read('DNA', 'DNA.dll')).toBe('core 1.2');
         expect(await dnaStatus()).toMatchObject({ state: 'installed', installedVersion: '1.2', installedFrom: 'nexus' });
+        // Installed: the link is used up.
+        expect(used).toEqual(['good']);
+        expect(failed).toEqual([]);
+    });
+
+    it('keeps an nxm link for another try when its install fails', async () => {
+        fake.remote.delete('https://cdn.example.com/dna.zip');
+        await expect((await manager.install(game.id, 'dna', 'good')).done).rejects.toBeInstanceOf(Error);
+        // The Nexus service is told, so it lists the link again; nothing used it up.
+        expect(failed.map((f) => f.token)).toEqual(['good']);
+        expect(used).toEqual([]);
+        fake.remote.set('https://cdn.example.com/dna.zip', 'zip');
+        await (await manager.install(game.id, 'dna', 'good')).done;
+        expect(used).toEqual(['good']);
+        expect(read('DNA', 'DNA.dll')).toBe('core 1.2');
     });
 
     it('refuses a token for another page without consuming it, and an unknown token', async () => {
@@ -251,6 +366,70 @@ describe('DNA:UE from Nexus Mods', () => {
         expect(taken).toEqual([]);
         // The busy flag was released.
         await expect(manager.install(game.id, 'dna', 'other')).rejects.toMatchObject({ code: 'INVALID_ARGS' });
+    });
+
+    it('installs just the part whose Nexus page a link is for', async () => {
+        game = { ...game, modloaderSpecs: [{ ...NEXUS_SPEC, parts: [{ id: 'profile', name: 'Stellar Blade profile', sources: [{ type: 'nexus', game: 'stellarblade', modId: 2222 }] }] }] };
+        pending.push({ token: 'profile', gameSlug: 'stellarblade', modId: 2222, fileId: 5, gameId: null, modloaderKind: 'dna', receivedAt: '' });
+        try {
+            await (await manager.install(game.id, 'dna', 'profile')).done;
+            expect(taken).toEqual(['profile']);
+            expect(record().loaders.dna).toBeUndefined();
+            expect(record().parts.dna.profile.installedFrom).toBe('nexus');
+            expect(fake.core.jobs.list()[0]?.title).toBe(`Install Stellar Blade profile for ${game.name}`);
+        } finally {
+            pending.pop();
+        }
+    });
+
+    describe('a loader and its part on the same Nexus page', () => {
+        const files = [
+            { fileId: 5, name: 'DNA', fileName: 'DNA-1.2-StellarBlade-42-1-2.zip', version: '1.2', category: 'main', isPrimary: true, sizeBytes: 1, uploadedAt: null, description: '', changelogHtml: null },
+            { fileId: 6, name: 'Profile', fileName: 'Profile-3.0-42-3-0.zip', version: '3.0', category: 'main', isPrimary: false, sizeBytes: 1, uploadedAt: null, description: '', changelogHtml: null },
+        ];
+        beforeEach(() => {
+            game = {
+                ...game,
+                modloaderSpecs: [
+                    {
+                        ...DNA_SPEC,
+                        sources: [{ type: 'nexus', game: 'site', modId: 42, fileId: 5 }],
+                        parts: [{ id: 'profile', name: 'Stellar Blade profile', sources: [{ type: 'nexus', game: 'site', modId: 42, fileId: 6 }] }],
+                    },
+                ],
+            };
+            (fake.core.nexus as unknown as { getFiles: () => Promise<unknown> }).getFiles = async () => files;
+            fake.archives.set(join(fake.settings.cacheDir, 'modloader', 'dna', 'nexus-6-Profile-3.0-42-3-0.zip'), { 'DNA/Profiles/StellarBlade.Steam.json': '{ "profile": 3 }' });
+            pending.push({ token: 'part-file', gameSlug: 'site', modId: 42, fileId: 6, gameId: null, modloaderKind: 'dna', receivedAt: '' });
+            pending.push({ token: 'third-file', gameSlug: 'site', modId: 42, fileId: 7, gameId: null, modloaderKind: 'dna', receivedAt: '' });
+        });
+        afterEach(() => {
+            pending.splice(2);
+        });
+
+        it("gives a link for the part's file to the part alone: the loader is not installed from it", async () => {
+            await (await manager.install(game.id, 'dna', 'part-file')).done;
+            expect(urlCalls).toEqual([['site', 42, 6, { key: 'secret', expires: 9_999_999_999 }]]);
+            expect(record().loaders.dna).toBeUndefined();
+            expect(record().parts.dna.profile).toMatchObject({ installedVersion: '3.0', installedFrom: 'nexus' });
+            expect(read('DNA', 'Profiles', 'StellarBlade.Steam.json')).toBe('{ "profile": 3 }');
+            expect(existsSync(sb('DNA', 'DNA.dll'))).toBe(false);
+        });
+
+        it("gives a link for the loader's file to the loader alone: the part is not downloaded with it", async () => {
+            await (await manager.install(game.id, 'dna', 'good')).done;
+            // One download, of the file the loader pins; the part has no link of its own and no Premium.
+            expect(urlCalls).toEqual([['site', 42, 5, { key: 'secret', expires: 9_999_999_999 }]]);
+            expect(read('DNA', 'DNA.dll')).toBe('core 1.2');
+            expect(record().parts).toBeUndefined();
+            expect(jobLogs()).toContain('Stellar Blade profile was not installed');
+        });
+
+        it('refuses a link for a file of the page that the config names for neither', async () => {
+            await expect(manager.install(game.id, 'dna', 'third-file')).rejects.toMatchObject({ code: 'INVALID_ARGS', message: expect.stringContaining('another file') });
+            expect(taken).toEqual([]);
+            expect(urlCalls).toEqual([]);
+        });
     });
 });
 

@@ -1,0 +1,584 @@
+{
+ "game": "hogwarts-legacy",
+ "nexusSlug": "hogwartslegacy",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 69,
+   "fileId": 5802,
+   "name": "Ascendio III - FPS Hotfix and Engine Tweaks for Hogwarts Legacy",
+   "files": [
+    [
+     "Ascendio III Installer.exe",
+     273301529
+    ]
+   ]
+  },
+  {
+   "modId": 56,
+   "fileId": 4292,
+   "name": "Blueprint Apparate Modloader",
+   "files": [
+    [
+     "zBPApparate101_P.pak",
+     339
+    ],
+    [
+     "zBPApparate101_P.ucas",
+     101008
+    ],
+    [
+     "zBPApparate101_P.utoc",
+     942
+    ]
+   ]
+  },
+  {
+   "modId": 1409,
+   "fileId": 7281,
+   "name": "Thai Localization",
+   "files": [
+    [
+     "zHWThai_P.pak",
+     2669248
+    ]
+   ]
+  },
+  {
+   "modId": 974,
+   "fileId": 5097,
+   "name": "Character Editor",
+   "files": [
+    [
+     "CharacterEditor_P.pak",
+     133996
+    ],
+    [
+     "CharacterEditor_P.ucas",
+     43062240
+    ],
+    [
+     "CharacterEditor_P.utoc",
+     97252
+    ]
+   ]
+  },
+  {
+   "modId": 297,
+   "fileId": 7491,
+   "name": "AUTOHOMORA - Auto Skip Alohomora Minigame",
+   "files": [
+    [
+     "ue4ss/Mods/shared/HookManager/HookManager.lua",
+     2610
+    ],
+    [
+     "ue4ss/Mods/shared/VTLISharedLibrary/VTLISharedLibrary.lua",
+     1876
+    ],
+    [
+     "ue4ss/Mods/SkipAlohomoraMinigame/enabled.txt",
+     0
+    ],
+    [
+     "ue4ss/Mods/SkipAlohomoraMinigame/Scripts/main.lua",
+     3650
+    ]
+   ]
+  },
+  {
+   "modId": 1058,
+   "fileId": 3981,
+   "name": "Brighter Eyes",
+   "files": [
+    [
+     "zBrighterEyesM_P.pak",
+     339
+    ],
+    [
+     "zBrighterEyesM_P.ucas",
+     1461632
+    ],
+    [
+     "zBrighterEyesM_P.utoc",
+     4306
+    ]
+   ]
+  },
+  {
+   "modId": 200,
+   "fileId": 3614,
+   "name": "Vessnelle's Complexions",
+   "files": [
+    [
+     "zVessnelleSkinComplexionD_P.pak",
+     339
+    ],
+    [
+     "zVessnelleSkinComplexionD_P.ucas",
+     10499968
+    ],
+    [
+     "zVessnelleSkinComplexionD_P.utoc",
+     2437
+    ]
+   ]
+  },
+  {
+   "modId": 907,
+   "fileId": 7263,
+   "name": "NPC Schedule Enhanced (Better AI)",
+   "files": [
+    [
+     "NPCScheduleEnhanced/Content/Paks/WindowsNoEditor/NPCScheduleEnhancedpakchunk0-WindowsNoEditor.pak",
+     262253045
+    ],
+    [
+     "NPCScheduleEnhanced/Content/Paks/WindowsNoEditor/NPCScheduleEnhancedpakchunk0-WindowsNoEditor.ucas",
+     48
+    ],
+    [
+     "NPCScheduleEnhanced/Content/Paks/WindowsNoEditor/NPCScheduleEnhancedpakchunk0-WindowsNoEditor.utoc",
+     245
+    ],
+    [
+     "NPCScheduleEnhanced/NPCScheduleEnhanced.uplugin",
+     641
+    ]
+   ]
+  },
+  {
+   "modId": 120,
+   "fileId": 7681,
+   "name": "LSF - Redux",
+   "files": [
+    [
+     "LSF - Redux (Main)/CChromaEditorLibrary64.dll",
+     32256
+    ],
+    [
+     "LSF - Redux (Main)/Engine.ini",
+     7673
+    ],
+    [
+     "LSF - Redux (Main)/Leiame.txt",
+     277
+    ],
+    [
+     "LSF - Redux (Main)/Readme.txt",
+     259
+    ]
+   ]
+  },
+  {
+   "modId": 77,
+   "fileId": 1796,
+   "name": "Hogwarts Legacy Save Game Editor",
+   "files": [
+    [
+     "hlse.html",
+     8353874
+    ]
+   ]
+  },
+  {
+   "modId": 858,
+   "fileId": 5194,
+   "name": "Eluvia - Edited Female Face 14",
+   "files": [
+    [
+     "z214EluviaFace14-STIFF_P.pak",
+     339
+    ],
+    [
+     "z214EluviaFace14-STIFF_P.ucas",
+     3901808
+    ],
+    [
+     "z214EluviaFace14-STIFF_P.utoc",
+     745
+    ]
+   ]
+  },
+  {
+   "modId": 1139,
+   "fileId": 4241,
+   "name": "Pleated Mini Skirt and Legs",
+   "files": [
+    [
+     "~mods/z732_PleatedSkirt_P.pak",
+     339
+    ],
+    [
+     "~mods/z732_PleatedSkirt_P.ucas",
+     9837808
+    ],
+    [
+     "~mods/z732_PleatedSkirt_P.utoc",
+     13208
+    ]
+   ]
+  },
+  {
+   "modId": 942,
+   "fileId": 7299,
+   "name": "RE-UE4SS for Hogwarts Legacy",
+   "files": [
+    [
+     "Phoenix/Binaries/Win64/dwmapi.dll",
+     123392
+    ],
+    [
+     "Phoenix/Binaries/Win64/LICENCE",
+     1085
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/BPML_GenericFunctions/Scripts/main.lua",
+     2950
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/BPModLoaderMod/load_order.txt",
+     265
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/BPModLoaderMod/Scripts/main.lua",
+     11260
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/CheatManagerEnablerMod/Scripts/main.lua",
+     1220
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/ConsoleCommandsMod/Scripts/dump_object.lua",
+     13093
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/ConsoleCommandsMod/Scripts/main.lua",
+     297
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/ConsoleCommandsMod/Scripts/set.lua",
+     2056
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/ConsoleCommandsMod/Scripts/summon_unloaded_assets.lua",
+     489
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/ConsoleEnablerMod/Scripts/main.lua",
+     2463
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/Keybinds/Scripts/main.lua",
+     4025
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/LineTraceMod/Scripts/main.lua",
+     2721
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/mods.txt",
+     223
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/shared/UEHelpers/UEHelpers.lua",
+     10642
+    ],
+    [
+     "Phoenix/Binaries/Win64/Mods/SplitScreenMod/Scripts/main.lua",
+     4380
+    ],
+    [
+     "Phoenix/Binaries/Win64/UE4SS-settings.ini",
+     5310
+    ],
+    [
+     "Phoenix/Binaries/Win64/UE4SS.dll",
+     24107520
+    ]
+   ]
+  },
+  {
+   "modId": 84,
+   "fileId": 352,
+   "name": "Alohomora Mod",
+   "files": [
+    [
+     "Z_UnlockAllCosmetic_P.pak",
+     8859868
+    ]
+   ]
+  },
+  {
+   "modId": 61,
+   "fileId": 3658,
+   "name": "Mouse Controls for Broom",
+   "files": [
+    [
+     "zBroomISMouseNormal_P.pak",
+     10251
+    ]
+   ]
+  },
+  {
+   "modId": 706,
+   "fileId": 5414,
+   "name": "Companions Mod",
+   "files": [
+    [
+     "CompanionsProtego/Companions List.txt",
+     1611
+    ],
+    [
+     "CompanionsProtego/Npc Spell Loadout.txt",
+     7133
+    ],
+    [
+     "CompanionsProtego/zzCompanionsProtego.pak",
+     8909020
+    ]
+   ]
+  },
+  {
+   "modId": 449,
+   "fileId": 6326,
+   "name": "DragonOgryff",
+   "files": [
+    [
+     "Phoenix/Content/Paks/~mods/zDragonOgryffT_P.pak",
+     339
+    ],
+    [
+     "Phoenix/Content/Paks/~mods/zDragonOgryffT_P.ucas",
+     57364656
+    ],
+    [
+     "Phoenix/Content/Paks/~mods/zDragonOgryffT_P.utoc",
+     29263
+    ],
+    [
+     "Phoenix/Content/Paks/~mods/zDragonOgryffTM_P.pak",
+     339
+    ],
+    [
+     "Phoenix/Content/Paks/~mods/zDragonOgryffTM_P.ucas",
+     6314464
+    ],
+    [
+     "Phoenix/Content/Paks/~mods/zDragonOgryffTM_P.utoc",
+     2447
+    ]
+   ]
+  },
+  {
+   "modId": 442,
+   "fileId": 2199,
+   "name": "Short School Uniform Skirts",
+   "files": [
+    [
+     "StudentSkirt01_P.pak",
+     339
+    ],
+    [
+     "StudentSkirt01_P.ucas",
+     141776
+    ],
+    [
+     "StudentSkirt01_P.utoc",
+     986
+    ],
+    [
+     "StudentSkirt02_P.pak",
+     339
+    ],
+    [
+     "StudentSkirt02_P.ucas",
+     967632
+    ],
+    [
+     "StudentSkirt02_P.utoc",
+     2266
+    ],
+    [
+     "StudentSkirt03Larger_P.pak",
+     339
+    ],
+    [
+     "StudentSkirt03Larger_P.ucas",
+     51632
+    ],
+    [
+     "StudentSkirt03Larger_P.utoc",
+     864
+    ]
+   ]
+  },
+  {
+   "modId": 1260,
+   "fileId": 7207,
+   "name": "UICore",
+   "files": [
+    [
+     "Dek1311_UICore_P.pak",
+     339
+    ],
+    [
+     "Dek1311_UICore_P.ucas",
+     1539472
+    ],
+    [
+     "Dek1311_UICore_P.utoc",
+     10412
+    ]
+   ]
+  },
+  {
+   "modId": 95,
+   "fileId": 730,
+   "name": "Silencio - Floo Lady Silencer",
+   "files": [
+    [
+     "z_Silencio_P.pak",
+     585300
+    ]
+   ]
+  },
+  {
+   "modId": 702,
+   "fileId": 6301,
+   "name": "The Goblet Overhaul",
+   "files": [
+    [
+     "The Goblet Overhaul/fomod/info.xml",
+     854
+    ],
+    [
+     "The Goblet Overhaul/fomod/ModuleConfig.xml",
+     18256
+    ],
+    [
+     "The Goblet Overhaul/GOBLET EASY.jpg",
+     1095264
+    ],
+    [
+     "The Goblet Overhaul/GOBLET INVENTORY BOOSTER.jpg",
+     1385841
+    ],
+    [
+     "The Goblet Overhaul/GOBLET NIGHTMARE.jpg",
+     741742
+    ],
+    [
+     "The Goblet Overhaul/GOBLET NO COOLDOWNS.jpg",
+     1031308
+    ],
+    [
+     "The Goblet Overhaul/GOBLET UNLOCK ALL.png",
+     646190
+    ],
+    [
+     "The Goblet Overhaul/GOBLET VANILLA BALANCED.jpg",
+     1106231
+    ],
+    [
+     "The Goblet Overhaul/GOBLET VANILLA BALANCED+VIVARIUM.jpeg",
+     885832
+    ],
+    [
+     "The Goblet Overhaul/IMMERSIVE TWEAKS PACK.png",
+     7394674
+    ],
+    [
+     "The Goblet Overhaul/THE GOBLET COVER.png",
+     4067078
+    ],
+    [
+     "The Goblet Overhaul/Thumbs.db",
+     103424
+    ],
+    [
+     "The Goblet Overhaul/TWEAKS.jpg",
+     1393210
+    ],
+    [
+     "The Goblet Overhaul/V2 logo.png",
+     120626
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_Easy_by_v2_P.pak",
+     11119576
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_Inventory_Booster_by_v2_P.pak",
+     10922968
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_Nightmare_by_v2_P.pak",
+     11082712
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_NoCooldowns_by_v2_P.pak",
+     10959832
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_UnlockAll_by_v2_P.pak",
+     11078616
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_Vanilla_Balanced_by_v2_P.pak",
+     10968024
+    ],
+    [
+     "The Goblet Overhaul/z_Goblet_Vanilla_Balanced+Vivarium_by_v2_P.pak",
+     11070424
+    ],
+    [
+     "The Goblet Overhaul/z_Immersive_Tweaks_Pack_Goblet_by_v2_P.pak",
+     10959832
+    ],
+    [
+     "The Goblet Overhaul/zImmersiveCommonRooms-2103_P.pak",
+     339
+    ],
+    [
+     "The Goblet Overhaul/zImmersiveCommonRooms-2103_P.ucas",
+     1237248
+    ],
+    [
+     "The Goblet Overhaul/zImmersiveCommonRooms-2103_P.utoc",
+     12414
+    ]
+   ]
+  },
+  {
+   "modId": 4,
+   "fileId": 163,
+   "name": "(x6 Reshade options) Hogwarts Legacy Realism Overhaul Reshade Better Textures 2024",
+   "files": [
+    [
+     "Clarity.fx",
+     19553
+    ]
+   ]
+  },
+  {
+   "modId": 364,
+   "fileId": 1795,
+   "name": "Better Slytherins (Sebastian and Ominis appearance overhaul)",
+   "files": [
+    [
+     "zNPCOverhaul_Sebastian_v2_P.pak",
+     339
+    ],
+    [
+     "zNPCOverhaul_Sebastian_v2_P.ucas",
+     3930352
+    ],
+    [
+     "zNPCOverhaul_Sebastian_v2_P.utoc",
+     769
+    ]
+   ]
+  }
+ ]
+}

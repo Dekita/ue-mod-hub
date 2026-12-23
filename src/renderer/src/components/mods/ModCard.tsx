@@ -1,8 +1,15 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/mods/ModCard.tsx
+* 
+* Renders a mod card with picture, summary, metadata and a colored status flag strip.
+* 
+*/
 import type { ReactNode } from 'react';
-import { BlockButton, ProgressBar, Skeleton } from '@/components/ui';
+import { ProgressBar, Skeleton } from '@/components/ui';
 import { PlainText } from '@/components/safe';
 import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
 import { ModArt } from './ModArt';
 
 /** Colour of the strip along the card bottom. */
@@ -38,14 +45,13 @@ export interface ModCardProps {
     /** Muted line at the bottom of the body: "841K downloads · 13.6K endorsements". */
     meta: ReactNode;
     flag?: ModFlag | null;
-    /** Adult art stays blurred until the user reveals it. */
-    hidden?: boolean;
-    onReveal?: () => void;
     /** Dim the art (switched off / unavailable). */
     muted?: boolean;
     onOpen: () => void;
     /** Accessible name of the click target (defaults to the mod name). */
     openLabel?: string;
+    /** Marks the open button (`data-mod-id`), so focus can come back to it after the details dialog. */
+    modId?: number;
     className?: string;
 }
 
@@ -53,8 +59,7 @@ export interface ModCardProps {
  * The mockup's mod card: framed art, name in the `name` colour, author, a two-line white summary,
  * a muted meta line and an optional flag strip for state. The whole card opens the mod.
  */
-export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onReveal, muted, onOpen, openLabel, className }: ModCardProps) {
-    const t = useT();
+export function ModCard({ pictureUrl, name, by, summary, meta, flag, muted, onOpen, openLabel, modId, className }: ModCardProps) {
     return (
         <li
             className={cn(
@@ -64,19 +69,16 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                 className,
             )}
         >
-            <div className="umh-card-art h-32">
-                <ModArt url={pictureUrl} blurred={hidden} muted={muted} className="size-full" />
-                {hidden && onReveal ? (
-                    <div className="absolute inset-0 z-10 grid place-items-center">
-                        <BlockButton size="xs" title={t('mods.card.reveal')} onClick={onReveal} />
-                    </div>
-                ) : null}
+            {/* Short windows: thinner art and no summary, so a whole row of cards fits under the Mods page controls. */}
+            <div className="umh-card-art h-32 [@media(max-height:700px)]:h-9">
+                <ModArt url={pictureUrl} muted={muted} className="size-full" />
             </div>
             <div className="umh-card-body">
                 <h3 className="umh-h3 min-w-0 text-name">
                     <button
                         type="button"
                         data-open
+                        data-mod-id={modId}
                         onClick={onOpen}
                         aria-label={openLabel}
                         className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
@@ -85,7 +87,12 @@ export function ModCard({ pictureUrl, name, by, summary, meta, flag, hidden, onR
                     </button>
                 </h3>
                 <PlainText as="p" text={by} lines={1} className="umh-card-meta" />
-                {summary ? <PlainText as="p" text={summary} lines={2} className="mt-1 text-[0.875rem] leading-[1.35] text-heading" /> : null}
+                {summary ? (
+                    // A wrapper carries the hiding: the line clamp sets the text's own display inline.
+                    <div className="[@media(max-height:700px)]:hidden">
+                        <PlainText as="p" text={summary} lines={2} className="mt-1 text-[0.875rem] leading-[1.35] text-heading" />
+                    </div>
+                ) : null}
                 <p className="umh-card-meta mt-auto pt-1.5 tabular">{meta}</p>
             </div>
             {flag ? (

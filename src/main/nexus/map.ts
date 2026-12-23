@@ -1,21 +1,23 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/nexus/map.ts
+* 
+* Maps raw Nexus API data to app types and passes on only https links.
+* 
+*/
 import { cleanSummary, cleanVersion, decodeEntities } from '@shared/text';
 import type { NexusAccount, NexusFile, NexusMod } from '@shared/types';
 import type { RawFile, RawMod, RawUser } from './schemas';
+import { httpsOrNull } from '../base/values';
+
+export { httpsOrNull };
 
 export function modPageUrl(gameSlug: string, modId: number): string {
     return `https://www.nexusmods.com/${gameSlug}/mods/${modId}`;
 }
 
 /** Only https links are passed on; anything else (javascript:, http:, garbage) becomes null. */
-export function httpsOrNull(value: string | null | undefined): string | null {
-    if (!value) return null;
-    try {
-        return new URL(value).protocol === 'https:' ? value : null;
-    } catch {
-        return null;
-    }
-}
-
 export function secondsToIso(seconds: number | null | undefined): string | null {
     if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
     const date = new Date(seconds * 1000);
@@ -36,15 +38,35 @@ export function mapAccount(raw: RawUser): NexusAccount {
     };
 }
 
+const STATIC_PICTURE = /^https:\/\/staticdelivery\.nexusmods\.com\/mods\/(\d+)\/images\/(\d+)\/([^/?#]+)$/;
+
+/**
+ * The thumbnails Nexus serves next to a v1 `picture_url` (which is the full-size picture): the
+ * small one in `…/images/thumbnails/<mod>/<file>`, and its blurred copy on images.nexusmods.com,
+ * filed under the mod id's first two digits. Null for pictures stored anywhere else.
+ */
+export function thumbnailsFor(pictureUrl: string | null): { thumbnailUrl: string | null; blurredThumbnailUrl: string | null } {
+    const match = pictureUrl ? STATIC_PICTURE.exec(pictureUrl) : null;
+    if (!match) return { thumbnailUrl: null, blurredThumbnailUrl: null };
+    const [, game, mod, file] = match as unknown as [string, string, string, string];
+    return {
+        thumbnailUrl: `https://staticdelivery.nexusmods.com/mods/${game}/images/thumbnails/${mod}/${file}`,
+        blurredThumbnailUrl: mod.length >= 2 ? `https://images.nexusmods.com/mod-images/${game}/tb/med/${mod.slice(0, 2)}/${mod}/${file}` : null,
+    };
+}
+
 export function mapMod(raw: RawMod, gameSlug: string): NexusMod {
     const available = raw.available ?? (raw.status ? raw.status === 'published' : true);
+    const pictureUrl = httpsOrNull(raw.picture_url);
     return {
         modId: raw.mod_id,
         gameSlug,
         name: decodeEntities(raw.name ?? `Mod ${raw.mod_id}`),
         summary: cleanSummary(raw.summary),
         description: raw.description ?? null,
-        pictureUrl: httpsOrNull(raw.picture_url),
+        pictureUrl,
+        ...thumbnailsFor(pictureUrl),
+        category: null,
         version: cleanVersion(raw.version),
         author: raw.author ?? '',
         uploaderName: raw.uploaded_by ?? raw.author ?? '',

@@ -1,4 +1,13 @@
-/** "Minimize to tray": the tray icon exists only while the main window is hidden in it. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/tray.ts
+* 
+* Controls the tray icon that exists only while the main window is minimized to the tray.
+* 
+* "Minimize to tray": the tray icon exists only while the main window is hidden in it.
+* 
+*/
 import { Menu, Tray, nativeImage } from 'electron';
 import type { BrowserWindow, NativeImage } from 'electron';
 import { join } from 'node:path';

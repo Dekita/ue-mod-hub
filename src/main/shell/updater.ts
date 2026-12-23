@@ -1,10 +1,19 @@
-/**
- * Auto-update state machine. Electron-free: electron-updater sits behind `UpdaterAdapter`
- * (see updater-adapter.ts), so this is testable with a fake.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/updater.ts
+* 
+* Implements the Electron-free auto-update state machine and controller behind an updater adapter.
+* 
+* Auto-update state machine. Electron-free: electron-updater sits behind `UpdaterAdapter`
+* (see updater-adapter.ts), so this is testable with a fake.
+* 
+*/
 import { AppError } from '@shared/errors';
 import type { UpdaterState } from '@shared/types';
 import type { Logger } from '../core';
+import { realTimers } from '../base/timers';
+import type { Timers } from '../base/timers';
 
 export type UpdaterEvent =
     | { type: 'checking' }
@@ -12,36 +21,17 @@ export type UpdaterEvent =
     | { type: 'notAvailable' }
     | { type: 'progress'; percent: number }
     | { type: 'downloaded'; version: string | null }
-    | { type: 'error'; message: string };
+    | { type: 'error'; message: string }
+    /** The downloaded update could not be installed: the installer did not start, or the app did not close for it. */
+    | { type: 'installFailed'; message: string };
 
 export interface UpdaterAdapter {
     onEvent(listener: (event: UpdaterEvent) => void): void;
     /** Starts a check (and download when one is available). May reject; errors also arrive as events. */
     check(): Promise<void>;
+    /** Starts the installer and quits the app. Throws when the installer could not be started (nothing quits then). */
     quitAndInstall(): void;
 }
-
-export interface Timers {
-    setTimeout(fn: () => void, ms: number): unknown;
-    clearTimeout(handle: unknown): void;
-    setInterval(fn: () => void, ms: number): unknown;
-    clearInterval(handle: unknown): void;
-}
-
-export const realTimers: Timers = {
-    setTimeout: (fn, ms) => {
-        const handle = setTimeout(fn, ms);
-        handle.unref?.();
-        return handle;
-    },
-    clearTimeout: (handle) => clearTimeout(handle as NodeJS.Timeout),
-    setInterval: (fn, ms) => {
-        const handle = setInterval(fn, ms);
-        handle.unref?.();
-        return handle;
-    },
-    clearInterval: (handle) => clearInterval(handle as NodeJS.Timeout),
-};
 
 const MAX_ERROR_LENGTH = 300;
 
@@ -73,11 +63,18 @@ export function reduceUpdater(state: UpdaterState, event: UpdaterEvent): Updater
             // a failed background re-check must not hide an update that is already downloaded
             if (state.phase === 'ready') return state;
             return { ...state, phase: 'error', progress: null, error: shortError(event.message) };
+        case 'installFailed':
+            // Unlike a failed re-check this is about the downloaded update itself: it is shown, and
+            // checking again (which finds the download or fetches it anew) is how to retry.
+            if (state.phase !== 'ready') return state;
+            return { ...state, phase: 'error', progress: null, error: shortError(event.message) };
     }
 }
 
 export const CHECK_DELAY_MS = 3_000;
 export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
+/** How long after the installer was started the app is expected to be gone. */
+export const INSTALL_EXIT_MS = 10_000;
 
 export interface UpdaterControllerOptions {
     currentVersion: string;
@@ -85,6 +82,16 @@ export interface UpdaterControllerOptions {
     enabled: boolean;
     createAdapter: () => Promise<UpdaterAdapter>;
     emit: (state: UpdaterState) => void;
+    /**
+     * Called before the installer is started, which closes the app whatever it is doing: deals with
+     * what must not be cut off (running jobs, unsaved state). Resolving false calls the install off.
+     */
+    beforeInstall?: () => Promise<boolean>;
+    /**
+     * Called when the install that `beforeInstall` agreed to did not end the app: what was prepared
+     * for the exit (jobs refused, the quit check stood down) must be undone.
+     */
+    installFailed?: () => void;
     logger: Logger;
     timers?: Timers;
 }
@@ -96,6 +103,8 @@ export class UpdaterController {
     private delayHandle: unknown = null;
     private intervalHandle: unknown = null;
     private lastEmittedPercent = -1;
+    private installing = false;
+    private exitWatch: unknown = null;
 
     constructor(private readonly options: UpdaterControllerOptions) {
         this.timers = options.timers ?? realTimers;
@@ -152,9 +161,52 @@ export class UpdaterController {
         }
     }
 
-    install(): void {
+    /**
+     * Closes the app and runs the installer. The installer does not go through the app's own quit
+     * check, so what that check guards is dealt with first (`beforeInstall`); nothing happens when
+     * that says no.
+     */
+    async install(): Promise<void> {
         if (this.state.phase !== 'ready' || !this.adapter) throw new AppError('UNSUPPORTED', 'No update is ready to install');
-        void this.adapter.then((adapter) => adapter.quitAndInstall());
+        if (this.installing) return;
+        this.installing = true;
+        try {
+            const adapter = await this.adapter;
+            if (this.options.beforeInstall && !(await this.options.beforeInstall())) {
+                this.options.logger.info('update install called off');
+                return;
+            }
+            try {
+                adapter.quitAndInstall();
+            } catch (error) {
+                this.failInstall(error instanceof Error ? error.message : String(error));
+                return;
+            }
+            // The app closes in a moment. Still here after a while: the installer never took over.
+            this.clearExitWatch();
+            this.exitWatch = this.timers.setTimeout(() => {
+                this.exitWatch = null;
+                this.failInstall('the app did not close for the installer');
+            }, INSTALL_EXIT_MS);
+        } finally {
+            this.installing = false;
+        }
+    }
+
+    private clearExitWatch(): void {
+        if (this.exitWatch !== null) this.timers.clearTimeout(this.exitWatch);
+        this.exitWatch = null;
+    }
+
+    /** The app keeps running: say so, and give back what was put away for the exit. */
+    private failInstall(message: string): void {
+        this.options.logger.error(`the update could not be installed: ${message}`);
+        try {
+            this.options.installFailed?.();
+        } catch (error) {
+            this.options.logger.error('could not undo the preparations for the install', error);
+        }
+        this.apply({ type: 'installFailed', message: `The update could not be installed: ${message}` });
     }
 
     /** Turns automatic checking (first after ~3 s, then hourly) on or off. */
@@ -176,5 +228,6 @@ export class UpdaterController {
         if (this.intervalHandle !== null) this.timers.clearInterval(this.intervalHandle);
         this.delayHandle = null;
         this.intervalHandle = null;
+        this.clearExitWatch();
     }
 }

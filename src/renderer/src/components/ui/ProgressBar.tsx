@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/ProgressBar.tsx
+* 
+* Accessible progress bar with tones and sizes that also supports an indeterminate state.
+* 
+*/
 import { cn } from '@/lib/cn';
 import type { Tone } from './Badge';
 

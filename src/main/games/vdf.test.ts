@@ -1,5 +1,16 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/vdf.test.ts
+* 
+* Tests for the VDF parser used to read Steam library folders.
+* 
+*/
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseAppManifestInstallDir, parseLibraryFolders, parseRegQueryValue } from './detect';
+import { parseAppManifestBuildId, parseAppManifestInstallDir, parseLibraryFolders, parseRegQueryValue, readSteamBuildId } from './detect';
 import { parseVdf, vdfGet } from './vdf';
 
 describe('parseVdf', () => {
@@ -51,6 +62,27 @@ describe('steam files', () => {
         expect(parseAppManifestInstallDir(`"AppState" { "appid" "1623730" "installdir" "Palworld" }`)).toBe('Palworld');
         expect(parseAppManifestInstallDir(`"AppState" { "installdir" "..\\\\..\\\\Windows" }`)).toBeNull();
         expect(parseAppManifestInstallDir(`"AppState" { "appid" "1" }`)).toBeNull();
+    });
+
+    it('reads the build id from an app manifest, digits only', () => {
+        expect(parseAppManifestBuildId(`"AppState" { "appid" "1623730" "buildid" "17504321" }`)).toBe('17504321');
+        expect(parseAppManifestBuildId(`"AppState" { "buildid" "abc" }`)).toBeNull();
+        expect(parseAppManifestBuildId(`"AppState" { "appid" "1" }`)).toBeNull();
+    });
+
+    it("reads an installed game's build from the manifest beside its library folder", async () => {
+        const dir = await mkdtemp(join(tmpdir(), 'umh-build-'));
+        try {
+            const game = join(dir, 'steamapps', 'common', 'Palworld');
+            await mkdir(game, { recursive: true });
+            await writeFile(join(dir, 'steamapps', 'appmanifest_1623730.acf'), '"AppState" { "appid" "1623730" "installdir" "Palworld" "buildid" "42" }');
+            expect(await readSteamBuildId(game, '1623730')).toBe('42');
+            // A manifest for another folder, or none at all, says nothing about this install.
+            expect(await readSteamBuildId(join(dir, 'steamapps', 'common', 'Other'), '1623730')).toBeNull();
+            expect(await readSteamBuildId(game, '999')).toBeNull();
+        } finally {
+            await rm(dir, { recursive: true, force: true });
+        }
     });
 
     it('parses reg query output', () => {

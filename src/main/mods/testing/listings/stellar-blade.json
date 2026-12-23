@@ -1,0 +1,281 @@
+{
+ "game": "stellar-blade",
+ "nexusSlug": "stellarblade",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 1496,
+   "fileId": 13020,
+   "name": "CNS - Custom Nanosuit System",
+   "files": [
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/enabled.txt",
+     0
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/ScreenshotConsoleVariables/after.txt",
+     123
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/ScreenshotConsoleVariables/before.txt",
+     252
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/Scripts/config.lua",
+     4048
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/Scripts/helpers.lua",
+     4359
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/Scripts/json.lua",
+     9638
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/Mods/DekCNS/Scripts/main.lua",
+     49191
+    ],
+    [
+     "SB/Binaries/Win64/ue4ss/UE4SS-settings.ini",
+     5221
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Animations/DekCNS-AnimationsADAM.dekani.json",
+     50143
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Animations/DekCNS-AnimationsEVE.dekani.json",
+     450751
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Animations/DekCNS-AnimationsLILY.dekani.json",
+     33879
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultAccessories.dekcns.json",
+     9974
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultEarrings.dekcns.json",
+     15032
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultFaces.dekcns.json",
+     24085
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultHairs.dekcns.json",
+     35688
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultOutfitsAdam.dekcns.json",
+     5298
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultOutfitsDrone.dekcns.json",
+     5226
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultOutfitsEve.dekcns.json",
+     106926
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultOutfitsLily.dekcns.json",
+     4046
+    ],
+    [
+     "SB/Content/Paks/~mods/CustomNanosuitSystem/Cosmetics/DekCNS-DefaultWeaponsTest.dekcns.json",
+     10948
+    ],
+    [
+     "SB/Content/Paks/LogicMods/DekCNS_P.pak",
+     29109
+    ],
+    [
+     "SB/Content/Paks/LogicMods/DekCNS_P.ucas",
+     8257904
+    ],
+    [
+     "SB/Content/Paks/LogicMods/DekCNS_P.utoc",
+     21996
+    ]
+   ]
+  },
+  {
+   "modId": 390,
+   "fileId": 5602,
+   "name": "EVE - Eye Colors and Makeup Compendium - Modular",
+   "files": [
+    [
+     "BROWS KOREAN GRADIENT NO MOLES/~Mods/BrowsKoreanGradientNoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS KOREAN GRADIENT NO MOLES/~Mods/BrowsKoreanGradientNoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS KOREAN GRADIENT NO MOLES/~Mods/BrowsKoreanGradientNoMoles_P.utoc",
+     1483
+    ],
+    [
+     "BROWS KOREAN NO MOLES/~Mods/BrowsKoreanNoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS KOREAN NO MOLES/~Mods/BrowsKoreanNoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS KOREAN NO MOLES/~Mods/BrowsKoreanNoMoles_P.utoc",
+     1483
+    ],
+    [
+     "BROWS TBE BLUSH LIGHT LIPSTICK/~Mods/BrowsTBEBlushLightLipstickNoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS TBE BLUSH LIGHT LIPSTICK/~Mods/BrowsTBEBlushLightLipstickNoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS TBE BLUSH LIGHT LIPSTICK/~Mods/BrowsTBEBlushLightLipstickNoMoles_P.utoc",
+     1483
+    ],
+    [
+     "BROWS TBE BLUSH LIPSTICK NO MOLES/~Mods/BrowsTBEBlushLipstickNoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS TBE BLUSH LIPSTICK NO MOLES/~Mods/BrowsTBEBlushLipstickNoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS TBE BLUSH LIPSTICK NO MOLES/~Mods/BrowsTBEBlushLipstickNoMoles_P.utoc",
+     1483
+    ],
+    [
+     "BROWS TBE GRADIENT NO MOLES/~Mods/BrowsTBEGradientNoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS TBE GRADIENT NO MOLES/~Mods/BrowsTBEGradientNoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS TBE GRADIENT NO MOLES/~Mods/BrowsTBEGradientNoMoles_P.utoc",
+     1483
+    ],
+    [
+     "BROWS TBE LISPTICK NO MOLES/~Mods/BrowsTBELipstickNoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS TBE LISPTICK NO MOLES/~Mods/BrowsTBELipstickNoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS TBE LISPTICK NO MOLES/~Mods/BrowsTBELipstickNoMoles_P.utoc",
+     1483
+    ],
+    [
+     "BROWS TBE NO MOLES/~Mods/BrowsTBENoMoles_P.pak",
+     339
+    ],
+    [
+     "BROWS TBE NO MOLES/~Mods/BrowsTBENoMoles_P.ucas",
+     3050864
+    ],
+    [
+     "BROWS TBE NO MOLES/~Mods/BrowsTBENoMoles_P.utoc",
+     1483
+    ]
+   ]
+  },
+  {
+   "modId": 250,
+   "fileId": 1817,
+   "name": "Seamless EVE Scarlet Head",
+   "files": [
+    [
+     "EVE_Scarlet_Head_P.pak",
+     339
+    ],
+    [
+     "EVE_Scarlet_Head_P.ucas",
+     29181440
+    ],
+    [
+     "EVE_Scarlet_Head_P.utoc",
+     5842
+    ]
+   ]
+  },
+  {
+   "modId": 232,
+   "fileId": 683,
+   "name": "Improved Perfect Defense",
+   "files": [
+    [
+     "SB_ImprovedPerfectDefense_Extended_P.pak",
+     297988
+    ],
+    [
+     "SB_ImprovedPerfectDefense_Extended_P.ucas",
+     301594
+    ],
+    [
+     "SB_ImprovedPerfectDefense_Extended_P.utoc",
+     504
+    ]
+   ]
+  },
+  {
+   "modId": 1814,
+   "fileId": 13574,
+   "name": "Split hairstyle with Buns and Ponytail Modular (ONLY CNS)",
+   "files": [
+    [
+     "ALL-IN-ONE - Hair DLC2 Highlights CNS 4.1/AiK_SplitHair_DLC2HL_6305.dekcns.json",
+     37198
+    ],
+    [
+     "ALL-IN-ONE - Hair DLC2 Highlights CNS 4.1/AiK_SplitHair_DLC2HL_6305.pak",
+     339
+    ],
+    [
+     "ALL-IN-ONE - Hair DLC2 Highlights CNS 4.1/AiK_SplitHair_DLC2HL_6305.ucas",
+     62155024
+    ],
+    [
+     "ALL-IN-ONE - Hair DLC2 Highlights CNS 4.1/AiK_SplitHair_DLC2HL_6305.utoc",
+     14779
+    ]
+   ]
+  },
+  {
+   "modId": 2798,
+   "fileId": 13748,
+   "name": "Default Weapon Custom (ONLY CNS)",
+   "files": [
+    [
+     "Weapon Man LongSword CNS 1.2/AiK_Weapon_ManLong_12021.dekcns.json",
+     13024
+    ],
+    [
+     "Weapon Man LongSword CNS 1.2/AiK_Weapon_ManLong_12021.pak",
+     339
+    ],
+    [
+     "Weapon Man LongSword CNS 1.2/AiK_Weapon_ManLong_12021.ucas",
+     1961920
+    ],
+    [
+     "Weapon Man LongSword CNS 1.2/AiK_Weapon_ManLong_12021.utoc",
+     1852
+    ]
+   ]
+  }
+ ]
+}

@@ -1,15 +1,21 @@
-/**
- * Persistent, bounded (LRU) JSON cache for Nexus API responses.
- * Values are validated API responses; callers re-validate on read, so a damaged file only costs a refetch.
- */
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/nexus/cache.ts
+* 
+* Implements a persistent bounded LRU JSON cache for Nexus API responses.
+* 
+* Persistent, bounded (LRU) JSON cache for Nexus API responses.
+* Values are validated API responses; callers re-validate on read, so a damaged file only costs a refetch.
+* 
+*/
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { Logger } from '../core';
+import { writeFileAtomic, writeFileAtomicSync } from '../base/atomic-write';
 import { nullLogger } from '../base/logger';
 
-export type CacheKind = 'mod' | 'files' | 'feed' | 'tracked';
+export type CacheKind = 'mod' | 'files' | 'tracked';
 
 export interface CacheEntry {
     storedAt: number;
@@ -124,13 +130,8 @@ export class NexusCache {
         if (!this.entries) return this.writing;
         const data = this.serialize();
         const file = this.options.file;
-        const tmp = `${file}.tmp`;
         this.writing = this.writing
-            .then(async () => {
-                await mkdir(dirname(file), { recursive: true });
-                await writeFile(tmp, data, 'utf8');
-                await rename(tmp, file);
-            })
+            .then(() => writeFileAtomic(file, data))
             .catch((error: unknown) => this.logger.warn('could not write nexus cache', error));
         return this.writing;
     }
@@ -141,9 +142,7 @@ export class NexusCache {
         clearTimeout(this.timer);
         this.timer = null;
         try {
-            mkdirSync(dirname(this.options.file), { recursive: true });
-            writeFileSync(`${this.options.file}.tmp`, this.serialize(), 'utf8');
-            renameSync(`${this.options.file}.tmp`, this.options.file);
+            writeFileAtomicSync(this.options.file, this.serialize(), { retries: 5 });
         } catch (error) {
             this.logger.warn('could not write nexus cache', error);
         }

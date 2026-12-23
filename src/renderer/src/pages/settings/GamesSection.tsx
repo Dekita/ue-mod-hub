@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/settings/GamesSection.tsx
+* 
+* Renders the Managed Games settings grid of game cards plus the card for adding a new game.
+* 
+*/
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ManagedGame } from '@shared/types';
@@ -5,25 +13,27 @@ import { Badge, BlockButton, Dialog, EmptyState, ErrorState, Facts, FrameBox, In
 import type { FactPart } from '@/components/ui';
 import { DetectedGames } from '@/components/game/DetectedGames';
 import { GameArt } from '@/components/game/GameArt';
-import { gamePlatformLabel } from '@/components/game/labels';
+import { gameDisplayName, gamePlatformLabel } from '@/components/game/labels';
 import { loaderSummary } from '@/components/game/modloaders';
-import { ModloaderList } from '@/components/play/ModloaderPanel';
-import { useCommandMutation, useGames, useSetActiveGame, useSettings } from '@/data';
+import { ModloaderList } from '@/components/modloaders/ModloaderPanel';
+import { useCommandMutation, useGameCatalog, useGames, useSetActiveGame, useSettings } from '@/data';
+import { GameConfigEditor } from '@/components/game/configs/GameConfigEditor';
 import { cn } from '@/lib/cn';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { SettingsPanel } from './GeneralSections';
 
 /**
  * "Managed Games", in the spirit of the original app's game cards: a grid of framed key art with
- * the platform flag, name, mod/loader facts and install folder, plus a "Manage New Game" card.
+ * the platform flag, name, mod/loader facts and install folder, plus a "Manage New Game" card (the
+ * one way to add a game here: it opens the detected list, then picks a folder).
  * A card opens the game's dialog (folder, mod loaders, set active, unmanage).
  */
 export function GamesSection() {
-    const t = useT();
+    const { t } = useI18n();
     const games = useGames();
     const [showDetect, setShowDetect] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
-    const pick = useCommandMutation('games.pickAndAdd', { successToast: (game) => (game ? t('settings.games.added', { name: game.name }) : null) });
+    const pick = useCommandMutation('games.pickAndAdd', { successToast: (game) => (game ? t('settings.games.added', { name: gameDisplayName(game, t) }) : null) });
     const list = games.data ?? [];
     const open = list.find((g) => g.id === openId) ?? null;
 
@@ -33,16 +43,14 @@ export function GamesSection() {
             title={t('settings.games.title')}
             description={t('settings.games.description')}
             actions={
-                <div className="flex shrink-0 flex-wrap gap-3">
-                    <BlockButton
-                        size="sm"
-                        title={showDetect ? t('settings.games.hideDetect') : t('settings.games.detect')}
-                        onClick={() => setShowDetect((v) => !v)}
-                        aria-expanded={showDetect}
-                        aria-controls="detected-games"
-                    />
-                    <BlockButton size="sm" variant="primary" title={t('settings.games.addFolder')} onClick={() => pick.mutate()} loading={pick.isPending} />
-                </div>
+                <BlockButton
+                    size="sm"
+                    tooltip={t('tips.settings.detect')}
+                    title={showDetect ? t('settings.games.hideDetect') : t('settings.games.detect')}
+                    onClick={() => setShowDetect((v) => !v)}
+                    aria-expanded={showDetect}
+                    aria-controls="detected-games"
+                />
             }
             className="gap-4"
         >
@@ -72,7 +80,7 @@ export function GamesSection() {
                         size="sm"
                         title={t('settings.games.empty')}
                         description={t('settings.games.emptyHint')}
-                        action={<BlockButton size="sm" variant="primary" title={t('settings.games.detect')} onClick={() => setShowDetect(true)} />}
+                        action={<BlockButton size="sm" variant="primary" tooltip={t('tips.settings.detect')} title={t('settings.games.detect')} onClick={() => setShowDetect(true)} />}
                     />
                 </>
             ) : (
@@ -99,7 +107,7 @@ function GameGrid({ children, ...rest }: { children: ReactNode; 'aria-labelledby
 
 /** Flags on the art, like the original card's platform badge. */
 function ArtFlags({ game, isActive }: { game: ManagedGame; isActive: boolean }) {
-    const t = useT();
+    const { t } = useI18n();
     return (
         <>
             <span className="absolute top-1.5 left-1.5 flex max-w-[calc(100%-12px)] flex-wrap gap-1">
@@ -123,7 +131,7 @@ function ArtFlags({ game, isActive }: { game: ManagedGame; isActive: boolean }) 
 }
 
 function GameCard({ game, onOpen }: { game: ManagedGame; onOpen: () => void }) {
-    const t = useT();
+    const { t } = useI18n();
     const isActive = useSettings().data?.activeGameId === game.id;
     const facts: FactPart[] = game.valid
         ? [t('settings.games.mods', { count: game.installedModCount }), ...loaderSummary(game, t)]
@@ -147,10 +155,10 @@ function GameCard({ game, onOpen }: { game: ManagedGame; onOpen: () => void }) {
                         type="button"
                         data-open
                         onClick={onOpen}
-                        aria-label={t('settings.games.open', { name: game.name })}
+                        aria-label={t('settings.games.open', { name: gameDisplayName(game, t) })}
                         className="block w-full truncate text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
                     >
-                        {game.name}
+                        {gameDisplayName(game, t)}
                     </button>
                 </h3>
                 <Facts parts={facts} size="sm" className="truncate" />
@@ -164,7 +172,7 @@ function GameCard({ game, onOpen }: { game: ManagedGame; onOpen: () => void }) {
 
 /** The original's "Manage New Game" card: same footprint, a big plus where the art goes. */
 function AddGameCard({ onAdd }: { onAdd: () => void }) {
-    const t = useT();
+    const { t } = useI18n();
     return (
         <li className="relative flex min-w-0">
             <button
@@ -188,18 +196,20 @@ function AddGameCard({ onAdd }: { onAdd: () => void }) {
 
 /** The original's game configuration modal: folder, mod loaders, set active, unmanage. */
 function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void }) {
-    const t = useT();
+    const { t } = useI18n();
     const isActive = useSettings().data?.activeGameId === game.id;
     const setActive = useSetActiveGame();
     const reveal = useCommandMutation('app.reveal');
+    const [editing, setEditing] = useState(false);
+    const hasConfig = (useGameCatalog().data ?? []).some((def) => def.key === game.gameKey);
     const remove = useCommandMutation('games.remove', {
-        successToast: t('settings.games.removed', { name: game.name }),
+        successToast: t('settings.games.removed', { name: gameDisplayName(game, t) }),
         onSuccess: onClose,
     });
     const onRemove = async () => {
         const ok = await confirm({
-            title: t('settings.games.removeTitle', { name: game.name }),
-            description: t('settings.games.removeBody', { name: game.name }),
+            title: t('settings.games.removeTitle', { name: gameDisplayName(game, t) }),
+            description: t('settings.games.removeBody', { name: gameDisplayName(game, t) }),
             confirmLabel: t('settings.games.remove'),
             tone: 'danger',
         });
@@ -217,7 +227,7 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                 open
                 onOpenChange={(next) => (next ? undefined : onClose())}
                 size="md"
-                title={game.name}
+                title={gameDisplayName(game, t)}
                 description={<Facts parts={facts} />}
                 media={
                     <FrameBox className="relative aspect-[16/6]">
@@ -228,13 +238,13 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                 footerClassName="justify-between"
                 footer={
                     <>
-                        <BlockButton size="md" variant="danger" title={t('settings.games.unmanage')} subtitle={t('settings.games.unmanageSub')} onClick={() => void onRemove()} loading={remove.isPending} />
+                        <BlockButton size="md" variant="danger" tooltip={t('tips.settings.unmanage')} title={t('settings.games.unmanage')} subtitle={t('settings.games.unmanageSub')} onClick={() => void onRemove()} loading={remove.isPending} />
                         <div className="flex flex-wrap gap-3">
                             {!isActive ? (
                                 <BlockButton
                                     size="md"
                                     variant="primary"
-                                    title={t('settings.games.setActive')}
+                                    tooltip={t('tips.settings.setActive')} title={t('settings.games.setActive')}
                                     subtitle={t('settings.games.setActiveSub')}
                                     onClick={() => setActive.mutate({ gameId: game.id })}
                                     loading={setActive.isPending}
@@ -256,7 +266,8 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                         >
                             {game.path}
                         </Inset>
-                        <BlockButton size="sm" title={t('common.openFolder')} disabled={!game.valid} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
+                        <BlockButton size="sm" tooltip={t('tips.settings.openFolder')} title={t('common.openFolder')} disabled={!game.valid} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
+                        {hasConfig ? <BlockButton size="sm" tooltip={t('tips.configs.edit')} title={t('settings.games.editConfig')} onClick={() => setEditing(true)} /> : null}
                     </div>
                     {!game.valid ? (
                         <p role="alert" className="text-sm text-warning-ink">
@@ -274,6 +285,7 @@ function GameDialog({ game, onClose }: { game: ManagedGame; onClose: () => void 
                     {game.modloaders.length === 0 ? <p className="text-sm text-muted">{t('settings.games.loaderNone')}</p> : <ModloaderList game={game} heading="h4" />}
                 </section>
             </Dialog>
+            {editing ? <GameConfigEditor target={{ kind: 'edit', key: game.gameKey }} onClose={() => setEditing(false)} /> : null}
         </>
     );
 }

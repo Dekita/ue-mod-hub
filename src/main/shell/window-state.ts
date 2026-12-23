@@ -1,4 +1,13 @@
-/** Window bounds restore logic. Pure; the shell feeds it `screen` data. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/window-state.ts
+* 
+* Computes restored window bounds from saved state and screen data with pure logic.
+* 
+* Window bounds restore logic. Pure; the shell feeds it `screen` data.
+* 
+*/
 
 export interface Rect {
     x: number;

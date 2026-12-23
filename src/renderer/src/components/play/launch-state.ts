@@ -1,5 +1,13 @@
-/** Pure launch-button logic for the Play screen. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/play/launch-state.ts
+* 
+* Pure logic that decides whether the Play screen launch buttons are enabled and why not.
+* 
+*/
 import type { ErrorCode } from '@shared/errors';
+import { isJobActive } from '@/data/jobs';
 import type { Job, ManagedGame } from '@shared/types';
 import { isApiError } from '@/lib/api';
 
@@ -18,7 +26,7 @@ const FILE_CHANGING_KINDS = new Set<Job['kind']>(['install', 'modloader', 'modli
 
 /** Running jobs that should block launching this game. */
 export function blockingJobs(jobs: readonly Job[], gameId: string): Job[] {
-    return jobs.filter((job) => job.gameId === gameId && (job.state === 'running' || job.state === 'queued') && FILE_CHANGING_KINDS.has(job.kind));
+    return jobs.filter((job) => job.gameId === gameId && isJobActive(job) && FILE_CHANGING_KINDS.has(job.kind));
 }
 
 export interface LaunchStateInput {

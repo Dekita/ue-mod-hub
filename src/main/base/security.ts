@@ -1,18 +1,23 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/base/security.ts
+* 
+* Registers the privileged app:// scheme and defines the renderer origin for the main process.
+* 
+*/
 import { net, protocol, session, shell } from 'electron';
 import type { App, IpcMainInvokeEvent, WebContents } from 'electron';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { AppError } from '@shared/errors';
+import { APP_SCHEME, contentSecurityPolicy } from '@shared/csp';
 import type { Logger } from '../core';
 import { GAME_ART_HOST, appSchemeRouter } from './app-scheme';
 import type { AppRequestHandler } from './app-scheme';
+import { checkSteamLaunchLink, checkWebLink } from './external-links';
 
-export const APP_SCHEME = 'app';
+export { APP_SCHEME, contentSecurityPolicy };
 export const APP_ORIGIN = `${APP_SCHEME}://renderer`;
-
-/** Hosts that `steam://`-style store launches are allowed for. */
-const EXTERNAL_PROTOCOLS = new Set(['https:', 'http:']);
-const STORE_LINK = /^steam:\/\/(rungameid|run|store|openurl)\/[\w\-./:?=&%]+$/i;
 
 /** Must run before app `ready`. */
 export function registerAppScheme(): void {
@@ -21,15 +26,24 @@ export function registerAppScheme(): void {
     ]);
 }
 
-/** Serves the built renderer from `rendererDir`, refusing anything outside it. */
-export function rendererFileHandler(rendererDir: string): AppRequestHandler {
+/**
+ * Serves the built renderer from `rendererDir`, refusing anything outside it. Every response
+ * carries the CSP itself: session.webRequest hooks are not guaranteed to see responses of a
+ * `protocol.handle` scheme, so the header is not left to hardenSession alone.
+ */
+export function rendererFileHandler(rendererDir: string, csp: string = contentSecurityPolicy(undefined)): AppRequestHandler {
     const root = resolve(rendererDir);
     return async (request) => {
         const url = new URL(request.url);
-        const relative = decodeURIComponent(url.pathname).replace(/^\/+/, '') || 'index.html';
+        const path = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+        // Page paths (/play, /mods/installed) have no file extension: they all load the app's page.
+        const relative = path === '' || !/\.[a-z0-9]+$/i.test(path) ? 'index.html' : path;
         const target = resolve(root, relative);
         if (target !== root && !target.startsWith(root + sep)) return new Response('Forbidden', { status: 403 });
-        return net.fetch(pathToFileURL(target).toString());
+        const file = await net.fetch(pathToFileURL(target).toString());
+        const headers = new Headers(file.headers);
+        headers.set('Content-Security-Policy', csp);
+        return new Response(file.body, { status: file.status, statusText: file.statusText, headers });
     };
 }
 
@@ -44,28 +58,7 @@ export function registerAppProtocol(options: { rendererDir: string | null; gameA
 }
 
 export function rendererUrl(devServerUrl: string | undefined): string {
-    return devServerUrl ?? `${APP_ORIGIN}/index.html`;
-}
-
-function contentSecurityPolicy(devServerUrl: string | undefined): string {
-    const dev = devServerUrl ? new URL(devServerUrl) : null;
-    const devHttp = dev ? ` ${dev.origin}` : '';
-    const devWs = dev ? ` ws://${dev.host}` : '';
-    return [
-        `default-src 'self'`,
-        // Vite's dev client needs inline scripts for React refresh; production allows none.
-        `script-src 'self'${dev ? ` 'unsafe-inline'${devHttp}` : ''}`,
-        `style-src 'self' 'unsafe-inline'`,
-        `img-src 'self' ${APP_SCHEME}: data: https:`,
-        `font-src 'self' data:`,
-        `media-src 'self'`,
-        `connect-src 'self'${devHttp}${devWs}`,
-        `object-src 'none'`,
-        `base-uri 'none'`,
-        `form-action 'none'`,
-        `frame-src 'none'`,
-        `frame-ancestors 'none'`,
-    ].join('; ');
+    return devServerUrl ?? `${APP_ORIGIN}/`;
 }
 
 /** Applies CSP and denies every permission request for the default session. */
@@ -97,17 +90,14 @@ export function isTrustedSender(event: IpcMainInvokeEvent, devServerUrl: string 
     return isAppUrl(frame.url, devServerUrl);
 }
 
-/** Opens a URL in the OS browser if, and only if, it is a plain web or store link. */
+/** Opens a URL in the OS browser if, and only if, it is a plain web link (renderer and page links). */
 export async function openExternalSafe(url: string): Promise<void> {
-    let parsed: URL;
-    try {
-        parsed = new URL(url);
-    } catch {
-        throw new AppError('INVALID_ARGS', 'Not a valid link');
-    }
-    const allowed = EXTERNAL_PROTOCOLS.has(parsed.protocol) || STORE_LINK.test(url);
-    if (!allowed) throw new AppError('FORBIDDEN', `Links of type "${parsed.protocol}" are not opened`);
-    await shell.openExternal(parsed.toString());
+    await shell.openExternal(checkWebLink(url));
+}
+
+/** Starts a Steam game (`steam://rungameid/<id>`). For the games service only; never reachable from IPC. */
+export async function openSteamLaunch(url: string): Promise<void> {
+    await shell.openExternal(checkSteamLaunchLink(url));
 }
 
 /** Locks every WebContents to the app: no navigation, no new windows, no webviews. */

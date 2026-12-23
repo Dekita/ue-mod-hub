@@ -1,0 +1,431 @@
+{
+ "game": "tekken8",
+ "nexusSlug": "tekken8",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 1,
+   "fileId": 33,
+   "name": "Enhanced Tekken 8 Visuals",
+   "files": [
+    [
+     "200Res_P.pak",
+     173131
+    ]
+   ]
+  },
+  {
+   "modId": 106,
+   "fileId": 310,
+   "name": "Dolphin pants",
+   "files": [
+    [
+     "Camisole_Blouse_slot_P.pak",
+     339
+    ],
+    [
+     "Camisole_Blouse_slot_P.ucas",
+     28802016
+    ],
+    [
+     "Camisole_Blouse_slot_P.utoc",
+     28653
+    ]
+   ]
+  },
+  {
+   "modId": 54,
+   "fileId": 1286,
+   "name": "T-UP - Maximum Plus",
+   "files": [
+    [
+     "T8 - MAXimum Plus/Engine.ini",
+     21670
+    ],
+    [
+     "T8 - MAXimum Plus/README.txt",
+     91
+    ]
+   ]
+  },
+  {
+   "modId": 179,
+   "fileId": 514,
+   "name": "Maid costume",
+   "files": [
+    [
+     "Maid_costume_P.pak",
+     339
+    ],
+    [
+     "Maid_costume_P.ucas",
+     49124880
+    ],
+    [
+     "Maid_costume_P.utoc",
+     28183
+    ]
+   ]
+  },
+  {
+   "modId": 70,
+   "fileId": 173,
+   "name": "Storage Saver",
+   "files": [
+    [
+     "Story/ac01_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac01_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac01_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac01_p04.usm",
+     128032
+    ],
+    [
+     "Story/ac01_p05.usm",
+     128032
+    ],
+    [
+     "Story/ac02_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac02_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac03_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac03_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac03_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac03_p04.usm",
+     128032
+    ],
+    [
+     "Story/ac03_p05.usm",
+     128032
+    ],
+    [
+     "Story/ac04_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac04_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p04.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p05.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p06.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p07.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p08.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p09.usm",
+     128032
+    ],
+    [
+     "Story/ac05_p10.usm",
+     128032
+    ],
+    [
+     "Story/ac06_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac06_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac06_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac07_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac07_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac07_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac08_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac08_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac09_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac09_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p04.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p05.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p06.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p07.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p08.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p09.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p10.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p11.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p12.usm",
+     128032
+    ],
+    [
+     "Story/ac10_p13.usm",
+     128032
+    ],
+    [
+     "Story/ac11_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac11_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac11_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac12_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac12_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac12_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac12_p04.usm",
+     128032
+    ],
+    [
+     "Story/ac13_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac13_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac13_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac14_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac14_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac14_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p01.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p02.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p03.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p04.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p05.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p06.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p07.usm",
+     128032
+    ],
+    [
+     "Story/ac15_p08.usm",
+     128032
+    ],
+    [
+     "Story/fb/ac01_b01_fb01a.usm",
+     128032
+    ],
+    [
+     "Story/fb/ac01_b01_fb01b.usm",
+     128032
+    ],
+    [
+     "Story/fb/ac05_b06_fb01.usm",
+     128032
+    ],
+    [
+     "Story/fb/ac15_b04_fb01.usm",
+     128032
+    ],
+    [
+     "Story/fb/ac15_b04_fb02.usm",
+     128032
+    ],
+    [
+     "Story/fb/ac15_b04_fb03.usm",
+     128032
+    ],
+    [
+     "Story/mt/nosignal_DF_02.usm",
+     3025792
+    ]
+   ]
+  },
+  {
+   "modId": 204,
+   "fileId": 2293,
+   "name": "NecDaz's Tekken 8 Female Feet Overhaul",
+   "files": [
+    [
+     "NecDaz-barefeet-overhaul_P.pak",
+     339
+    ],
+    [
+     "NecDaz-barefeet-overhaul_P.ucas",
+     50390592
+    ],
+    [
+     "NecDaz-barefeet-overhaul_P.utoc",
+     28938
+    ]
+   ]
+  },
+  {
+   "modId": 473,
+   "fileId": 2004,
+   "name": "T8 - SPF",
+   "files": [
+    [
+     "T8 - SPF/Engine.ini",
+     24174
+    ],
+    [
+     "T8 - SPF/README.txt",
+     91
+    ]
+   ]
+  },
+  {
+   "modId": 162,
+   "fileId": 461,
+   "name": "Pirate costume",
+   "files": [
+    [
+     "Nina_ponyhair_P.pak",
+     339
+    ],
+    [
+     "Nina_ponyhair_P.ucas",
+     1491744
+    ],
+    [
+     "Nina_ponyhair_P.utoc",
+     2135
+    ]
+   ]
+  }
+ ]
+}

@@ -1,23 +1,33 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/shell/Jobs.tsx
+* 
+* Jobs button and dialog listing background jobs with their state, progress and cancel actions.
+* 
+*/
 import { useState } from 'react';
 import type { Job } from '@shared/types';
-import { Badge, BlockButton, Button, Dialog, EmptyState, ProgressBar, Spinner, confirm } from '@/components/ui';
+import { Badge, BlockButton, Button, Dialog, EmptyState, ProgressBar, Spinner, Tooltip, confirm } from '@/components/ui';
 import type { Tone } from '@/components/ui';
-import { useCommandMutation, useJobs, useUiStore } from '@/data';
+import { PlainText } from '@/components/safe/PlainText';
+import { stripBidiControls } from '@/components/safe/entities';
+import { isJobActive, useCommandMutation, useJobs, useUiStore } from '@/data';
 import { cn } from '@/lib/cn';
 import { formatRelative } from '@/lib/format';
 import { useI18n } from '@/i18n';
 
-const STATE_TONE: Record<Job['state'], Tone> = { queued: 'neutral', running: 'primary', done: 'success', failed: 'danger', cancelled: 'neutral' };
-const isActive = (job: Job) => job.state === 'running' || job.state === 'queued';
+const STATE_TONE: Record<Job['state'], Tone> = { running: 'primary', done: 'success', failed: 'danger', cancelled: 'neutral' };
+const isActive = isJobActive;
 
 /** Average progress of the running jobs, or null when any of them is indeterminate. */
 function overallProgress(active: Job[]): number | null {
-    if (!active.length || active.some((j) => j.progress === null || j.state === 'queued')) return null;
+    if (!active.length || active.some((j) => j.progress === null)) return null;
     return active.reduce((sum, j) => sum + (j.progress ?? 0), 0) / active.length;
 }
 
 /**
- * Footer-centre block while work is running ("2 tasks running" + a slim meter), or after a task
+ * Top-nav centre block while work is running ("2 tasks running" + a slim meter), or after a task
  * failed. Opens the jobs dialog. Renders nothing when idle.
  */
 export function JobsButton() {
@@ -31,25 +41,27 @@ export function JobsButton() {
     return (
         <>
             {active.length || failed ? (
-            <button
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-haspopup="dialog"
-                className={cn('umh-blk umh-blk-xs umh-blk-row min-w-[180px] animate-fade-in gap-2.5', !active.length && 'umh-blk-danger')}
-            >
-                {active.length ? <Spinner size="sm" className="text-acc-text" /> : null}
-                <span className="flex min-w-0 flex-1 flex-col items-stretch gap-1 text-left">
-                    <span className="umh-blk-title">{label}</span>
-                    {active.length ? <ProgressBar value={overallProgress(active)} size="xs" label={label} /> : null}
-                </span>
-            </button>
+            <Tooltip content={t('tips.jobs.open')} side="bottom">
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-haspopup="dialog"
+                    className={cn('umh-blk umh-blk-xs umh-blk-row min-w-[180px] animate-fade-in gap-2.5', !active.length && 'umh-blk-danger')}
+                >
+                    {active.length ? <Spinner size="sm" className="text-acc-text" /> : null}
+                    <span className="flex min-w-0 flex-1 flex-col items-stretch gap-1 text-left">
+                        <span className="umh-blk-title">{label}</span>
+                        {active.length ? <ProgressBar value={overallProgress(active)} size="xs" label={label} /> : null}
+                    </span>
+                </button>
+            </Tooltip>
             ) : null}
             <JobsDialog open={open} onOpenChange={setOpen} />
         </>
     );
 }
 
-export function JobsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function JobsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const { t } = useI18n();
     const jobs = useJobs();
     const dismiss = useCommandMutation('jobs.dismiss');
@@ -65,12 +77,10 @@ export function JobsDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             title={t('activity.title')}
             description={t('activity.dialogDescription')}
             footer={
-                <>
-                    {finished.length ? (
-                        <BlockButton size="sm" title={t('activity.clearFinished')} onClick={() => finished.forEach((j) => dismiss.mutate({ jobId: j.id }))} />
-                    ) : null}
-                    <BlockButton size="sm" title={t('common.close')} onClick={() => onOpenChange(false)} />
-                </>
+                // The header's ✕ closes; the footer only carries the list action.
+                finished.length ? (
+                    <BlockButton size="sm" tooltip={t('tips.jobs.clearFinished')} title={t('activity.clearFinished')} onClick={() => void Promise.all(finished.map((j) => dismiss.mutateAsync({ jobId: j.id }).catch(() => undefined)))} />
+                ) : undefined
             }
         >
             {list.length === 0 ? (
@@ -105,10 +115,12 @@ function JobRow({ job }: { job: Job }) {
     const dismiss = useCommandMutation('jobs.dismiss');
     const active = isActive(job);
     const logId = `job-log-${job.id}`;
+    // Titles and log lines carry mod and file names from outside: shown as plain text, bidi controls stripped.
+    const title = stripBidiControls(job.title);
 
     const onCancel = async () => {
         const ok = await confirm({
-            title: t('activity.cancelConfirm', { title: job.title }),
+            title: t('activity.cancelConfirm', { title }),
             description: t('activity.cancelConfirmBody'),
             confirmLabel: t('activity.cancel'),
             cancelLabel: t('activity.keepRunning'),
@@ -121,7 +133,7 @@ function JobRow({ job }: { job: Job }) {
         <li className={cn('umh-card px-4 py-3', job.state === 'failed' && 'border-danger')}>
             <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
-                    <p className="text-[1rem] leading-snug font-extrabold break-words text-heading">{job.title}</p>
+                    <PlainText as="p" text={job.title} className="text-[1rem] leading-snug font-extrabold text-heading" />
                     <p className="mt-0.5 text-sm text-muted">
                         <Badge tone={STATE_TONE[job.state]} className="text-sm">
                             {t(`activity.states.${job.state}`)}
@@ -132,21 +144,21 @@ function JobRow({ job }: { job: Job }) {
                     </p>
                 </div>
                 {active && job.cancellable ? (
-                    <BlockButton size="xs" variant="danger" title={t('activity.cancel')} onClick={onCancel} loading={cancel.isPending} />
+                    <BlockButton size="xs" variant="danger" tooltip={t('tips.jobs.cancel')} title={t('activity.cancel')} onClick={() => void onCancel()} loading={cancel.isPending} />
                 ) : !active ? (
-                    <BlockButton size="xs" title={t('activity.dismiss')} onClick={() => dismiss.mutate({ jobId: job.id })} loading={dismiss.isPending} />
+                    <BlockButton size="xs" tooltip={t('tips.jobs.dismiss')} title={t('activity.dismiss')} onClick={() => dismiss.mutate({ jobId: job.id })} loading={dismiss.isPending} />
                 ) : null}
             </div>
             {active ? (
                 <div className="mt-2.5">
-                    <ProgressBar value={job.state === 'queued' ? null : job.progress} size="md" label={job.title} />
+                    <ProgressBar value={job.progress} size="md" label={title} />
                     <div className="mt-1 flex justify-between gap-3 text-sm text-muted tabular">
-                        <span className="truncate">{job.state === 'queued' ? t('activity.queued') : job.detail}</span>
+                        <PlainText text={job.detail} className="truncate" />
                         {job.progress !== null && job.state === 'running' ? <span className="font-bold text-text">{Math.round(job.progress * 100)}%</span> : null}
                     </div>
                 </div>
             ) : null}
-            {job.error ? <p className="selectable mt-2 text-sm font-semibold break-words text-danger-ink">{job.error.message}</p> : null}
+            {job.error ? <PlainText as="p" text={job.error.message} className="selectable mt-2 text-sm font-semibold text-danger-ink" /> : null}
             <Button variant="link" onClick={() => setShowLog((v) => !v)} aria-expanded={showLog} aria-controls={logId} className="mt-2">
                 {showLog ? t('activity.hideLog') : t('activity.showLog')}
             </Button>
@@ -155,8 +167,8 @@ function JobRow({ job }: { job: Job }) {
                     {job.log.length === 0 ? <li className="text-muted">{t('activity.noLog')}</li> : null}
                     {job.log.map((line, i) => (
                         <li key={i} className={cn('break-words', line.level === 'error' ? 'text-danger-ink' : line.level === 'warn' ? 'text-warning-ink' : 'text-muted')}>
-                            <span className="opacity-75">{new Date(line.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })} </span>
-                            {line.text}
+                            <span className="text-muted">{new Date(line.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })} </span>
+                            <PlainText text={line.text} />
                         </li>
                     ))}
                 </ol>

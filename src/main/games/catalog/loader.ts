@@ -1,17 +1,19 @@
-/**
- * Loads the game catalog from per-game folders. Electron-free and synchronous (a dozen small files).
- *
- *   <builtinRoot>/<key>/game.json + art + theme.css   shipped with the app
- *   <userRoot>/<key>/...                               the user's game-configs folder
- *
- * Merge rules:
- *  - A user folder with a new key adds a game (source 'user').
- *  - A user folder with a valid game.json for an existing key replaces that game's definition (source 'user').
- *  - Files (art, theme.css) are looked up in the user folder first, then the built-in folder, one by one.
- *  - A user folder without game.json only overrides art/theme: its card.*, bg* and theme.css win over
- *    the built-in ones (the built-in definition is kept, source 'builtin').
- *  - Invalid configs never throw: the game is skipped (or keeps its built-in definition) and a problem is recorded.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/catalog/loader.ts
+* 
+* Loads the game catalog from the per-game folders of the user's game-configs folder.
+* 
+* Electron-free and synchronous (a dozen small files).
+* 
+*   <root>/<key>/game.json + art + theme.css
+* 
+* The configs shipped with the app are not loaded from the app's own folder: they are copied into the
+* user's folder (catalog/user-configs.ts, syncBuiltinConfigs), so every definition has source 'user'.
+* Invalid configs never throw: the game is skipped and a problem is recorded.
+* 
+*/
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GameArt, GameDefinition } from '@shared/types';
@@ -23,8 +25,10 @@ import {
     MAX_IMAGE_BYTES,
     describeIssues,
     gameConfigSchema,
+    withoutRetiredKeys,
     isImageFileName,
     isPlainFileName,
+    toInstallRules,
     toVariants,
 } from './schema';
 import type { GameConfig } from './schema';
@@ -48,6 +52,8 @@ export interface CatalogProblem {
     /** Absolute path of the file or folder the problem is about. */
     file: string;
     message: string;
+    /** 'error': a game (or folder) was skipped. 'warning': the game loaded, without the part the problem is about. */
+    severity: 'error' | 'warning';
 }
 
 export interface LoadedCatalog {
@@ -55,12 +61,6 @@ export interface LoadedCatalog {
     /** gameKey → file name (as used in the art URL) → image. The only files the art route serves. */
     files: ReadonlyMap<string, ReadonlyMap<string, ArtFile>>;
     problems: CatalogProblem[];
-}
-
-export interface CatalogRoots {
-    builtinRoot: string;
-    /** The user's game-configs folder; null to load only the built-in games. */
-    userRoot: string | null;
 }
 
 const CONTENT_TYPES: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
@@ -89,14 +89,13 @@ interface ConfigResult {
     raw?: unknown;
 }
 
-function listFolders(root: string | null, problems: CatalogProblem[]): Map<string, Folder> {
+function listFolders(root: string, problems: CatalogProblem[]): Map<string, Folder> {
     const folders = new Map<string, Folder>();
-    if (!root) return folders;
     let dirents;
     try {
         dirents = readdirSync(root, { withFileTypes: true });
     } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push({ gameKey: null, file: root, message: `could not read the folder: ${String(error)}` });
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') problems.push({ gameKey: null, file: root, message: `could not read the folder: ${String(error)}`, severity: 'error' });
         return folders;
     }
     for (const dirent of dirents) {
@@ -107,6 +106,7 @@ function listFolders(root: string | null, problems: CatalogProblem[]): Map<strin
                 gameKey: null,
                 file: dir,
                 message: `folder name "${dirent.name}" is not a valid game key (lower-case letters, digits and "-", up to 40 characters)`,
+                severity: 'error',
             });
             continue;
         }
@@ -116,7 +116,7 @@ function listFolders(root: string | null, problems: CatalogProblem[]): Map<strin
                 if (file.isFile() && isPlainFileName(file.name)) entries.set(file.name.toLowerCase(), file.name);
             }
         } catch (error) {
-            problems.push({ gameKey: dirent.name, file: dir, message: `could not read the folder: ${String(error)}` });
+            problems.push({ gameKey: dirent.name, file: dir, message: `could not read the folder: ${String(error)}`, severity: 'error' });
             continue;
         }
         folders.set(dirent.name, { dir, entries });
@@ -124,12 +124,12 @@ function listFolders(root: string | null, problems: CatalogProblem[]): Map<strin
     return folders;
 }
 
-function readConfig(key: string, folder: Folder | undefined, problems: CatalogProblem[]): ConfigResult {
-    const name = folder?.entries.get(CONFIG_FILE);
-    if (!folder || !name) return { kind: 'absent' };
+function readConfig(key: string, folder: Folder, problems: CatalogProblem[]): ConfigResult {
+    const name = folder.entries.get(CONFIG_FILE);
+    if (!name) return { kind: 'absent' };
     const file = join(folder.dir, name);
     const fail = (message: string): ConfigResult => {
-        problems.push({ gameKey: key, file, message });
+        problems.push({ gameKey: key, file, message, severity: 'error' });
         return { kind: 'invalid' };
     };
     let text: string;
@@ -145,20 +145,18 @@ function readConfig(key: string, folder: Folder | undefined, problems: CatalogPr
     } catch (error) {
         return fail(`${key}/${CONFIG_FILE}: is not valid JSON (${error instanceof Error ? error.message : String(error)})`);
     }
-    const parsed = gameConfigSchema.safeParse(json);
+    const parsed = gameConfigSchema.safeParse(withoutRetiredKeys(json));
     if (!parsed.success) return fail(`${key}/${CONFIG_FILE}: ${describeIssues(parsed.error).slice(0, 5).join('; ')}`);
     return { kind: 'ok', config: parsed.data, raw: json };
 }
 
-function discoverCard(folder: Folder | undefined): string | null {
-    if (!folder) return null;
+function discoverCard(folder: Folder): string | null {
     const cards = [...folder.entries.values()].filter((name) => CARD_FILE.test(name));
     cards.sort((a, b) => IMAGE_ORDER.indexOf(a.split('.').pop()!.toLowerCase()) - IMAGE_ORDER.indexOf(b.split('.').pop()!.toLowerCase()));
     return cards[0] ?? null;
 }
 
-function discoverBackgrounds(folder: Folder | undefined): string[] {
-    if (!folder) return [];
+function discoverBackgrounds(folder: Folder): string[] {
     return [...folder.entries.values()]
         .filter((name) => BACKGROUND_FILE.test(name))
         .sort((a, b) => a.localeCompare(b, 'en', { numeric: true, sensitivity: 'base' }));
@@ -169,26 +167,22 @@ class GameAssembler {
 
     constructor(
         private readonly key: string,
-        private readonly user: Folder | undefined,
-        private readonly builtin: Folder | undefined,
+        private readonly folder: Folder,
         private readonly problems: CatalogProblem[],
     ) {}
 
     private problem(file: string, message: string): void {
-        this.problems.push({ gameKey: this.key, file, message: `${this.key}: ${message}` });
+        this.problems.push({ gameKey: this.key, file, message: `${this.key}: ${message}`, severity: 'warning' });
     }
 
-    /** Absolute path of a file by name: user folder first, then the built-in folder. */
+    /** Absolute path of a file of the folder by name (any case). */
     resolve(name: string): { path: string; name: string } | null {
-        for (const folder of [this.user, this.builtin]) {
-            const actual = folder?.entries.get(name.toLowerCase());
-            if (folder && actual) return { path: join(folder.dir, actual), name: actual };
-        }
-        return null;
+        const actual = this.folder.entries.get(name.toLowerCase());
+        return actual ? { path: join(this.folder.dir, actual), name: actual } : null;
     }
 
     private folderDir(): string {
-        return (this.user ?? this.builtin)?.dir ?? this.key;
+        return this.folder.dir;
     }
 
     /** Registers an image for the art route and returns its URL, or null (with a problem) when unusable. */
@@ -217,17 +211,9 @@ class GameAssembler {
         return gameArtUrl(this.key, found.name, stat.mtimeMs);
     }
 
-    art(config: GameConfig, artOnlyOverride: boolean): GameArt {
-        const userCard = artOnlyOverride ? discoverCard(this.user) : null;
-        const userBackgrounds = artOnlyOverride ? discoverBackgrounds(this.user) : [];
-        const cardName = userCard ?? (config.art?.card !== undefined ? config.art.card : (discoverCard(this.user) ?? discoverCard(this.builtin)));
-        let backgroundNames: string[];
-        if (userBackgrounds.length > 0) backgroundNames = userBackgrounds;
-        else if (config.art?.backgrounds) backgroundNames = config.art.backgrounds;
-        else {
-            const fromUser = discoverBackgrounds(this.user);
-            backgroundNames = fromUser.length > 0 ? fromUser : discoverBackgrounds(this.builtin);
-        }
+    art(config: GameConfig): GameArt {
+        const cardName = config.art?.card !== undefined ? config.art.card : discoverCard(this.folder);
+        let backgroundNames = config.art?.backgrounds ?? discoverBackgrounds(this.folder);
         if (backgroundNames.length > MAX_BACKGROUNDS) {
             this.problem(this.folderDir(), `only the first ${MAX_BACKGROUNDS} backgrounds are used`);
             backgroundNames = backgroundNames.slice(0, MAX_BACKGROUNDS);
@@ -237,7 +223,7 @@ class GameAssembler {
         return { card, backgrounds };
     }
 
-    /** theme.css of the folder (user folder first, then the built-in one), if any. */
+    /** theme.css of the folder, if any. */
     themeVars(): Record<string, string> | null {
         const found = this.resolve(DEFAULT_THEME_FILE);
         if (!found) return null;
@@ -261,54 +247,32 @@ class GameAssembler {
     }
 }
 
-/** Scans both roots, validates and merges. Never throws for bad content; see `problems`. */
-export function loadGameCatalog(roots: CatalogRoots): LoadedCatalog {
+/** Scans the folder and validates every config. Never throws for bad content; see `problems`. */
+export function loadGameCatalog(root: string): LoadedCatalog {
     const problems: CatalogProblem[] = [];
-    const builtinFolders = listFolders(roots.builtinRoot, problems);
-    const userFolders = listFolders(roots.userRoot, problems);
     const games: GameDefinition[] = [];
     const files = new Map<string, Map<string, ArtFile>>();
 
-    for (const key of new Set([...builtinFolders.keys(), ...userFolders.keys()])) {
-        const builtin = builtinFolders.get(key);
-        const user = userFolders.get(key);
-        const builtinConfig = readConfig(key, builtin, problems);
-        const userConfig = readConfig(key, user, problems);
+    for (const [key, folder] of listFolders(root, problems)) {
+        const read = readConfig(key, folder, problems);
+        if (read.kind === 'absent') problems.push({ gameKey: key, file: folder.dir, message: `${key}: the folder has no ${CONFIG_FILE}, so it is not a game`, severity: 'error' });
+        if (read.kind !== 'ok') continue;
+        const config = read.config!;
 
-        let config: GameConfig;
-        let raw: unknown;
-        let source: GameDefinition['source'];
-        if (userConfig.kind === 'ok') {
-            config = userConfig.config!;
-            raw = userConfig.raw;
-            source = 'user';
-        } else if (builtinConfig.kind === 'ok') {
-            config = builtinConfig.config!;
-            raw = builtinConfig.raw;
-            source = 'builtin';
-            if (userConfig.kind === 'invalid') {
-                problems.push({ gameKey: key, file: join(user!.dir, CONFIG_FILE), message: `${key}: using the built-in config until your ${CONFIG_FILE} is fixed` });
-            }
-        } else {
-            if (userConfig.kind === 'absent' && builtinConfig.kind === 'absent') {
-                problems.push({ gameKey: key, file: (user ?? builtin)!.dir, message: `${key}: the folder has no ${CONFIG_FILE}, so it is not a game` });
-            }
-            continue;
-        }
-
-        const assembler = new GameAssembler(key, user, builtin, problems);
-        const artOnlyOverride = source === 'builtin' && user !== undefined;
+        const assembler = new GameAssembler(key, folder, problems);
         const definition: GameDefinition = {
             key,
             name: config.name,
             nexusSlug: config.nexusSlug ?? null,
-            variants: toVariants(config, raw),
+            variants: toVariants(config, read.raw),
             description: config.description || null,
-            source,
-            art: assembler.art(config, artOnlyOverride),
+            source: 'user',
+            art: assembler.art(config),
             themeVars: assembler.themeVars(),
         };
         if (config.appNexusModId !== undefined) definition.appNexusModId = config.appNexusModId;
+        const install = toInstallRules(config);
+        if (install) definition.install = install;
         games.push(definition);
         files.set(key, assembler.files);
     }

@@ -1,8 +1,17 @@
-/** Main window creation: frameless, persisted bounds, start-minimized, devtools, dev shortcuts. */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/shell/window.ts
+* 
+* Creates the frameless main window with persisted bounds, start-minimized option, devtools and dev
+* shortcuts.
+* 
+* Main window creation: frameless, persisted bounds, start-minimized, devtools, dev shortcuts.
+* 
+*/
 import { BrowserWindow, app, screen } from 'electron';
-import type { Core } from '../core';
+import type { AppStateService, Core } from '../core';
 import { rendererUrl } from '../base/security';
-import type { SettingsStore } from '../settings';
 import type { TrayController } from './tray';
 import { loadAppIcon } from './tray';
 import { restoreBounds } from './window-state';
@@ -15,9 +24,10 @@ export interface ShellOptions {
 export const WINDOW_LIMITS = { defaultWidth: 1280, defaultHeight: 830, minWidth: 960, minHeight: 600 };
 
 export interface MainWindowDeps {
-    core: Core;
+    core: Pick<Core, 'events' | 'logger' | 'paths' | 'settings'>;
     options: ShellOptions;
-    store: SettingsStore | null;
+    /** Where the window's bounds are kept between runs. */
+    store: Pick<AppStateService, 'windowState' | 'setWindowState'>;
     tray: TrayController;
     /** False for windows re-created later (macOS activate): never start those minimized. */
     initial: boolean;
@@ -30,7 +40,7 @@ export function openDevtools(window: BrowserWindow): void {
 export function createMainWindow(deps: MainWindowDeps): BrowserWindow {
     const { core, options, store, tray } = deps;
     const workAreas = screen.getAllDisplays().map((display) => display.workArea);
-    const bounds = restoreBounds(store?.windowState ?? null, workAreas, WINDOW_LIMITS);
+    const bounds = restoreBounds(store.windowState, workAreas, WINDOW_LIMITS);
 
     const window = new BrowserWindow({
         ...(bounds.x !== undefined && bounds.y !== undefined ? { x: bounds.x, y: bounds.y } : {}),
@@ -55,11 +65,17 @@ export function createMainWindow(deps: MainWindowDeps): BrowserWindow {
 
     window.once('ready-to-show', () => {
         const settings = core.settings.get();
-        if (bounds.maximized) window.maximize();
         if (deps.initial && settings.startup.startMinimized) {
-            if (settings.startup.minimizeToTray) tray.hideToTray(window);
-            else window.minimize();
+            // Maximizing now would show the window for a moment; do it when it is first brought back.
+            if (settings.startup.minimizeToTray) {
+                if (bounds.maximized) window.once('show', () => window.maximize());
+                tray.hideToTray(window);
+            } else {
+                if (bounds.maximized) window.once('restore', () => window.maximize());
+                window.minimize();
+            }
         } else {
+            if (bounds.maximized) window.maximize();
             window.show();
         }
         if (settings.devtools) openDevtools(window);
@@ -74,7 +90,6 @@ export function createMainWindow(deps: MainWindowDeps): BrowserWindow {
     });
 
     window.on('close', () => {
-        if (!store) return;
         const normal = window.getNormalBounds();
         store.setWindowState({
             x: normal.x,

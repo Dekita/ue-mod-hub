@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/theme/ThemeController.tsx
+* 
+* Applies the selected theme and font settings to the document root, rendering nothing itself.
+* 
+*/
 import { useEffect, useLayoutEffect } from 'react';
 import { useActiveGame, useActiveGameDefinition, useGameCatalog, useSettings } from '@/data';
 import { cn } from '@/lib/cn';

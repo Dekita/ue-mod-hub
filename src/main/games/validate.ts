@@ -1,43 +1,31 @@
-import { readdir, stat } from 'node:fs/promises';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/validate.ts
+* 
+* Matches a game folder to a catalog entry and builds its platform, variant and file paths.
+* 
+*/
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { GameDefinition, Platform, PlatformTarget, Variant } from '@shared/types';
-import type { GamePaths } from '../core';
+import { isDirectory, isFile } from '../base/fs';
+import { patternMatches } from './catalog/safe-pattern';
+import { exePath } from './game-paths';
+
 
 export const PLATFORM_ORDER: readonly Platform[] = ['epic', 'steam', 'xbox'];
 /** Demo first: demo targets carry a pathPattern that tells them apart from the full game. */
 export const VARIANT_ORDER: readonly Variant[] = ['demo', 'game', 'server'];
 
-export async function isFile(path: string): Promise<boolean> {
-    try {
-        return (await stat(path)).isFile();
-    } catch {
-        return false;
-    }
-}
-
-export async function isDirectory(path: string): Promise<boolean> {
-    try {
-        return (await stat(path)).isDirectory();
-    } catch {
-        return false;
-    }
-}
-
-export function binariesFolder(platform: Platform): string {
-    return platform === 'xbox' ? 'WinGDK' : 'Win64';
-}
-
-export function exePath(root: string, target: PlatformTarget): string {
-    return join(root, `${target.exe}.exe`);
-}
-
+/**
+ * True when the install path matches the target's `pathPattern` (forward slashes, any case). The pattern
+ * is a config's, so it is never run as a RegExp (see catalog/safe-pattern.ts); one that is not supported
+ * matches nothing, and neither does a path too long to be a real one.
+ */
 export function matchesPathPattern(root: string, pattern: string | undefined): boolean {
     if (!pattern) return true;
-    try {
-        return new RegExp(pattern, 'i').test(root.replace(/\\/g, '/'));
-    } catch {
-        return false;
-    }
+    return patternMatches(pattern, root.replace(/\\/g, '/'));
 }
 
 /** True when `root` looks like an install of `target` on `platform` (port of the old validateGamePath checks). */
@@ -47,33 +35,6 @@ export async function validateTarget(root: string, platform: Platform, target: P
     if (platform === 'epic' && !(await isDirectory(join(root, '.egstore')))) return false;
     if (platform === 'xbox' && !(await isDirectory(join(root, target.projectRoot, 'Binaries', 'WinGDK')))) return false;
     return true;
-}
-
-export async function buildGamePaths(root: string, platform: Platform, target: PlatformTarget): Promise<GamePaths> {
-    const project = join(root, target.projectRoot);
-    const binaries = join(project, 'Binaries', binariesFolder(platform));
-    const content = join(project, 'Content');
-    const paks = join(content, 'Paks');
-    const nested = join(binaries, 'ue4ss');
-    const ue4ssRoot = (await isFile(join(nested, 'UE4SS-settings.ini'))) ? nested : binaries;
-    const dnaRoot = join(project, 'DNA');
-    return {
-        dnaRoot,
-        dnaMods: join(dnaRoot, 'Mods'),
-        dnaPatches: join(dnaRoot, 'Patches'),
-        root,
-        exe: exePath(root, target),
-        project,
-        binaries,
-        content,
-        paks,
-        pakMods: join(paks, '~mods'),
-        logicMods: join(paks, 'LogicMods'),
-        movies: join(content, 'Movies'),
-        splash: join(content, 'Splash'),
-        ue4ssRoot,
-        ue4ssMods: join(ue4ssRoot, 'Mods'),
-    };
 }
 
 /**

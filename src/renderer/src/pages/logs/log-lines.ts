@@ -1,3 +1,12 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/logs/log-lines.ts
+* 
+* Parses raw log text into numbered, level-tagged lines with a hard cap so huge logs cannot freeze the
+* UI.
+* 
+*/
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 export interface LogLine {
@@ -10,7 +19,7 @@ export interface LogLine {
 /** Hard cap so a huge log can never freeze the UI. */
 export const MAX_LINES = 50_000;
 /** Very long lines are cut for display. */
-export const MAX_LINE_CHARS = 2_000;
+const MAX_LINE_CHARS = 2_000;
 
 const APP_LEVEL = /^\S+\s+(DEBUG|INFO|WARN|ERROR)\b/;
 

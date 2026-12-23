@@ -1,0 +1,126 @@
+{
+    "format": "uemodhub.config-index",
+    "version": 1,
+    "games": [
+        {
+            "key": "black-myth-wukong",
+            "name": "Black Myth: Wukong",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/black-myth-wukong.zip",
+                "sha256": "bb4cbdc008d65c427bcb777691f816df344bb7b88d0943700d69dee05eeb6d1f"
+            },
+            "picture": null
+        },
+        {
+            "key": "ff7rebirth",
+            "name": "Final Fantasy VII Rebirth",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/ff7rebirth.zip",
+                "sha256": "ad381e642cfcd39a3335a0c74f54e42c549e00ec02ae647ccd67e01bf6afc7e4"
+            },
+            "picture": null
+        },
+        {
+            "key": "ff7remake",
+            "name": "Final Fantasy VII Remake Integrade",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/ff7remake.zip",
+                "sha256": "88f7779005520f4bbad4d05493ad519e7e271235e0e6cdba035f37b9a4b1813d"
+            },
+            "picture": null
+        },
+        {
+            "key": "hogwarts-legacy",
+            "name": "Hogwarts Legacy",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/hogwarts-legacy.zip",
+                "sha256": "b7445d64b75143401052fecd4fd8a72b0963189bc40492c9ffee295f9344113b"
+            },
+            "picture": null
+        },
+        {
+            "key": "lockdown-protocol",
+            "name": "Lockdown Protocol",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/lockdown-protocol.zip",
+                "sha256": "597081c2d8537b4d63cb088b45b88d54f80a4898051c6a9af4174546f85639f5"
+            },
+            "picture": null
+        },
+        {
+            "key": "mgs-delta",
+            "name": "MGS: Delta",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/mgs-delta.zip",
+                "sha256": "72d3b59b37ec65b5e720f5b0afdd81ddd464ad51bc3f1fa5460bb69a7ec8f796"
+            },
+            "picture": null
+        },
+        {
+            "key": "orcs-must-die-3",
+            "name": "Orcs Must Die! 3",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/orcs-must-die-3.zip",
+                "sha256": "77ce409c531319f31c6ace6c86dadcf8ef4d590ae9281bd075eafd0e128255db"
+            },
+            "picture": null
+        },
+        {
+            "key": "orcs-must-die-deathtrap",
+            "name": "Orcs Must Die! Deathtrap",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/orcs-must-die-deathtrap.zip",
+                "sha256": "89f4cf8b93ee34fe78ff39a78739db4a570fad5999b98de12e81a093a4e1877e"
+            },
+            "picture": null
+        },
+        {
+            "key": "palworld",
+            "name": "Palworld",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/palworld.zip",
+                "sha256": "e5c82c8dfd42281d737764c7ba4a4dacb871401149121c527dc5e2036c92f0b9"
+            },
+            "picture": null
+        },
+        {
+            "key": "stellar-blade",
+            "name": "Stellar Blade",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/stellar-blade.zip",
+                "sha256": "dc084d529ff81f652ae4b6d4b0e40f17d6534d695c114e9328c2b3ebfd860fbe"
+            },
+            "picture": null
+        },
+        {
+            "key": "tekken8",
+            "name": "Tekken 8",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/tekken8.zip",
+                "sha256": "899521cca98e007716088cca18d1b5992ae4ac7b7b8af803c09156d95d1ad4b9"
+            },
+            "picture": null
+        },
+        {
+            "key": "the-killing-antidote",
+            "name": "The Killing Antidote",
+            "nexus": null,
+            "github": {
+                "url": "https://github.com/dekita/ue-mod-hub/releases/download/configs/the-killing-antidote.zip",
+                "sha256": "283585e3b42fffcb174fddb32e1b5cff720eb97409991477efe60d3a3c805b47"
+            },
+            "picture": null
+        }
+    ]
+}

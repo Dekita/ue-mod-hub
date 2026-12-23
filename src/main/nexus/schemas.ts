@@ -1,8 +1,15 @@
-/**
- * Lenient schemas for Nexus REST v1 responses. Unknown fields are stripped, optional fields that are
- * missing or of the wrong type become null, so a change on Nexus' side degrades instead of breaking.
- * The parsed (stripped) output is also what goes into the cache, so keys/emails never reach disk.
- */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/nexus/schemas.ts
+* 
+* Defines lenient zod schemas for Nexus REST v1 responses so API changes degrade instead of breaking.
+* 
+* Lenient schemas for Nexus REST v1 responses. Unknown fields are stripped, optional fields that are
+* missing or of the wrong type become null, so a change on Nexus' side degrades instead of breaking.
+* The parsed (stripped) output is also what goes into the cache, so keys/emails never reach disk.
+* 
+*/
 import { z } from 'zod';
 
 const id = z.number().int().positive();
@@ -51,8 +58,6 @@ export const rawModSchema = z.object({
 });
 export type RawMod = z.output<typeof rawModSchema>;
 
-export const rawModListSchema = lenientArray(rawModSchema);
-
 export const rawFileSchema = z.object({
     file_id: id,
     name: str,
@@ -67,6 +72,7 @@ export const rawFileSchema = z.object({
     uploaded_timestamp: num,
     description: str,
     changelog_html: str,
+    content_preview_link: str,
 });
 export type RawFile = z.output<typeof rawFileSchema>;
 

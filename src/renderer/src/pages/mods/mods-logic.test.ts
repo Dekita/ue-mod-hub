@@ -1,13 +1,21 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/mods/mods-logic.test.ts
+* 
+* Tests for the pure filtering, sorting and matching logic behind the installed mods view.
+* 
+*/
 import { describe, expect, it } from 'vitest';
-import type { CachedArchive, InstalledMod, ModListPlanItem, ModUpdate, VerifyReport } from '@shared/types';
-import { summarizePlan } from '@/components/mods/plan';
-import { groupFiles, htmlToText, nexusFileUrl, nexusModUrl, parseModReference, primaryFile } from '@/components/mods/nexus';
+import type { CachedArchive, CollectionPlanItem, InstalledMod, ModUpdate, VerifyReport } from '@shared/types';
+import { isRemovable, summarizePlan } from '@/components/mods/plan';
+import { groupFiles, htmlToText, listedFiles, nexusFileUrl, nexusModUrl, parseModReference, primaryFile } from '@/components/mods/nexus';
 import { INSTALL_TARGETS, revealTargetFor, targetDescription, targetLabel, targetPathHint } from '@/components/mods/targets';
 import { archiveRows, archiveTotals, isArchiveName } from '@/components/mods/archive-tree';
 import { translate } from '@/i18n';
-import { countInstalled, filterInstalled, issuesByKey, matchUpdates } from './installed-logic';
+import { countInstalled, filterInstalled, hasProblem, installedBeforeUpdate, issuesByKey, matchUpdates, modProblem } from './installed-logic';
 import type { InstalledContext } from './installed-logic';
-import { cacheSummary } from './cache-logic';
+import { cacheGroups, cacheSummary } from './cache-logic';
 
 const mod = (over: Partial<InstalledMod> & { key: string }): InstalledMod => ({
     source: 'nexus',
@@ -20,6 +28,7 @@ const mod = (over: Partial<InstalledMod> & { key: string }): InstalledMod => ({
     archiveAvailable: true,
     installedAt: '2025-01-01T00:00:00.000Z',
     fileCount: 1,
+    gameBuild: null,
     files: [],
     pictureUrl: null,
     summary: null,
@@ -71,6 +80,23 @@ describe('installed filter / sort', () => {
         expect(countInstalled(mods, ctx)).toEqual({ all: 4, enabled: 3, disabled: 1, updates: 0, problems: 3 });
     });
 
+    it('names one problem per mod, in order of importance, matching the Problems filter', () => {
+        const report = (missing: string[], modified: string[]): VerifyReport => ({ modKey: 'm', name: 'm', ok: false, missing, modified });
+        const loaders = new Set(['ue4ss'] as const);
+        const m = mod({ key: 'm', target: 'ue4ssMods', archiveAvailable: false });
+        expect(modProblem(m, report(['a'], ['b']), loaders)).toEqual({ kind: 'filesMissing', count: 1 });
+        expect(modProblem(m, report([], ['b', 'c']), loaders)).toEqual({ kind: 'filesModified', count: 2 });
+        expect(modProblem(m, undefined, loaders)).toEqual({ kind: 'archiveMissing' });
+        // Enabled or not, a missing archive is a problem: it cannot be repaired or switched back on.
+        expect(modProblem({ ...m, enabled: false }, undefined, loaders)).toEqual({ kind: 'archiveMissing' });
+        expect(modProblem({ ...m, archiveAvailable: true }, undefined, loaders)).toEqual({ kind: 'needsLoader', loader: 'ue4ss' });
+        expect(modProblem({ ...m, archiveAvailable: true }, undefined, new Set())).toBeNull();
+        for (const candidate of mods) {
+            const ctx: InstalledContext = { updates: new Map(), issues: new Map(), missingLoaders: loaders };
+            expect(hasProblem(candidate, ctx)).toBe(modProblem(candidate, undefined, loaders) !== null);
+        }
+    });
+
     it('does not mutate the input', () => {
         const copy = [...mods];
         filterInstalled(mods, { search: '', filter: 'all', sort: 'recent' }, emptyCtx);
@@ -100,40 +126,59 @@ describe('matchUpdates', () => {
 });
 
 describe('summarizePlan', () => {
-    const item = (over: Partial<ModListPlanItem> & { modId: number; action: ModListPlanItem['action'] }): ModListPlanItem => ({
-        fileId: over.modId * 10,
-        name: `Mod ${over.modId}`,
-        version: '1.0',
-        blocked: null,
-        ...over,
-    });
+    const item = (over: Partial<CollectionPlanItem> & { modId: number; action: CollectionPlanItem['action'] }): CollectionPlanItem => {
+        const { modId, ...rest } = over;
+        return { nexus: { modId, fileId: modId * 10 }, modKey: `nexus:${modId}`, name: `Mod ${modId}`, version: '1.0', enabled: over.action !== 'unlisted', switch: null, blocked: null, ...rest };
+    };
+    const ids = (list: CollectionPlanItem[]) => list.map((i) => i.nexus?.modId);
     const items = [
         item({ modId: 1, action: 'install', name: 'b' }),
         item({ modId: 2, action: 'install', name: 'a' }),
         item({ modId: 3, action: 'update' }),
         item({ modId: 4, action: 'keep' }),
-        item({ modId: 5, action: 'keep' }),
-        item({ modId: 6, action: 'remove' }),
+        item({ modId: 5, action: 'keep', switch: 'on' }),
+        item({ modId: 6, action: 'unlisted', switch: 'off' }),
         item({ modId: 7, action: 'install', blocked: 'Needs Premium' }),
         item({ modId: 8, action: 'update', blocked: 'File deleted' }),
+        item({ modId: 9, action: 'keep', enabled: false, switch: 'off' }),
+        item({ modId: 10, action: 'unlisted' }),
+        { ...item({ modId: 11, action: 'unlisted', switch: 'off' }), nexus: null, modKey: 'local:mine' },
+        { ...item({ modId: 12, action: 'missing' }), nexus: null, modKey: 'local:gone' },
     ];
 
     it('groups items and sorts by name', () => {
         const s = summarizePlan({ items, canApply: false }, false);
         expect(s.install.map((i) => i.name)).toEqual(['a', 'b']);
-        expect(s.update.map((i) => i.modId)).toEqual([3]);
-        expect(s.keep).toHaveLength(2);
-        expect(s.remove.map((i) => i.modId)).toEqual([6]);
-        expect(s.blocked.map((i) => i.modId)).toEqual([7, 8]);
+        expect(ids(s.update)).toEqual([3]);
+        expect(ids(s.keep)).toEqual([4]);
+        expect(ids(s.switchOn)).toEqual([5]);
+        expect(ids(s.switchOff)).toEqual([9]);
+        expect(s.unlisted.map((i) => i.modKey)).toEqual(['nexus:10', 'local:mine', 'nexus:6']);
+        expect(s.missing.map((i) => i.modKey)).toEqual(['local:gone']);
+        expect(ids(s.blocked)).toEqual([7, 8]);
     });
 
-    it('counts removals only when asked, and re-enables disabled kept mods', () => {
-        const installed = [mod({ key: 'nexus:4', enabled: false, nexus: { modId: 4, fileId: 40 } }), mod({ key: 'nexus:5', nexus: { modId: 5, fileId: 50 } })];
-        expect(summarizePlan({ items, canApply: false }, false).changes).toBe(3);
-        expect(summarizePlan({ items, canApply: false }, true).changes).toBe(4);
-        const withInstalled = summarizePlan({ items, canApply: false }, false, installed);
-        expect(withInstalled.reenable.map((i) => i.modId)).toEqual([4]);
-        expect(withInstalled.changes).toBe(4);
+    it('counts every switch, and an unlisted mod that is already off only when it is removed', () => {
+        // 2 installs, 1 update, 1 on, 1 off, and the two unlisted mods that are on.
+        expect(summarizePlan({ items, canApply: false }, false).changes).toBe(7);
+        // Ticked: the unlisted Nexus mod that was already off is removed too. The local one is never removed.
+        expect(summarizePlan({ items, canApply: false }, true).changes).toBe(8);
+        expect(items.filter(isRemovable).map((i) => i.modKey)).toEqual(['nexus:6', 'nexus:10']);
+    });
+
+    it('leaves out the loaders that are installed as the collection has them, and counts the ones it installs', () => {
+        const loaders = [
+            { kind: 'ue4ss' as const, version: 'v3', installedVersion: null, state: 'install' as const },
+            { kind: 'dna' as const, version: '1.0', installedVersion: '1.0', state: 'same' as const },
+        ];
+        const s = summarizePlan({ items: [item({ modId: 4, action: 'keep' })], canApply: true, loaders }, false);
+        expect(s.loaders.map((l) => l.kind)).toEqual(['ue4ss']);
+        expect(s.loaderInstalls).toHaveLength(1);
+        expect(s.changes).toBe(1);
+        expect(s.canApplyAll).toBe(true);
+        const told = summarizePlan({ items: [], canApply: true, loaders: [{ kind: 'ue4ss', version: 'v3', installedVersion: 'v2', state: 'different' }] }, false);
+        expect(told.loaders).toHaveLength(1);
+        expect(told.changes).toBe(0);
     });
 
     it('decides whether the plan can be applied fully or partially', () => {
@@ -199,11 +244,23 @@ describe('nexus helpers', () => {
         expect(primaryFile([f(1, 'old')])).toBeNull();
     });
 
+    it('lists archived files only when the user has that file', () => {
+        const f = (fileId: number, category: 'main' | 'archived') => ({
+            fileId, name: `f${fileId}`, fileName: '', version: '1', category, isPrimary: false, sizeBytes: 1, uploadedAt: null, description: '', changelogHtml: null,
+        });
+        const all = [f(1, 'main'), f(2, 'archived'), f(3, 'archived')];
+        expect(listedFiles(all, () => false).map((x) => x.fileId)).toEqual([1]);
+        expect(listedFiles(all, (id) => id === 3).map((x) => x.fileId)).toEqual([1, 3]);
+    });
+
     it('turns changelog html into inert text', () => {
         expect(htmlToText('<ul><li>Fixed &amp; improved</li><li>New <b>thing</b></li></ul>')).toBe('• Fixed & improved\n• New thing');
         expect(htmlToText('<script>alert(1)</script>ok<img src=x onerror=alert(1)>')).toBe('ok');
         expect(htmlToText('a<br>b&#39;s &#x41;')).toBe("a\nb's A");
         expect(htmlToText(null)).toBe('');
+        // File descriptions as Nexus sends them.
+        expect(htmlToText('( High Performance )<br />Added Tweaks &amp; Toggle')).toBe('( High Performance )\nAdded Tweaks & Toggle');
+        expect(htmlToText('See pinned comment for changelog &lt;3')).toBe('See pinned comment for changelog <3');
     });
 });
 
@@ -235,10 +292,38 @@ describe('archive tree', () => {
 
 describe('cache summary', () => {
     it('puts unused archives first and totals sizes', () => {
-        const a = (id: string, sizeBytes: number, inUseBy: string[]): CachedArchive => ({ id, fileName: id, sizeBytes, gameKey: null, modId: null, fileId: null, inUseBy, modifiedAt: '' });
+        const a = (id: string, sizeBytes: number, inUseBy: string[]): CachedArchive => ({ id, fileName: id, sizeBytes, gameKey: null, modId: null, fileId: null, kind: 'mod', loader: null, version: null, inUseBy, modifiedAt: '' });
         const s = cacheSummary([a('used-big', 100, ['nexus:1']), a('unused-small', 5, []), a('unused-big', 50, [])]);
         expect(s.archives.map((x) => x.id)).toEqual(['unused-big', 'unused-small', 'used-big']);
         expect(s.totalBytes).toBe(155);
         expect(s.unusedBytes).toBe(55);
+    });
+});
+
+describe('cache groups', () => {
+    const a = (id: string, gameKey: string | null, kind: 'mod' | 'loader' = 'mod'): CachedArchive => ({ id, fileName: id, sizeBytes: 1, gameKey, modId: null, fileId: null, kind, loader: kind === 'loader' ? 'ue4ss' : null, version: null, inUseBy: ['x'], modifiedAt: '' });
+    it('puts the current game first, then the others by name, then archives without a game; mods before loaders', () => {
+        const names: Record<string, string> = { palworld: 'Palworld', 'stellar-blade': 'Stellar Blade', hogwarts: 'Hogwarts Legacy' };
+        const groups = cacheGroups([a('l1', 'stellar-blade', 'loader'), a('m1', 'stellar-blade'), a('p', 'palworld'), a('h', 'hogwarts'), a('o', null)], 'stellar-blade', (k) => names[k] ?? k);
+        expect(groups.map((g) => [g.gameKey, g.archives.map((x) => x.id)])).toEqual([
+            ['stellar-blade', ['m1', 'l1']],
+            ['hogwarts', ['h']],
+            ['palworld', ['p']],
+            [null, ['o']],
+        ]);
+    });
+});
+
+describe('installedBeforeUpdate', () => {
+    it('lists enabled mods installed on another build, only when both builds are known', () => {
+        const mods = [
+            mod({ key: 'a', gameBuild: '1' }),
+            mod({ key: 'b', gameBuild: '2' }),
+            mod({ key: 'c', gameBuild: null }),
+            mod({ key: 'd', gameBuild: '1', enabled: false }),
+        ];
+        expect(installedBeforeUpdate(mods, '2').map((m) => m.key)).toEqual(['a']);
+        expect(installedBeforeUpdate(mods, null)).toEqual([]);
+        expect(installedBeforeUpdate(mods, undefined)).toEqual([]);
     });
 });

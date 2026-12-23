@@ -1,31 +1,65 @@
-import { memo, useDeferredValue, useMemo, useState } from 'react';
-import { create } from 'zustand';
-import type { InstalledMod, ManagedGame, ModloaderKind, ModUpdate, VerifyReport } from '@shared/types';
-import { BlockButton, EmptyState, ErrorState, Panel, SearchInput, SegTabs, Select, Skeleton, Spinner, confirm } from '@/components/ui';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/mods/InstalledView.tsx
+* 
+* Renders the Installed mods tab: a compact action row (with the game-update notice), search, filter and
+* sort on one row, and the mod cards.
+* 
+*/
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import type { InstalledMod, ManagedGame } from '@shared/types';
+import { BlockButton, EmptyState, ErrorState, Panel, SearchInput, Select, Skeleton, Spinner, Tooltip } from '@/components/ui';
+import { missingLoaders as missingLoadersOf } from '@/components/game/modloaders';
 import type { InstallContext } from '@/components/mods/install-context';
-import { isJobActive, useTrackedJob } from '@/components/mods/install-tracker';
-import { InstalledSwitch } from '@/components/mods/ManageInstalled';
-import { ModCard, ModCardGrid } from '@/components/mods/ModCard';
-import type { ModFlag } from '@/components/mods/ModCard';
-import { targetLabel } from '@/components/mods/targets';
+import { ModCardGrid } from '@/components/mods/ModCard';
 import { useProgressive } from '@/components/mods/useProgressive';
-import { skipToken, useCommandMutation, useCommandQuery } from '@/data';
-import { formatPercent, formatRelative } from '@/lib/format';
+import { installedModJobs, queryKeys, skipToken, useChecks, useCommandMutation, useCommandQuery, useDismissedBuild, useGameJobs } from '@/data';
 import { useI18n } from '@/i18n';
 import { CheckModsDialog } from './CheckModsDialog';
-import { countInstalled, filterInstalled, issuesByKey, matchUpdates } from './installed-logic';
-import { loaderShort, missingLoaderFor, missingLoaders as missingLoadersOf } from '@/components/game/modloaders';
+import { InstalledCard } from './InstalledCard';
+import { countInstalled, currentReports, filterInstalled, installedBeforeUpdate, issuesByKey, matchUpdates } from './installed-logic';
 import type { InstalledFilter, InstalledSort } from './installed-logic';
 import { LocalModDialog } from './LocalModDialog';
+import { CollectionsDialog } from './CollectionsDialog';
 
 const PAGE = 60;
 
-/** Per-game "the user asked for this" flags, so results survive tab switches but never auto-run. */
-const useChecks = create<{ updates: Record<string, boolean>; verify: Record<string, boolean>; set: (kind: 'updates' | 'verify', gameId: string, on: boolean) => void }>((set) => ({
-    updates: {},
-    verify: {},
-    set: (kind, gameId, on) => set((s) => ({ [kind]: { ...s[kind], [gameId]: on } })),
-}));
+/**
+ * The checks run when the user asks (Check for Updates, Check Again, a finished repair), never
+ * because the tab was opened again or the connection came back: the result is kept and shown as it is.
+ */
+const ON_REQUEST = { retry: false, retryOnMount: false, refetchOnMount: false, refetchOnReconnect: false, gcTime: Infinity } as const;
+
+/**
+ * The game-update notice's one line. When the row is too narrow for it the text is cut short, so
+ * it then takes focus and shows the whole sentence in a tooltip (hover or Tab). Screen readers
+ * always get the whole text: only the paint is clipped.
+ */
+function GameUpdatedNotice({ text }: { text: string }) {
+    // The element is state, not a ref: the tooltip wraps it only while clipped, which mounts a new one.
+    const [el, setEl] = useState<HTMLParagraphElement | null>(null);
+    const [clipped, setClipped] = useState(false);
+    useEffect(() => {
+        if (!el) return;
+        const measure = () => setClipped(el.scrollWidth > el.clientWidth);
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [el, text]);
+    return (
+        // Switched off rather than left out while the text fits: the line stays the same element, so
+        // the status region around it is not announced again each time the row's width crosses over.
+        <Tooltip content={text} disabled={!clipped} side="bottom" align="start">
+            <p ref={setEl} tabIndex={clipped ? 0 : undefined} className="min-w-0 flex-1 truncate">
+                {text}
+            </p>
+        </Tooltip>
+    );
+}
 
 export interface InstalledViewProps {
     game: ManagedGame;
@@ -38,6 +72,7 @@ export interface InstalledViewProps {
 
 export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrowse, picking }: InstalledViewProps) {
     const { t } = useI18n();
+    const queryClient = useQueryClient();
     const mods = useCommandQuery('mods.list', { gameId: game.id });
     const [search, setSearch] = useState('');
     const [filter, setFilter] = useState<InstalledFilter>('all');
@@ -49,57 +84,94 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
     const updatesOn = useChecks((s) => s.updates[game.id] ?? false);
     const verifyOn = useChecks((s) => s.verify[game.id] ?? false);
     const setCheck = useChecks((s) => s.set);
-    const updates = useCommandQuery('mods.checkUpdates', updatesOn ? { gameId: game.id } : skipToken, { retry: false });
-    const verify = useCommandQuery('mods.verify', verifyOn ? { gameId: game.id } : skipToken, { retry: false });
+    const dismissedBuild = useDismissedBuild((s) => s.dismissed[game.id]);
+    const dismissBuild = useDismissedBuild((s) => s.dismiss);
+    const updates = useCommandQuery('mods.checkUpdates', updatesOn ? { gameId: game.id } : skipToken, ON_REQUEST);
+    const verify = useCommandQuery('mods.verify', verifyOn ? { gameId: game.id } : skipToken, ON_REQUEST);
+    // Runs with every check (it needs no Nexus key for loaders from GitHub or a link).
+    const loaders = useCommandQuery('modloader.checkUpdates', verifyOn ? { gameId: game.id } : skipToken, ON_REQUEST);
+    const requirements = useCommandQuery('mods.missingRequirements', verifyOn && game.nexusSlug ? { gameId: game.id } : skipToken, { retry: false });
+    const openFor = useChecks((s) => s.openFor);
+    const requestOpen = useChecks((s) => s.requestOpen);
+    // A loader installed or updated since: look again, so the dialog shows its new version.
+    const loaderVersions = game.modloaders.map((s) => `${s.kind}:${s.installedVersion ?? ''}`).join('|');
+    const { refetch: refetchLoaders } = loaders;
+    const checkedLoaders = useChecks((s) => s.loaders[game.id]);
+    const noteLoaders = useChecks((s) => s.noteLoaders);
+    useEffect(() => {
+        if (!verifyOn || checkedLoaders === loaderVersions) return;
+        noteLoaders(game.id, loaderVersions);
+        // The first check has just been asked for (the query runs it); only a change since then looks again.
+        if (checkedLoaders !== undefined) void refetchLoaders();
+    }, [loaderVersions, checkedLoaders, verifyOn, game.id, noteLoaders, refetchLoaders]);
 
     const list = useMemo(() => mods.data ?? [], [mods.data]);
     const updateMap = useMemo(() => matchUpdates(list, updates.data), [list, updates.data]);
-    const issues = useMemo(() => issuesByKey(verify.data), [verify.data]);
+    // A mod updated, reinstalled or removed since the check has no report: its files are not the ones checked.
+    const reports = useMemo(() => currentReports(verify.data, list, verify.dataUpdatedAt), [verify.data, list, verify.dataUpdatedAt]);
+    const issues = useMemo(() => issuesByKey(reports), [reports]);
+    const jobs = useGameJobs(game.id);
+    const cardJobs = useMemo(() => installedModJobs(jobs, game.id, list, updateMap), [jobs, game.id, list, updateMap]);
     const { modloaders } = game;
     const missingLoaders = useMemo(() => missingLoadersOf({ modloaders }), [modloaders]);
     const logicCtx = useMemo(() => ({ updates: updateMap, issues, missingLoaders }), [updateMap, issues, missingLoaders]);
     const visible = useMemo(() => filterInstalled(list, { search: deferredSearch, filter, sort }, logicCtx), [list, deferredSearch, filter, sort, logicCtx]);
     const counts = useMemo(() => countInstalled(list, logicCtx), [list, logicCtx]);
+    const olderBuild = useMemo(() => installedBeforeUpdate(list, game.buildId), [list, game.buildId]);
     const { limit, sentinelRef } = useProgressive(visible.length, PAGE, `${deferredSearch}|${filter}|${sort}`);
 
     const reveal = useCommandMutation('app.reveal');
     const setAll = useCommandMutation('mods.setAllEnabled', {
         successToast: (_r, args) => (args.enabled ? t('mods.installed.enabledAll') : t('mods.installed.disabledAll')),
     });
-    const onDisableAll = async () => {
-        const stuck = list.filter((m) => m.enabled && !m.archiveAvailable).length;
-        if (stuck > 0) {
-            const ok = await confirm({
-                title: t('mods.installed.disableAllTitle'),
-                description: t('mods.installed.disableAllBody', { count: stuck }),
-                confirmLabel: t('mods.installed.disableAll'),
-                tone: 'danger',
-            });
-            if (!ok) return;
-        }
-        setAll.mutate({ gameId: game.id, enabled: false });
-    };
+    // Switched-off mods keep their files, so nothing here can be lost by switching everything off.
+    const onDisableAll = () => setAll.mutate({ gameId: game.id, enabled: false });
+    const [collectionsOpen, setCollectionsOpen] = useState(false);
 
     const nexusCount = list.filter((m) => m.nexus).length;
     const canCheckUpdates = nexusCount > 0 && ctx.hasKey;
     const hasFilters = search.trim() !== '' || filter !== 'all';
 
-    /** "Check Mods": an update check (when possible) plus a file verification, then the results table. */
-    const runCheck = () => {
+    /** "Check for Updates": the mod loader and mod update checks (when possible) plus a file verification, then the results table. */
+    const runCheck = (fresh = true) => {
         if (canCheckUpdates) {
-            if (updatesOn) void updates.refetch();
-            else setCheck('updates', game.id, true);
+            if (updatesOn) {
+                // Not asked for just now (the startup check's message): its answer is shown as it is
+                // for as long as it is kept, unless the mods changed since.
+                if (fresh || updates.isStale) void updates.refetch();
+            } else {
+                // Asked for now: an answer another screen cached a while ago does not stand in for it
+                // (the startup check's own answer, seconds old, does).
+                if (fresh) void queryClient.invalidateQueries({ queryKey: queryKeys.command('mods.checkUpdates', { gameId: game.id }), refetchType: 'none' });
+                setCheck('updates', game.id, true);
+            }
         }
-        if (verifyOn) void verify.refetch();
-        else setCheck('verify', game.id, true);
+        if (verifyOn) {
+            if (fresh) {
+                void verify.refetch();
+                void loaders.refetch();
+                if (game.nexusSlug) void requirements.refetch();
+            }
+        } else setCheck('verify', game.id, true);
         setCheckOpen(true);
     };
+    // The startup check's message asked for a game's results. The request is used up here either
+    // way: one for another game is dropped, or it would open that game's dialog by itself later.
+    const runCheckRef = useRef(runCheck);
+    runCheckRef.current = runCheck;
+    const listLoading = mods.isLoading;
+    useEffect(() => {
+        // Not before the list is here: what can be checked depends on the mods in it.
+        if (openFor === null || listLoading) return;
+        requestOpen(null);
+        if (openFor === game.id) runCheckRef.current(false);
+    }, [openFor, listLoading, game.id, requestOpen]);
 
     if (mods.isLoading) {
         return (
-            <div className="flex flex-col gap-4" aria-busy>
-                <Skeleton className="h-[62px] rounded-lg" />
-                <Skeleton className="h-11 rounded-lg" />
+            <div className="flex flex-col gap-3" aria-busy>
+                <Skeleton className="h-[37px] rounded-lg" />
+                <Skeleton className="h-[34px] rounded-lg" />
                 <ModCardGrid>
                     {Array.from({ length: 8 }, (_, i) => (
                         <Skeleton key={i} className="h-[290px] rounded-[10px]" />
@@ -116,20 +188,46 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
         );
     }
 
+    const checkDialog = (
+        <CheckModsDialog
+            game={game}
+            ctx={ctx}
+            mods={list}
+            updateMap={updateMap}
+            updates={{
+                ran: updatesOn,
+                loading: updates.isFetching,
+                error: updates.isError ? updates.error : null,
+                data: updates.data,
+                skipped: nexusCount === 0 ? 'noNexus' : !ctx.hasKey ? 'noKey' : null,
+            }}
+            verify={{ ran: verifyOn, loading: verify.isFetching, error: verify.isError ? verify.error : null, data: reports }}
+            loaders={{ ran: verifyOn, loading: loaders.isFetching, error: loaders.isError ? loaders.error : null, data: loaders.data }}
+            requirements={{ ran: verifyOn, loading: requirements.isFetching, error: requirements.isError ? requirements.error : null, data: requirements.data }}
+            open={checkOpen}
+            onOpenChange={setCheckOpen}
+            onCheckAgain={() => runCheck()}
+        />
+    );
+
     if (list.length === 0) {
         return (
-            <Panel>
-                <EmptyState
-                    title={t('mods.installed.empty')}
-                    description={t('mods.installed.emptyHint')}
-                    action={
-                        <>
-                            {game.nexusSlug ? <BlockButton variant="primary" size="md" title={t('mods.installed.browse')} subtitle={t('mods.installed.browseSub')} onClick={onBrowse} /> : null}
-                            <BlockButton size="md" title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} loading={picking} />
-                        </>
-                    }
-                />
-            </Panel>
+            <>
+                <Panel>
+                    <EmptyState
+                        title={t('mods.installed.empty')}
+                        description={t('mods.installed.emptyHint')}
+                        action={
+                            <>
+                                {game.nexusSlug ? <BlockButton variant="primary" size="md" tooltip={t('tips.mods.browse')} title={t('mods.installed.browse')} subtitle={t('mods.installed.browseSub')} onClick={onBrowse} /> : null}
+                                <BlockButton size="md" tooltip={t('tips.mods.addFromZip')} title={t('mods.page.addFromZip')} subtitle={t('mods.page.addFromZipSub')} onClick={onInstallFile} loading={picking} />
+                            </>
+                        }
+                    />
+                </Panel>
+                {/* No mods, but the startup check's message can still ask for the mod loaders' results. */}
+                {checkDialog}
+            </>
         );
     }
 
@@ -139,38 +237,48 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
         disabled: value === 'updates' && !updatesOn,
     }));
 
+    const notice = olderBuild.length > 0 && game.buildId && dismissedBuild !== game.buildId ? t('mods.installed.gameUpdated', { count: olderBuild.length, game: game.name }) : null;
+
     return (
-        <div className="@container flex flex-col gap-4">
-            {/* Four across; two by two when the text is too large for four (rem follows the text size). */}
-            <div className="grid grid-cols-2 gap-[22px] max-[1100px]:gap-3.5 @min-[52rem]:grid-cols-4">
+        <div className="flex flex-col gap-3">
+            {/* One compact row of actions; the game-update notice takes the rest of it (its own line when narrow). */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+                <BlockButton size="xs" tooltip={t('tips.mods.checkMods')} title={t('mods.installed.checkMods')} loading={updates.isFetching || verify.isFetching || loaders.isFetching} onClick={() => runCheck()} />
                 <BlockButton
-                    size="md"
-                    title={t('mods.installed.checkMods')}
-                    subtitle={t('mods.installed.checkModsSub')}
-                    loading={updates.isFetching || verify.isFetching}
-                    onClick={runCheck}
-                />
-                <BlockButton
-                    size="md"
+                    size="xs"
+                    tooltip={t('tips.mods.enableAll')}
                     title={t('mods.installed.enableAll')}
-                    subtitle={counts.disabled ? t('mods.installed.enableAllSub', { count: counts.disabled }) : t('mods.installed.allOnSub')}
                     disabled={counts.disabled === 0}
                     loading={setAll.isPending && setAll.variables?.enabled === true}
                     onClick={() => setAll.mutate({ gameId: game.id, enabled: true })}
                 />
                 <BlockButton
-                    size="md"
+                    size="xs"
+                    tooltip={t('tips.mods.disableAll')}
                     title={t('mods.installed.disableAll')}
-                    subtitle={counts.enabled ? t('mods.installed.disableAllSub', { count: counts.enabled }) : t('mods.installed.allOffSub')}
                     disabled={counts.enabled === 0}
                     loading={setAll.isPending && setAll.variables?.enabled === false}
-                    onClick={() => void onDisableAll()}
+                    onClick={onDisableAll}
                 />
-                <BlockButton size="md" title={t('mods.installed.openFolder')} subtitle={t('mods.installed.openFolderSub')} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
+                <BlockButton size="xs" tooltip={t('tips.mods.collections')} title={t('mods.installed.collections')} onClick={() => setCollectionsOpen(true)} />
+                <BlockButton size="xs" tooltip={t('tips.mods.openFolder')} title={t('mods.installed.openFolder')} onClick={() => reveal.mutate({ target: { kind: 'game', gameId: game.id } })} />
+                {notice ? (
+                    <div role="status" data-testid="game-updated" className="umh-inset ml-1 flex min-w-[18rem] flex-1 items-center gap-2 py-0.5 pr-0.5 pl-3 text-sm text-text max-[700px]:ml-0">
+                        <GameUpdatedNotice text={notice} />
+                        <BlockButton
+                            size="xs"
+                            variant="ghost"
+                            className="shrink-0 [--blk-h:28px]"
+                            title={t('common.dismiss')}
+                            aria-label={t('mods.installed.gameUpdatedDismiss')}
+                            onClick={() => (game.buildId ? dismissBuild(game.id, game.buildId) : undefined)}
+                        />
+                    </div>
+                ) : null}
             </div>
 
-            {/* Search · filters · sort; under 1320px the filter strip gets its own row so labels never truncate. */}
-            <div className="grid grid-cols-[13rem_minmax(0,1fr)_12rem] items-center gap-3 max-[1320px]:grid-cols-[minmax(0,1fr)_12rem]">
+            {/* Search · show · sort on one row. */}
+            <div className="grid grid-cols-[minmax(0,1fr)_12rem_12rem] items-center gap-3 max-[700px]:grid-cols-2">
                 <SearchInput
                     size="sm"
                     value={search}
@@ -178,10 +286,10 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                     placeholder={t('mods.installed.searchPlaceholder')}
                     aria-label={t('mods.installed.searchPlaceholder')}
                     clearLabel={t('common.clear')}
-                    containerClassName="w-full"
+                    containerClassName="w-full max-[700px]:col-span-2"
                 />
-                <div className="min-w-0 max-[1320px]:col-span-2 max-[1320px]:row-start-2">
-                    <SegTabs<InstalledFilter> size="sm" aria-label={t('mods.installed.filterLabel')} value={filter} onValueChange={setFilter} items={filterItems} />
+                <div className="min-w-0">
+                    <Select<InstalledFilter> size="sm" aria-label={t('mods.installed.filterLabel')} value={filter} onValueChange={setFilter} options={filterItems} />
                 </div>
                 <div className="min-w-0">
                     <Select<InstalledSort>
@@ -204,7 +312,7 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                             hasFilters ? (
                                 <BlockButton
                                     size="xs"
-                                    title={t('mods.installed.clearFilters')}
+                                    tooltip={t('tips.mods.clearFilters')} title={t('mods.installed.clearFilters')}
                                     onClick={() => {
                                         setSearch('');
                                         setFilter('all');
@@ -224,6 +332,7 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                                 gameId={game.id}
                                 update={updateMap.get(mod.key)}
                                 issue={issues.get(mod.key)}
+                                job={cardJobs.get(mod.key)}
                                 missingLoaders={missingLoaders}
                                 onOpenDetails={game.nexusSlug ? onOpenDetails : undefined}
                                 onLocalDetails={setLocalMod}
@@ -239,69 +348,8 @@ export function InstalledView({ game, ctx, onOpenDetails, onInstallFile, onBrows
                 </>
             )}
             <LocalModDialog game={game} mod={localMod} onClose={() => setLocalMod(null)} />
-            <CheckModsDialog
-                game={game}
-                ctx={ctx}
-                mods={list}
-                updateMap={updateMap}
-                updates={{
-                    ran: updatesOn,
-                    loading: updates.isFetching,
-                    error: updates.isError ? updates.error : null,
-                    data: updates.data,
-                    skipped: nexusCount === 0 ? 'noNexus' : !ctx.hasKey ? 'noKey' : null,
-                }}
-                verify={{ ran: verifyOn, loading: verify.isFetching, error: verify.isError ? verify.error : null, data: verify.data }}
-                open={checkOpen}
-                onOpenChange={setCheckOpen}
-                onCheckAgain={runCheck}
-            />
+            {collectionsOpen ? <CollectionsDialog game={game} open={collectionsOpen} onOpenChange={setCollectionsOpen} /> : null}
+            {checkDialog}
         </div>
     );
 }
-
-// ───────────────────────────── card ─────────────────────────────
-
-interface InstalledCardProps {
-    mod: InstalledMod;
-    gameId: string;
-    update: ModUpdate | undefined;
-    issue: VerifyReport | undefined;
-    missingLoaders: ReadonlySet<ModloaderKind>;
-    /** Opens the Nexus details modal (absent when the game has no Nexus page). */
-    onOpenDetails?: (modId: number) => void;
-    onLocalDetails: (mod: InstalledMod) => void;
-}
-
-/** One installed mod. Memoised: unchanged mods keep their object identity across refetches. */
-const InstalledCard = memo(function InstalledCard({ mod, gameId, update, issue, missingLoaders, onOpenDetails, onLocalDetails }: InstalledCardProps) {
-    const { t, locale } = useI18n();
-    const job = useTrackedJob(gameId, mod.nexus?.modId ?? -1, null);
-    const progress = typeof job?.progress === 'number' ? job.progress : null;
-
-    const missingLoader = missingLoaderFor(mod, missingLoaders);
-    let flag: ModFlag;
-    if (isJobActive(job)) flag = { tone: 'busy', label: progress !== null ? t('mods.card.installingPercent', { percent: formatPercent(progress, locale) }) : t('mods.card.installing'), progress };
-    else if (issue?.missing.length) flag = { tone: 'warn', label: t('mods.row.filesMissing', { count: issue.missing.length }) };
-    else if (issue?.modified.length) flag = { tone: 'warn', label: t('mods.row.filesModified', { count: issue.modified.length }) };
-    else if (!mod.archiveAvailable && !mod.enabled) flag = { tone: 'warn', label: t('mods.card.archiveMissing') };
-    else if (missingLoader) flag = { tone: 'warn', label: t('mods.row.needsLoader', { loader: loaderShort(t, missingLoader) }) };
-    else if (update) flag = { tone: 'update', label: t('mods.card.update', { version: update.latestVersion }) };
-    else if (!mod.enabled) flag = { tone: 'off', label: t('mods.card.off') };
-    else flag = { tone: 'installed', label: mod.version ? t('mods.card.installedVersion', { version: mod.version }) : t('mods.card.installed') };
-    flag.control = <InstalledSwitch gameId={gameId} mod={mod} />;
-
-    const source = mod.source === 'nexus' ? t('app.nexus') : t('mods.row.local');
-    return (
-        <ModCard
-            pictureUrl={mod.pictureUrl}
-            name={mod.name}
-            by={`${source} · ${targetLabel(t, mod.target)}`}
-            summary={mod.summary}
-            meta={`${t('mods.row.files', { count: mod.fileCount })} · ${t('mods.row.installedAt', { time: formatRelative(mod.installedAt, locale) })}`}
-            flag={flag}
-            muted={!mod.enabled}
-            onOpen={() => (mod.nexus && onOpenDetails ? onOpenDetails(mod.nexus.modId) : onLocalDetails(mod))}
-        />
-    );
-});

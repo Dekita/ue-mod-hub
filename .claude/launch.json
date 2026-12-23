@@ -8,7 +8,16 @@
         "run",
         "dev"
       ],
-      "port": 3000
+      "port": 5173
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": [
+        "run",
+        "dev:web"
+      ],
+      "port": 5199
     }
   ]
 }

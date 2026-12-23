@@ -1,0 +1,17 @@
+# stellar-blade (nexusmods.com/stellarblade), 6 most-downloaded mods, fetched 2026-11-25
+# all files placed: 6 · some files not placed: 0 · nothing installable: 0
+
+## 1496 CNS - Custom Nanosuit System (file 13020): pakMods [needs ue4ss]
+  23 → SB  (root:project)
+## 390 EVE - Eye Colors and Makeup Compendium - Modular (file 5602): pakMods
+  21 → SB/Content/Paks/~mods  (builtin:pak)
+## 250 Seamless EVE Scarlet Head (file 1817): pakMods
+  3 → SB/Content/Paks/~mods  (builtin:pak)
+## 232 Improved Perfect Defense (file 683): pakMods
+  3 → SB/Content/Paks/~mods  (builtin:pak)
+## 1814 Split hairstyle with Buns and Ponytail Modular (ONLY CNS) (file 13574): pakMods
+  1 → SB/Content/Paks/~mods  (builtin:pak-config)
+  3 → SB/Content/Paks/~mods  (builtin:pak)
+## 2798 Default Weapon Custom (ONLY CNS) (file 13748): pakMods
+  1 → SB/Content/Paks/~mods  (builtin:pak-config)
+  3 → SB/Content/Paks/~mods  (builtin:pak)

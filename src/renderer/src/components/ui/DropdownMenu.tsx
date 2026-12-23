@@ -1,12 +1,18 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/DropdownMenu.tsx
+* 
+* Radix dropdown menu parts with the shared menu content and item styling.
+* 
+*/
 import { DropdownMenu as Menu } from 'radix-ui';
 import { Check } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import type { IconComponent } from './Button';
 
 export const DropdownMenu = Menu.Root;
 export const DropdownMenuTrigger = Menu.Trigger;
-export const DropdownMenuGroup = Menu.Group;
 
 /** Shared by Select and the game select bar. */
 export const menuContentClasses = 'z-[60] min-w-[220px] animate-fade-in rounded-[10px] border-3 border-edge bg-panel p-1 shadow-popover';
@@ -23,13 +29,11 @@ export function DropdownMenuContent({ className, sideOffset = 6, align = 'start'
 }
 
 export interface DropdownMenuItemProps extends ComponentProps<typeof Menu.Item> {
-    /** @deprecated Ignored: menu items are plain text in this design. */
-    icon?: IconComponent;
     tone?: 'default' | 'danger';
     shortcut?: ReactNode;
 }
 
-export function DropdownMenuItem({ className, icon: _icon, tone = 'default', shortcut, children, ...rest }: DropdownMenuItemProps) {
+export function DropdownMenuItem({ className, tone = 'default', shortcut, children, ...rest }: DropdownMenuItemProps) {
     return (
         <Menu.Item
             className={cn(menuItemClasses, tone === 'danger' && 'text-danger-ink data-[highlighted]:bg-danger data-[highlighted]:text-on-danger', className)}
@@ -54,8 +58,4 @@ export function DropdownMenuCheckboxItem({ className, children, ...rest }: Compo
 
 export function DropdownMenuLabel({ className, ...rest }: ComponentProps<typeof Menu.Label>) {
     return <Menu.Label className={cn('px-3 pt-2 pb-1 text-sm font-bold text-muted', className)} {...rest} />;
-}
-
-export function DropdownMenuSeparator({ className, ...rest }: ComponentProps<typeof Menu.Separator>) {
-    return <Menu.Separator className={cn('-mx-1 my-1 h-[3px] bg-edge', className)} {...rest} />;
 }

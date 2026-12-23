@@ -1,4 +1,12 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/nexus/service.test.ts
+* 
+* Tests for the Nexus service: requests, errors, API key state, caching, search and nxm links.
+* 
+*/
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,8 +14,8 @@ import { AppError } from '@shared/errors';
 import type { GameDefinition, ManagedGame, NxmRequest } from '@shared/types';
 import { createNexusServiceImpl } from './service';
 import type { NexusOptions, NexusServiceImpl } from './service';
-import { fakeCore, fakeFetch, json } from './testing';
-import type { Route } from './testing';
+import { fakeCore, fakeFetch, json } from './testing/fakes';
+import type { Route } from './testing/fakes';
 
 const KEY = 'test-api-key-SECRET-123';
 const HOUR = 3_600_000;
@@ -67,6 +75,7 @@ function setup(
         fetch: fetcher.impl,
         now: () => clock,
         cacheWriteDelayMs: 10,
+        linkRetryDelaysMs: [0, 0],
         ...opts.service,
     });
     return { nexus, fetcher, ...core };
@@ -89,6 +98,9 @@ describe('requests and mapping', () => {
         expect(mod).toEqual({
             modId: 5,
             gameSlug: 'palworld',
+            thumbnailUrl: null,
+            blurredThumbnailUrl: null,
+            category: null,
             name: 'Mod 5 name',
             summary: 'sum',
             description: '[b]desc[/b]',
@@ -143,9 +155,73 @@ describe('requests and mapping', () => {
         expect(result[2]).toMatchObject({ category: 'other', sizeBytes: 1024, name: 'File 3' });
     });
 
-    it('loads feeds and tracked mods for the game only', async () => {
+    it('lists what is inside a file from either Nexus format, and only from Nexus', async () => {
+        const UUID = '72/4f/3e/724f3e98-fdea-4df3-b026-ae50b112f9ae';
+        const files = [
+            { file_id: 1, name: 'New upload' },
+            { file_id: 2, name: 'Old upload', content_preview_link: 'https://file-metadata.nexusmods.com/file/production-nexus-files-s3-meta/6063/5/old.zip.json' },
+            { file_id: 3, name: 'Elsewhere', content_preview_link: 'https://example.com/file/other.zip.json' },
+            { file_id: 4, name: 'Nothing listed' },
+        ];
+        const graphql: Route = (request) =>
+            request.body?.includes('game(')
+                ? json({ data: { game: { id: 6063 } } })
+                : json({ data: { modFiles: [{ fileId: 1, uri: UUID }, { fileId: 2, uri: 'old.zip' }, { fileId: 4, uri: 'gone.zip' }] } });
         const { nexus, fetcher } = setup({
-            [`${API}/trending.json`]: () => json([rawMod(1), rawMod(2), { nope: true }]),
+            [`${API}/5/files.json`]: () => json({ files }),
+            '/v2/graphql': graphql,
+            [`/${UUID}`]: () => json({ version: 1, archive: { size: 9 }, files: [{ file_path: 'ue4ss\\Mods\\a.lua', file_size: 12, file_hashes: {} }, { file_path: 'dwmapi.dll', file_size: 61952 }] }),
+            '/file/production-nexus-files-s3-meta/6063/5/old.zip.json': () => json({ name: '', children: [{ name: 'Pal', children: [{ name: 'x.pak', size: '2 kB' }] }] }),
+        });
+        expect(await nexus.fileContents('palworld', 5, 1)).toEqual({
+            entries: [
+                { path: 'ue4ss/Mods/a.lua', isDirectory: false, sizeBytes: 12 },
+                { path: 'dwmapi.dll', isDirectory: false, sizeBytes: 61952 },
+            ],
+            truncated: false,
+        });
+        expect(await nexus.fileContents('palworld', 5, 2)).toEqual({
+            entries: [
+                { path: 'Pal/', isDirectory: true, sizeBytes: 0 },
+                { path: 'Pal/x.pak', isDirectory: false, sizeBytes: 2048 },
+            ],
+            truncated: false,
+        });
+        expect(await nexus.fileContents('palworld', 5, 3)).toBeNull();
+        expect(await nexus.fileContents('palworld', 5, 4)).toBeNull();
+        expect(fetcher.requests.some((r) => r.url.includes('example.com'))).toBe(false);
+        // The game id is looked up once; the file list is cached; only Nexus API calls carry the key.
+        expect(fetcher.requests.filter((r) => r.body?.includes('game('))).toHaveLength(1);
+        expect(fetcher.requests.filter((r) => r.url.endsWith('/5/files.json'))).toHaveLength(1);
+        expect(fetcher.requests.find((r) => r.url.endsWith('/v2/graphql'))?.headers.apikey).toBe(KEY);
+        expect(fetcher.requests.find((r) => r.url.includes('mod-file-manifests'))?.headers.apikey).toBeUndefined();
+    });
+
+    it('still finds the manifest without a key', async () => {
+        const UUID = '80/7e/58/807e5836-15be-4dcd-a4e4-85385be0b540';
+        const { nexus, fetcher } = setup(
+            {
+                '/v2/graphql': (request) => (request.body?.includes('game(') ? json({ data: { game: { id: 6063 } } }) : json({ data: { modFiles: [{ fileId: 1, uri: UUID }] } })),
+                [`/${UUID}`]: () => json({ files: [{ file_path: 'a.pak', file_size: 1 }] }),
+            },
+            { key: null },
+        );
+        expect((await nexus.fileContents('palworld', 5, 1))?.entries).toEqual([{ path: 'a.pak', isDirectory: false, sizeBytes: 1 }]);
+        expect(fetcher.requests.some((r) => r.url.includes('/files.json'))).toBe(false);
+    });
+
+    it('derives thumbnails from a staticdelivery picture', async () => {
+        const picture = 'https://staticdelivery.nexusmods.com/mods/6063/images/336/336-1706999550-525025725.png';
+        const { nexus } = setup({ [`${API}/336.json`]: () => json(rawMod(336, { picture_url: picture })) });
+        expect(await nexus.getMod('palworld', 336)).toMatchObject({
+            pictureUrl: picture,
+            thumbnailUrl: 'https://staticdelivery.nexusmods.com/mods/6063/images/thumbnails/336/336-1706999550-525025725.png',
+            blurredThumbnailUrl: 'https://images.nexusmods.com/mod-images/6063/tb/med/33/336/336-1706999550-525025725.png',
+        });
+    });
+
+    it('loads tracked mods for the game only', async () => {
+        const { nexus, fetcher } = setup({
             '/v1/user/tracked_mods.json': () =>
                 json([
                     { mod_id: 1, domain_name: 'palworld' },
@@ -157,8 +233,7 @@ describe('requests and mapping', () => {
             [`${API}/3.json`]: () => json(rawMod(3)),
             // mod 4 was removed: 404 -> skipped
         });
-        expect((await nexus.feed('palworld', 'trending')).map((m) => m.modId)).toEqual([1, 2]);
-        expect((await nexus.feed('palworld', 'tracked')).map((m) => m.modId)).toEqual([1, 3]);
+        expect((await nexus.tracked('palworld')).map((m) => m.modId)).toEqual([1, 3]);
         expect(fetcher.requests.some((r) => r.url.includes('/skyrim/'))).toBe(false);
     });
 
@@ -171,6 +246,24 @@ describe('requests and mapping', () => {
         const last = new URL(fetcher.requests.at(-1)?.url ?? '');
         expect(last.searchParams.get('key')).toBe('nxmkey');
         expect(last.searchParams.get('expires')).toBe('123');
+    });
+
+    it('asks again when Nexus answers a download link with 404, then gives up with advice', async () => {
+        let calls = 0;
+        const flaky = setup({
+            [`${API}/5/files/7/download_link.json`]: () => (++calls < 3 ? json({}, { status: 404 }) : json([{ name: 'CDN', short_name: 'cdn', URI: 'https://cdn.example/f.zip' }])),
+        });
+        expect(await flaky.nexus.getDownloadUrl('palworld', 5, 7)).toBe('https://cdn.example/f.zip');
+        expect(calls).toBe(3);
+
+        const gone = setup({ [`${API}/5/files/8/download_link.json`]: () => json({}, { status: 404 }) });
+        const error = await gone.nexus.getDownloadUrl('palworld', 5, 8).then(
+            () => new AppError('INTERNAL', 'resolved'),
+            (e: unknown) => e as AppError,
+        );
+        expect(error.code).toBe('NOT_FOUND');
+        expect(error.message).toContain('Try again in a minute');
+        expect(gone.fetcher.requests.filter((r) => r.url.includes('download_link'))).toHaveLength(3);
     });
 });
 
@@ -211,6 +304,15 @@ describe('errors', () => {
         });
         expect(await codeOf(nexus.getMod('palworld', 1))).toBe('NETWORK');
         expect(await codeOf(nexus.getMod('palworld', 2))).toBe('NEXUS_ERROR');
+    });
+
+    it('lets the proxy not being in place through as it is, instead of blaming the connection', async () => {
+        const refused = () => {
+            throw new AppError('NETWORK', 'The proxy from the options could not be set up, so nothing was sent.');
+        };
+        const { nexus } = setup({ [`${API}/1.json`]: refused, '/v3/mods/search': refused });
+        await expect(nexus.getMod('palworld', 1)).rejects.toThrow(/proxy from the options/);
+        await expect(nexus.browse('palworld', { sort: 'new', period: 'all' })).rejects.toThrow(/proxy from the options/);
     });
 
     it('rejects invalid slugs before any request', async () => {
@@ -268,6 +370,49 @@ describe('api key and state', () => {
         nexus.state();
         await new Promise((resolve) => setTimeout(resolve, 10));
         expect(nexus.state()).toEqual({ hasKey: true, account: null, rateLimits: null });
+    });
+
+    it('validates again later when Nexus answered with a 429 or 5xx at start-up, backing off', async () => {
+        for (const status of [429, 503]) {
+            let fail = true;
+            const { nexus, fetcher } = setup({ '/v1/users/validate.json': () => (fail ? json({}, { status }) : json({ ...validateBody, is_premium: true })) });
+            const validations = () => fetcher.count('/v1/users/validate.json');
+            const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+            nexus.state();
+            await settle();
+            expect(nexus.state()).toMatchObject({ hasKey: true, account: null });
+            expect(validations()).toBe(1);
+            // not hammered: nothing before the first wait is over
+            clock += 14_000;
+            nexus.state();
+            await settle();
+            expect(validations()).toBe(1);
+            clock += 2_000;
+            nexus.state();
+            await settle();
+            expect(validations()).toBe(2);
+            // the wait doubles after a second failure
+            clock += 16_000;
+            nexus.state();
+            await settle();
+            expect(validations()).toBe(2);
+            fail = false;
+            clock += 15_000;
+            nexus.state();
+            await settle();
+            expect(validations()).toBe(3);
+            expect(nexus.state().account).toMatchObject({ isPremium: true });
+        }
+    });
+
+    it('does not validate a rejected key again', async () => {
+        const { nexus, fetcher } = setup({ '/v1/users/validate.json': () => json({}, { status: 401 }) });
+        nexus.state();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        clock += HOUR;
+        nexus.state();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(fetcher.count('/v1/users/validate.json')).toBe(1);
     });
 
     it('reads rate limits from any response and emits them (debounced)', async () => {
@@ -371,6 +516,14 @@ describe('cache', () => {
         expect(text).not.toContain('secret-link');
     });
 
+    it('writes the cache through unique temp files, so overlapping flushes never collide', async () => {
+        const { nexus } = setup({ [`${API}/1.json`]: () => json(rawMod(1)) });
+        await nexus.getMod('palworld', 1);
+        await Promise.all([nexus.flushCache(), nexus.flushCache()]);
+        expect((await readdir(dir)).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+        expect(JSON.parse(await readFile(join(dir, 'nexus-cache.json'), 'utf8')).entries).toHaveLength(1);
+    });
+
     it('reloads the persisted cache in a new instance', async () => {
         const first = setup({ [`${API}/1.json`]: () => json(rawMod(1)) });
         await first.nexus.getMod('palworld', 1);
@@ -381,74 +534,186 @@ describe('cache', () => {
     });
 });
 
-describe('search', () => {
-    it('posts an unauthenticated GraphQL query and maps the result', async () => {
+const THUMB = 'https://staticdelivery.nexusmods.com/mods/6063/images/thumbnails/336/336-1-2.png';
+const summary = (id: number, extra: Record<string, unknown> = {}) => ({
+    id: String(26040386715648 + id),
+    game_scoped_id: String(id),
+    game: { id: '6063', domain_name: 'palworld', name: 'Palworld' },
+    name: `Mod ${id}`,
+    summary: 's',
+    version: '0.87',
+    author: { id: '7284929', name: 'Zac' },
+    category: { id: '4', name: 'Utilities' },
+    thumbnail_url: THUMB,
+    blurred_thumbnail_url: 'https://images.nexusmods.com/mod-images/6063/tb/med/33/336/336-1-2.png',
+    endorsements: 7973,
+    downloads: 612059,
+    unique_downloads: 339348,
+    created_at: '2024-02-01T21:03:24Z',
+    updated_at: '2026-09-23T21:15:09Z',
+    adult: false,
+    supports_vortex: true,
+    ...extra,
+});
+const image = (file: string, title = '') => ({
+    url: `https://staticdelivery.nexusmods.com/mods/6063/images/336/${file}`,
+    thumbnail_url: `https://staticdelivery.nexusmods.com/mods/6063/images/thumbnails/336/${file}`,
+    large_thumbnail_url: `https://images.nexusmods.com/mod-images/6063/t/large/33/336/${file}`,
+    blurred_thumbnail_url: `https://images.nexusmods.com/mod-images/6063/tb/med/33/336/${file}`,
+    blurred_large_thumbnail_url: `https://images.nexusmods.com/mod-images/6063/tb/large/33/336/${file}`,
+    id: '1',
+    title,
+});
+
+describe('browse (API v3)', () => {
+    it('posts a search with the key and maps the page', async () => {
         const { nexus, fetcher } = setup({
-            '/v2/graphql': () =>
+            '/v3/mods/search': () =>
+                json({
+                    data: { mods: [summary(336), summary(16, { thumbnail_url: 'https://evil.example/x.png', adult: true }), { name: 'no id' }] },
+                    meta: { type: 'cursor', page_size: 20, next_cursor: 'abc', total_count: 3629 },
+                }),
+        });
+        const page = await nexus.browse('palworld', { query: ' pal  analyzer ', sort: 'endorsements', period: '7', cursor: 'prev' });
+        expect(page.total).toBe(3629);
+        expect(page.nextCursor).toBe('abc');
+        expect(page.mods).toHaveLength(2);
+        expect(page.mods[0]).toMatchObject({
+            modId: 336,
+            name: 'Mod 336',
+            thumbnailUrl: THUMB,
+            pictureUrl: 'https://staticdelivery.nexusmods.com/mods/6063/images/336/336-1-2.png',
+            category: 'Utilities',
+            author: 'Zac',
+            uploaderProfileUrl: 'https://www.nexusmods.com/users/7284929',
+            endorsements: 7973,
+            uniqueDownloads: 339348,
+            url: 'https://www.nexusmods.com/palworld/mods/336',
+        });
+        // Pictures off Nexus hosts are dropped.
+        expect(page.mods[1]).toMatchObject({ modId: 16, thumbnailUrl: null, pictureUrl: null, adult: true });
+
+        const request = fetcher.requests.find((r) => r.url.endsWith('/v3/mods/search'));
+        // With a key, Nexus applies the user's own adult-content preference.
+        expect(request?.headers['apikey']).toBe(KEY);
+        expect(JSON.parse(request?.body ?? '{}')).toEqual({
+            query: 'pal  analyzer',
+            filters: { games: ['palworld'], created_at: { gte: new Date(Math.floor(clock / HOUR) * HOUR - 7 * 24 * HOUR).toISOString().replace('.000Z', 'Z') } },
+            sort: { field: 'endorsements', direction: 'desc' },
+            pagination: { type: 'cursor', page_size: 20, cursor: 'prev' },
+        });
+    });
+
+    it('filters by update time when sorted by updates, and drops short queries', async () => {
+        const { nexus, fetcher } = setup({ '/v3/mods/search': () => json({ data: { mods: [] }, meta: { next_cursor: 'x', total_count: 0 } }) });
+        const page = await nexus.browse('palworld', { query: ' a ', sort: 'updated', period: '28' });
+        expect(page).toEqual({ mods: [], total: 0, nextCursor: null });
+        const body = JSON.parse(fetcher.requests[0]?.body ?? '{}') as Record<string, unknown>;
+        expect(body['query']).toBeUndefined();
+        expect(body['filters']).toHaveProperty('updated_at');
+    });
+
+    it('reports a refused cursor, rate limits and bad bodies', async () => {
+        const status = (code: number) => () => json({ title: 'x' }, { status: code });
+        expect(await codeOf(setup({ '/v3/mods/search': status(422) }).nexus.browse('palworld', { sort: 'new', period: 'all', cursor: 'old' }))).toBe('NEXUS_CURSOR_EXPIRED');
+        expect(await codeOf(setup({ '/v3/mods/search': status(422) }).nexus.browse('palworld', { sort: 'new', period: 'all' }))).toBe('NEXUS_ERROR');
+        expect(await codeOf(setup({ '/v3/mods/search': status(429) }).nexus.browse('palworld', { sort: 'new', period: 'all' }))).toBe('NEXUS_RATE_LIMITED');
+        expect(await codeOf(setup({ '/v3/mods/search': () => json({ nope: 1 }) }).nexus.browse('palworld', { sort: 'new', period: 'all' }))).toBe('NEXUS_ERROR');
+    });
+
+    it('works without an API key, sent anonymously', async () => {
+        const { nexus, fetcher } = setup({ '/v3/mods/search': () => json({ data: { mods: [summary(1)] }, meta: { total_count: 1 } }) }, { key: null });
+        expect((await nexus.browse('palworld', { sort: 'downloads', period: 'all' })).mods).toHaveLength(1);
+        expect(fetcher.requests[0]?.headers['apikey']).toBeUndefined();
+    });
+
+    it('retries anonymously once when Nexus rejects the key', async () => {
+        const { nexus, fetcher } = setup({
+            '/v3/mods/search': (request) =>
+                request.headers['apikey'] ? json({ title: 'Unauthorized' }, { status: 401 }) : json({ data: { mods: [summary(1)] }, meta: { total_count: 1 } }),
+        });
+        expect((await nexus.browse('palworld', { sort: 'downloads', period: 'all' })).mods).toHaveLength(1);
+        const searches = fetcher.requests.filter((r) => r.url.endsWith('/v3/mods/search'));
+        expect(searches.map((r) => r.headers['apikey'] ?? null)).toEqual([KEY, null]);
+    });
+
+    it('reads rate limits from keyed responses', async () => {
+        const { nexus } = setup({ '/v3/mods/search': () => json({ data: { mods: [] }, meta: { total_count: 0 } }, { headers: { ...rl, 'x-rl-hourly-remaining': '7' } }) });
+        await nexus.browse('palworld', { sort: 'new', period: 'all' });
+        expect(nexus.state().rateLimits?.hourlyRemaining).toBe(7);
+    });
+});
+
+describe('media (API v3)', () => {
+    it('puts the primary picture first, pairs comparisons and keeps tags', async () => {
+        const { nexus, fetcher } = setup({
+            '/v3/games/palworld/mods/336': () =>
                 json({
                     data: {
-                        mods: {
-                            totalCount: 26,
-                            nodes: [
-                                {
-                                    modId: 2034,
-                                    name: 'UE4SS',
-                                    summary: 's',
-                                    version: '3.1.0',
-                                    author: 'A',
-                                    pictureUrl: 'https://img/x.png',
-                                    downloads: 97658,
-                                    endorsements: 1007,
-                                    createdAt: '2025-01-01T16:24:45Z',
-                                    updatedAt: '2025-06-28T10:12:54Z',
-                                    adultContent: false,
-                                    status: 'published',
-                                    uploader: { name: 'U', memberId: 204648917 },
-                                },
-                                { name: 'no id' },
-                            ],
-                        },
+                        category: { name: 'Utilities' },
+                        tags: [{ name: 'QoL' }, { name: 'QoL' }, { name: ' UE4SS ' }],
+                        primary_image: image('main.png'),
+                        gallery_images: [image('after.jpg', '[compare:1640:mods/6063/images/336/before.jpg] Night lighting'), image('x.png'), { url: 'http://insecure/x.png' }],
                     },
                 }),
         });
-        const result = await nexus.search('palworld', ' ue4ss ', 20);
-        expect(result.total).toBe(26);
-        expect(result.mods).toEqual([
-            {
-                modId: 2034,
-                gameSlug: 'palworld',
-                name: 'UE4SS',
-                summary: 's',
-                description: null,
-                pictureUrl: 'https://img/x.png',
-                version: '3.1.0',
-                author: 'A',
-                uploaderName: 'U',
-                uploaderProfileUrl: 'https://www.nexusmods.com/users/204648917',
-                downloads: 97658,
-                uniqueDownloads: 0,
-                endorsements: 1007,
-                createdAt: '2025-01-01T16:24:45.000Z',
-                updatedAt: '2025-06-28T10:12:54.000Z',
-                available: true,
-                adult: false,
-                url: 'https://www.nexusmods.com/palworld/mods/2034',
-            },
-        ]);
-        const request = fetcher.requests[0];
-        expect(request?.headers['apikey']).toBeUndefined();
-        expect(JSON.parse(request?.body ?? '{}')).toMatchObject({ variables: { game: 'palworld', query: 'ue4ss', offset: 20, count: 20 } });
+        const media = await nexus.media('palworld', 336);
+        expect(media.tags).toEqual(['QoL', 'UE4SS']);
+        expect(media.category).toBe('Utilities');
+        expect(media.gallery.map((g) => g.url.split('/').pop())).toEqual(['main.png', 'after.jpg', 'x.png']);
+        expect(media.gallery[1]).toMatchObject({ title: 'Night lighting', before: { url: 'https://staticdelivery.nexusmods.com/mods/6063/images/336/before.jpg', blurredLargeUrl: 'https://images.nexusmods.com/mod-images/6063/tb/large/33/336/before.jpg' } });
+        expect(media.gallery[0]?.before).toBeNull();
+        expect(fetcher.requests[0]?.headers['apikey']).toBe(KEY);
     });
 
-    it('maps GraphQL errors to NEXUS_ERROR', async () => {
-        const { nexus } = setup({ '/v2/graphql': () => json({ errors: [{ message: 'x' }] }) });
-        expect(await codeOf(nexus.search('palworld', 'x'))).toBe('NEXUS_ERROR');
+    it('does not repeat a primary picture the gallery already has', async () => {
+        const { nexus } = setup({ '/v3/games/palworld/mods/336': () => json({ data: { primary_image: image('a.png'), gallery_images: [image('b.png'), image('a.png')] } }) });
+        expect((await nexus.media('palworld', 336)).gallery.map((g) => g.url.split('/').pop())).toEqual(['b.png', 'a.png']);
+    });
+
+    it('returns an empty gallery for withheld mods', async () => {
+        const { nexus } = setup({ '/v3/games/palworld/mods/9': () => json({ title: 'x' }, { status: 451 }) });
+        expect(await nexus.media('palworld', 9)).toEqual({ gallery: [], tags: [], category: null, details: null });
+    });
+
+    it('maps the mod details so they show without a key', async () => {
+        const { nexus } = setup(
+            {
+                '/v3/games/palworld/mods/336': () =>
+                    json({
+                        data: {
+                            game_scoped_id: '336',
+                            name: 'Pal Analyzer',
+                            description: '[b]hi[/b]',
+                            version: '0.87',
+                            author: 'Zac',
+                            adult_content: false,
+                            status: 'published',
+                            uploader: { id: '7284929', name: 'ThisIsZac' },
+                            stats: { downloads: 10, unique_downloads: 5, endorsements: 3 },
+                            primary_image: image('main.png'),
+                        },
+                    }),
+            },
+            { key: null },
+        );
+        expect((await nexus.media('palworld', 336)).details).toMatchObject({
+            modId: 336,
+            name: 'Pal Analyzer',
+            description: '[b]hi[/b]',
+            uploaderName: 'ThisIsZac',
+            downloads: 10,
+            endorsements: 3,
+            available: true,
+            thumbnailUrl: 'https://staticdelivery.nexusmods.com/mods/6063/images/thumbnails/336/main.png',
+            url: 'https://www.nexusmods.com/palworld/mods/336',
+        });
     });
 });
 
 describe('nxm links', () => {
     const future = () => Math.floor(clock / 1000) + 3600;
-    const game = { id: 'palworld.steam.game', nexusSlug: 'palworld' } as ManagedGame;
+    const game = { id: 'palworld.steam.game', nexusSlug: 'palworld', modloaders: [] as ManagedGame['modloaders'] } as ManagedGame;
 
     it('emits nxm.received with the matching game and keeps the key private', async () => {
         const { nexus, emitted } = setup({}, { games: [game] });
@@ -458,8 +723,101 @@ describe('nxm links', () => {
         const request = event?.payload as NxmRequest;
         expect(request).toMatchObject({ gameSlug: 'palworld', modId: 2017, fileId: 8213, gameId: 'palworld.steam.game' });
         expect(JSON.stringify(nexus.pendingNxm())).not.toContain('SECRETKEY');
-        expect(nexus.takeNxmToken(request.token)).toMatchObject({ key: 'SECRETKEY', modId: 2017 });
-        expect(nexus.takeNxmToken(request.token)).toBeNull();
+        expect(nexus.nxmGrant(request.token)).toMatchObject({ key: 'SECRETKEY', modId: 2017 });
+        // Looking at the key does not use the link up.
+        expect(nexus.pendingNxm()).toEqual([request]);
+    });
+
+    describe('while and after a download', () => {
+        const LINK = `${API}/2017/files/8213/download_link.json`;
+        const received = (emitted: { event: string; payload: unknown }[]) => emitted.filter((e) => e.event === 'nxm.received').map((e) => e.payload as NxmRequest);
+        const receive = async (routes: Record<string, Route> = {}) => {
+            const made = setup(routes, { games: [game] });
+            made.nexus.receiveNxmUrl(`nxm://palworld/mods/2017/files/8213?key=SECRETKEY&expires=${future()}`);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            return { ...made, request: received(made.emitted)[0] as NxmRequest };
+        };
+
+        it('is not listed while it downloads, and is listed and announced again when the download failed', async () => {
+            const { nexus, emitted, request } = await receive();
+            nexus.nxmStarted(request.token);
+            expect(nexus.pendingNxm()).toEqual([]);
+            nexus.nxmFailed(request.token, new AppError('NETWORK', 'download failed'));
+            expect(nexus.pendingNxm()).toEqual([request]);
+            expect(received(emitted)).toEqual([request, request]);
+            // The same key again.
+            expect(nexus.nxmGrant(request.token)).toMatchObject({ key: 'SECRETKEY' });
+        });
+
+        it('is not announced a second time while it downloads, and keeps its one prompt when clicked again before', async () => {
+            const { nexus, emitted, request } = await receive();
+            const again = `nxm://palworld/mods/2017/files/8213?key=NEWERKEY&expires=${future() + 60}`;
+            nexus.receiveNxmUrl(again);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            // the same token: the renderer, which knows requests by token, shows one prompt
+            expect(received(emitted).map((r) => r.token)).toEqual([request.token, request.token]);
+            expect(nexus.pendingNxm()).toHaveLength(1);
+            expect(nexus.nxmGrant(request.token)).toMatchObject({ key: 'NEWERKEY' });
+
+            nexus.nxmStarted(request.token);
+            nexus.receiveNxmUrl(again);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            expect(received(emitted)).toHaveLength(2);
+            expect(nexus.pendingNxm()).toEqual([]);
+        });
+
+        it('is gone once its download succeeded', async () => {
+            const { nexus, emitted, request } = await receive();
+            nexus.nxmStarted(request.token);
+            nexus.nxmUsed(request.token);
+            expect(nexus.pendingNxm()).toEqual([]);
+            expect(nexus.nxmGrant(request.token)).toBeNull();
+            // A late failure report brings nothing back.
+            nexus.nxmFailed(request.token, new AppError('IO', 'late'));
+            expect(received(emitted)).toHaveLength(1);
+        });
+
+        it('is not offered again when the user stopped the download', async () => {
+            const { nexus, emitted, request } = await receive();
+            nexus.nxmStarted(request.token);
+            nexus.nxmFailed(request.token, new AppError('CANCELLED', 'Cancelled'));
+            expect(nexus.pendingNxm()).toEqual([]);
+            expect(nexus.nxmGrant(request.token)).toBeNull();
+            expect(received(emitted)).toHaveLength(1);
+        });
+
+        it('is dropped once expired, also when its download fails after that', async () => {
+            const { nexus, emitted, request } = await receive();
+            nexus.nxmStarted(request.token);
+            clock += 2 * HOUR;
+            nexus.nxmFailed(request.token, new AppError('NETWORK', 'download failed'));
+            expect(nexus.pendingNxm()).toEqual([]);
+            expect(received(emitted)).toHaveLength(1);
+        });
+
+        it('is dropped when Nexus refuses its key, which is asked for once and reported as it is', async () => {
+            const { nexus, fetcher, emitted, request } = await receive({ [LINK]: () => json({}, { status: 403 }) });
+            const grant = nexus.nxmGrant(request.token);
+            nexus.nxmStarted(request.token);
+            const error = await nexus.getDownloadUrl('palworld', 2017, 8213, { key: grant?.key ?? '', expires: grant?.expires ?? 0 }).then(
+                () => new AppError('INTERNAL', 'resolved'),
+                (e: unknown) => e as AppError,
+            );
+            expect(error.message).toContain('Click "Mod manager download" on the site again');
+            expect(fetcher.requests.filter((r) => r.url.includes('download_link'))).toHaveLength(1);
+            // The failed download finds no link to offer again: no prompt that could only fail the same way.
+            nexus.nxmFailed(request.token, error);
+            expect(nexus.pendingNxm()).toEqual([]);
+            expect(received(emitted)).toHaveLength(1);
+        });
+
+        it('stays usable when the link request fails for another reason', async () => {
+            const { nexus, request } = await receive({ [LINK]: () => json({}, { status: 500 }) });
+            nexus.nxmStarted(request.token);
+            const failure = await nexus.getDownloadUrl('palworld', 2017, 8213, { key: 'SECRETKEY', expires: future() }).catch((e: unknown) => e);
+            nexus.nxmFailed(request.token, failure);
+            expect(nexus.pendingNxm()).toEqual([request]);
+        });
     });
 
     it('tolerates a failing game lookup and ignores invalid links', async () => {

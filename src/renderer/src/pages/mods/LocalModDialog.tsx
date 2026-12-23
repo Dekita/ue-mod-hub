@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/mods/LocalModDialog.tsx
+* 
+* Shows details and management actions of an installed mod that has no Nexus page.
+* 
+*/
 import type { InstalledMod, ManagedGame } from '@shared/types';
 import { BlockButton, Dialog, Facts, FrameBox, Inset } from '@/components/ui';
 import { PlainText } from '@/components/safe';
@@ -49,7 +57,7 @@ export function LocalModDialog({ game, mod, onClose }: { game: ManagedGame; mod:
                 </p>
             </section>
 
-            <ManageInstalled gameId={game.id} nexusSlug={game.nexusSlug} mod={mod} onUninstalled={onClose} />
+            <ManageInstalled gameId={game.id} mod={mod} onUninstalled={onClose} />
 
             <section className="flex flex-col gap-2">
                 <h3 className="umh-h3 text-heading">

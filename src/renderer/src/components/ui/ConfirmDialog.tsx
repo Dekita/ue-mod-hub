@@ -1,7 +1,14 @@
-import { useState } from 'react';
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/components/ui/ConfirmDialog.tsx
+* 
+* Promise-based confirmation dialog driven by a small store and a confirm helper.
+* 
+*/
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
-import { useT } from '@/i18n';
+import { useI18n } from '@/i18n';
 import { BlockButton } from './Button';
 import { Dialog } from './Dialog';
 
@@ -48,30 +55,29 @@ export function ConfirmHost() {
     return current ? <ConfirmView key={current.id} item={current} /> : null;
 }
 
+/** Mounted only while its item is pending: settling removes it from the queue, which unmounts it. */
 function ConfirmView({ item }: { item: PendingConfirm }) {
-    const t = useT();
-    const [open, setOpen] = useState(true);
-    const close = (value: boolean) => {
-        setOpen(false);
-        settle(item.id, value);
-    };
+    const { t } = useI18n();
+    const close = (value: boolean) => settle(item.id, value);
+    // Enter on a destructive prompt must not confirm it: focus starts on Cancel there.
+    const danger = item.tone === 'danger';
     return (
         <Dialog
-            open={open}
+            open
             onOpenChange={(next) => (next ? undefined : close(false))}
             title={item.title}
             description={item.description}
             size="sm"
             footer={
                 <>
-                    <BlockButton size="sm" className="min-w-[132px]" title={item.cancelLabel ?? t('common.cancel')} onClick={() => close(false)} />
+                    <BlockButton size="sm" className="min-w-[132px]" title={item.cancelLabel ?? t('common.cancel')} onClick={() => close(false)} autoFocus={danger} />
                     <BlockButton
                         size="sm"
                         className="min-w-[132px]"
-                        variant={item.tone === 'danger' ? 'danger' : 'accent'}
+                        variant={danger ? 'danger' : 'accent'}
                         title={item.confirmLabel ?? t('common.confirm')}
                         onClick={() => close(true)}
-                        autoFocus
+                        autoFocus={!danger}
                     />
                 </>
             }

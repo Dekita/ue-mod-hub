@@ -1,0 +1,530 @@
+{
+ "game": "orcs-must-die-deathtrap",
+ "nexusSlug": "orcsmustdiedeathtrap",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 3,
+   "fileId": 190,
+   "name": "OMD Deathtrap Modding Framework",
+   "files": [
+    [
+     "dwmapi.dll",
+     123392
+    ],
+    [
+     "ue4ss/LICENCE",
+     1085
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/_init.lua",
+     389
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Error.lua",
+     971
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Notify.lua",
+     1293
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Retrieve.lua",
+     4375
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Types/_init.lua",
+     149
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Types/Structs/_init.lua",
+     216
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Types/Structs/FGameplayTag.lua",
+     359
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Types/Structs/FOMDEndGameParameters.lua",
+     863
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/UI.lua",
+     2117
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Deathtrap/Utils.lua",
+     4297
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Globals.lua",
+     49
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/info.json",
+     186
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/lib/json.lua",
+     10422
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Mods/Mod.lua",
+     953
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/OMDLib.lua",
+     331
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Print.lua",
+     70
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/_init.lua",
+     185
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Retrieve.lua",
+     2856
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Types/_init.lua",
+     82
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Types/FGuid.lua",
+     469
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils.lua",
+     241
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/_init.lua",
+     517
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/ModUtils.lua",
+     1016
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/NumberUtils.lua",
+     323
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/PrintUtils.lua",
+     647
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/StringUtils.lua",
+     456
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/TableUtils.lua",
+     4703
+    ],
+    [
+     "ue4ss/Mods/shared/OMDLib/Shared/Utils/UEUtils.lua",
+     4129
+    ],
+    [
+     "ue4ss/Mods/shared/UEHelpers/UEHelpers.lua",
+     10642
+    ],
+    [
+     "ue4ss/UE4SS-settings.ini",
+     5219
+    ],
+    [
+     "ue4ss/UE4SS.dll",
+     24232960
+    ]
+   ]
+  },
+  {
+   "modId": 13,
+   "fileId": 20,
+   "name": "Free Unlimited Barricades (Host only)",
+   "files": [
+    [
+     "Gameplay_InfiniteBarricadesMod/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_InfiniteBarricadesMod/Scripts/main.lua",
+     463
+    ]
+   ]
+  },
+  {
+   "modId": 59,
+   "fileId": 139,
+   "name": "Find Chest",
+   "files": [
+    [
+     "QoL_Keybinding_FindChestMod/enabled.txt",
+     0
+    ],
+    [
+     "QoL_Keybinding_FindChestMod/Scripts/main.lua",
+     1542
+    ]
+   ]
+  },
+  {
+   "modId": 55,
+   "fileId": 124,
+   "name": "Toggle Game Speed (Host only)",
+   "files": [
+    [
+     "Cheat_Keybind_ToggleGameSpeedMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_Keybind_ToggleGameSpeedMod/Scripts/main.lua",
+     3045
+    ]
+   ]
+  },
+  {
+   "modId": 67,
+   "fileId": 160,
+   "name": "Traps on all surfaces",
+   "files": [
+    [
+     "Cheat_TrapsOnAllSurfacesMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_TrapsOnAllSurfacesMod/Scripts/main.lua",
+     729
+    ]
+   ]
+  },
+  {
+   "modId": 45,
+   "fileId": 189,
+   "name": "Show Trap Damage by Type",
+   "files": [
+    [
+     "QoL_Keybinding_ShowTopTrapDamageMod_Chat_v2/enabled.txt",
+     0
+    ],
+    [
+     "QoL_Keybinding_ShowTopTrapDamageMod_Chat_v2/Scripts/main.lua",
+     7880
+    ]
+   ]
+  },
+  {
+   "modId": 42,
+   "fileId": 186,
+   "name": "Multiple Loadout - Hotbar",
+   "files": [
+    [
+     "Cheat_Keybind_MultipleLoadoutsMod_With_Save/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_Keybind_MultipleLoadoutsMod_With_Save/Scripts/main.lua",
+     9188
+    ]
+   ]
+  },
+  {
+   "modId": 50,
+   "fileId": 127,
+   "name": "Show Individual Trap Damage",
+   "files": [
+    [
+     "Willi.IndividualTrapDamage/enabled.txt",
+     1
+    ],
+    [
+     "Willi.IndividualTrapDamage/scripts/main.lua",
+     11012
+    ]
+   ]
+  },
+  {
+   "modId": 62,
+   "fileId": 142,
+   "name": "Briar Garden",
+   "files": [
+    [
+     "Cheat_BriarGardenMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_BriarGardenMod/Scripts/main.lua",
+     391
+    ]
+   ]
+  },
+  {
+   "modId": 19,
+   "fileId": 70,
+   "name": "Invincible Barricades (Host only)",
+   "files": [
+    [
+     "Gameplay_InvincibleBarricadesMod_v2/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_InvincibleBarricadesMod_v2/Scripts/main.lua",
+     2019
+    ]
+   ]
+  },
+  {
+   "modId": 4,
+   "fileId": 125,
+   "name": "Difficulty 50 - 100 (Extend Difficulty slider)",
+   "files": [
+    [
+     "QoL_ExtendMaxDifficultySliderMod/enabled.txt",
+     0
+    ],
+    [
+     "QoL_ExtendMaxDifficultySliderMod/Scripts/main.lua",
+     1365
+    ]
+   ]
+  },
+  {
+   "modId": 71,
+   "fileId": 175,
+   "name": "Add Thread",
+   "files": [
+    [
+     "Cheat_Command_AddThreadMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_Command_AddThreadMod/Scripts/main.lua",
+     8995
+    ],
+    [
+     "ConsoleEnablerMod/enabled.txt",
+     0
+    ],
+    [
+     "ConsoleEnablerMod/Scripts/main.lua",
+     2519
+    ]
+   ]
+  },
+  {
+   "modId": 21,
+   "fileId": 34,
+   "name": "Double Jump for All",
+   "files": [
+    [
+     "DoubleJump/enabled.txt",
+     0
+    ],
+    [
+     "DoubleJump/Scripts/main.lua",
+     862
+    ]
+   ]
+  },
+  {
+   "modId": 22,
+   "fileId": 35,
+   "name": "Sandbox Mode",
+   "files": [
+    [
+     "Cheat_InfiniteRiftPointsKeybindMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_InfiniteRiftPointsKeybindMod/Scripts/main.lua",
+     633
+    ],
+    [
+     "Gameplay_FreeTrapsMod/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_FreeTrapsMod/Scripts/main.lua",
+     5668
+    ],
+    [
+     "Gameplay_TrapsOnAllSurfacesMod/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_TrapsOnAllSurfacesMod/Scripts/main.lua",
+     847
+    ]
+   ]
+  },
+  {
+   "modId": 56,
+   "fileId": 118,
+   "name": "Improved Trap Grid",
+   "files": [
+    [
+     "Gameplay_ImprovedTrapGridMod/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_ImprovedTrapGridMod/Scripts/main.lua",
+     2072
+    ]
+   ]
+  },
+  {
+   "modId": 74,
+   "fileId": 174,
+   "name": "Free Traps",
+   "files": [
+    [
+     "Cheat_FreeTrapsMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_FreeTrapsMod/Scripts/main.lua",
+     599
+    ]
+   ]
+  },
+  {
+   "modId": 68,
+   "fileId": 161,
+   "name": "Threads for All",
+   "files": [
+    [
+     "Cheat_Keybind_OpenThreadSelection/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_Keybind_OpenThreadSelection/Scripts/main.lua",
+     3578
+    ]
+   ]
+  },
+  {
+   "modId": 1,
+   "fileId": 5,
+   "name": "FoV Adjustment",
+   "files": [
+    [
+     "FoVAdjustmentMod/enabled.txt",
+     0
+    ],
+    [
+     "FoVAdjustmentMod/Scripts/main.lua",
+     707
+    ]
+   ]
+  },
+  {
+   "modId": 80,
+   "fileId": 188,
+   "name": "Reroll missions and distortions mid run",
+   "files": [
+    [
+     "Cheat_Keybind_RerollMissionsMod/enabled.txt",
+     0
+    ],
+    [
+     "Cheat_Keybind_RerollMissionsMod/Scripts/main.lua",
+     13573
+    ]
+   ]
+  },
+  {
+   "modId": 2,
+   "fileId": 2,
+   "name": "No-Intro (Skip Startup - Splash Videos)",
+   "files": [
+    [
+     "OMDD/Content/Movies/Robot_Logo_2024_5s_V4.bk2",
+     392
+    ],
+    [
+     "ReadMe.txt",
+     152
+    ]
+   ]
+  },
+  {
+   "modId": 24,
+   "fileId": 81,
+   "name": "No Flyers",
+   "files": [
+    [
+     "Gameplay_NoFlyersMod_v3/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_NoFlyersMod_v3/Scripts/main.lua",
+     1956
+    ]
+   ]
+  },
+  {
+   "modId": 25,
+   "fileId": 80,
+   "name": "No Assassins or Hunters",
+   "files": [
+    [
+     "Gameplay_NoAssassinsMod_v3/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_NoAssassinsMod_v3/Scripts/main.lua",
+     2060
+    ]
+   ]
+  },
+  {
+   "modId": 52,
+   "fileId": 108,
+   "name": "Orcs Must Fly",
+   "files": [
+    [
+     "Gameplay_OrcsMustFlyMod/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_OrcsMustFlyMod/Scripts/main.lua",
+     3086
+    ]
+   ]
+  },
+  {
+   "modId": 32,
+   "fileId": 56,
+   "name": "Edit Hotbar Mid-Mission",
+   "files": [
+    [
+     "SpellbookMidWave/enabled.txt",
+     0
+    ],
+    [
+     "SpellbookMidWave/Scripts/main.lua",
+     360
+    ]
+   ]
+  },
+  {
+   "modId": 48,
+   "fileId": 159,
+   "name": "No Rift Corruption",
+   "files": [
+    [
+     "Gameplay_NoRiftCorruptionMod/enabled.txt",
+     0
+    ],
+    [
+     "Gameplay_NoRiftCorruptionMod/Scripts/main.lua",
+     1138
+    ]
+   ]
+  }
+ ]
+}

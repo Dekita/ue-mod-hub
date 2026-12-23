@@ -14,9 +14,8 @@ Your settings, your list of games, your installed mods, the download cache and y
 
 #### Services the app talks to on your behalf
 Some features need online data. For those, the app talks directly to the service that provides it, and only sends what that feature needs:
-- **Nexus Mods** – mod information and downloads, authenticated with your own API key.
+- **Nexus Mods** – mod information and downloads, using your own API key when you have added one (browsing and search also work without it). Pictures in mod descriptions are only loaded from Nexus Mods.
 - **GitHub** – app updates and UE4SS mod loader downloads.
-- **The Palworld server list** – to show community servers.
 - **Discord** – only if you enable Discord status, through the Discord app on your computer.
 
 Those services have their own privacy policies.

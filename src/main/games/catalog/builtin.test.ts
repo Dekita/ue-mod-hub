@@ -1,4 +1,13 @@
-/** Sanity checks on the shipped game configs in resources/games (replaces the old hard-coded catalog tests). */
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/main/games/catalog/builtin.test.ts
+* 
+* Tests for sanity checks on the shipped built-in game configs in resources/games.
+* 
+* Sanity checks on the shipped game configs in resources/games (replaces the old hard-coded catalog tests).
+* 
+*/
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +15,7 @@ import { BUILTIN_GAMES_DIR } from '../testing/builtin-catalog';
 import { loadGameCatalog } from './loader';
 import { GAME_KEY_PATTERN, gameConfigSchema } from './schema';
 
-const loaded = loadGameCatalog({ builtinRoot: BUILTIN_GAMES_DIR, userRoot: null });
+const loaded = loadGameCatalog(BUILTIN_GAMES_DIR);
 const catalog = loaded.games;
 
 /** Theme ids, read as text so main never imports renderer code. */
@@ -19,7 +28,6 @@ describe('built-in game configs', () => {
     it('all load without problems', () => {
         expect(loaded.problems).toEqual([]);
         expect(catalog).toHaveLength(12);
-        expect(catalog.every((g) => g.source === 'builtin')).toBe(true);
     });
 
     it('has unique keys made of id-safe characters', () => {

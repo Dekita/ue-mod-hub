@@ -1,3 +1,11 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/mods/mods-route.test.ts
+* 
+* Tests for resolving which Mods tab a route lands on based on installed mod count and load state.
+* 
+*/
 import { describe, expect, it } from 'vitest';
 import { resolveModsRoute } from './mods-route';
 
@@ -26,14 +34,13 @@ describe('resolveModsRoute', () => {
     });
 
     it('keeps explicit tabs regardless of what is installed', () => {
-        for (const tab of ['installed', 'browse', 'lists', 'cache'] as const) {
+        for (const tab of ['installed', 'browse', 'cache'] as const) {
             expect(resolveModsRoute(tab, { status: 'pending' }, true)).toEqual({ kind: 'tab', tab });
             expect(resolveModsRoute(`${tab}/`, loaded(0), true)).toEqual({ kind: 'tab', tab });
         }
     });
 
-    it('recognises Nexus deep links and sends unknown paths to Installed', () => {
-        expect(resolveModsRoute('nexus/1313', loaded(1), true)).toEqual({ kind: 'deepLink', modId: 1313 });
+    it('sends unknown paths to Installed', () => {
         expect(resolveModsRoute('nope', loaded(0), true)).toEqual({ kind: 'tab', tab: 'installed' });
     });
 });

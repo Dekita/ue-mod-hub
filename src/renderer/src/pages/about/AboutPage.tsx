@@ -1,26 +1,34 @@
+/*###################################
+* 
+* ■ Unreal Engine Mod Hub by DekitaRPG@gmail.com
+* src/renderer/src/pages/about/AboutPage.tsx
+* 
+* Renders the About page with its tabs for about, FAQ, changelog, privacy and terms.
+* 
+*/
 import { useId, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
-import { BlockButton, Button, Caret, Facts, Heading, Panel, Rule, SearchInput, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui';
+import { AppLogo, BlockButton, Button, Caret, Facts, Heading, Panel, Rule, SearchInput, Tabs, TabsContent, TabsList, TabsTrigger, toast } from '@/components/ui';
 import { SafeMarkdown, openExternal } from '@/components/safe';
 import { GameArt } from '@/components/game/GameArt';
 import { Page } from '@/components/shell/Page';
-import { useAppInfo, useCommandMutation, useCommandQuery, useGameCatalog, useUpdaterState } from '@/data';
+import { configText, confirmConfigInstall } from '@/components/game/configs/GameConfigsPanel';
+import { invokeCommand, useAppInfo, useCommandMutation, useCommandQuery, useGameCatalog, useNexusState, useUpdaterState } from '@/data';
+import { queryKeys } from '@/data/keys';
+import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { formatPercent } from '@/lib/format';
 import { getChangelog, getDocument } from '@/content';
 import { useI18n } from '@/i18n';
 import type { TFunction } from '@/i18n';
-import type { GameDefinition, Platform } from '@shared/types';
+import type { AvailableGameConfig, GameDefinition, Platform } from '@shared/types';
+import { updaterStatusText } from '@/components/shell/updater-text';
+import { PROJECT_LINKS } from '@shared/links';
 
 const TABS = ['about', 'faq', 'changelog', 'privacy', 'terms'] as const;
 type TabId = (typeof TABS)[number];
 
-export const LINKS = {
-    discord: 'https://discord.gg/WyTdramBkm',
-    github: 'https://github.com/Dekita/ue-mod-hub',
-    patreon: 'https://www.patreon.com/dekitarpg',
-    website: 'https://dekitarpg.com',
-} as const;
+const LINKS = PROJECT_LINKS;
 
 /**
  * Comfortable long-form styles on top of prose-umh (unlayered, hence the `!`): ruled version
@@ -42,7 +50,7 @@ export function AboutPage() {
 
     return (
         <Page>
-            <Tabs value={tab} onValueChange={(v) => navigate(`/about/${v}`, { replace: true })} className="gap-5">
+            <Tabs value={tab} onValueChange={(v) => void navigate(`/about/${v}`, { replace: true })} className="gap-5">
                 <TabsList aria-label={t('about.tabsLabel')}>
                     {TABS.map((id) => (
                         <TabsTrigger key={id} value={id}>
@@ -86,6 +94,101 @@ function supportLine(game: Pick<GameDefinition, 'variants'>, t: TFunction): stri
     return parts.join(' · ');
 }
 
+/**
+ * Gets an available config the way the index says: from Nexus Mods (downloaded with Premium, else its
+ * page is opened for "Mod manager download"), or from GitHub when it is not there. A download is
+ * always confirmed first, like any other config.
+ */
+function useGetConfig() {
+    const { t } = useI18n();
+    const queryClient = useQueryClient();
+    const [busy, setBusy] = useState<string | null>(null);
+    const get = async (entry: AvailableGameConfig) => {
+        setBusy(entry.key);
+        try {
+            const result = await invokeCommand('gameConfigs.getAvailable', { key: entry.key });
+            if (result.kind === 'opened') {
+                toast.info(t('about.getConfigOpened', { name: configText(entry.name) }));
+            } else if (await confirmConfigInstall(t, result.info)) {
+                await invokeCommand('gameConfigs.installAvailable', { key: entry.key, replace: result.info.exists });
+                toast.success(t('configs.imported', { name: configText(result.info.name) }));
+            } else {
+                await invokeCommand('gameConfigs.discardAvailable', { key: entry.key }).catch(() => undefined);
+            }
+        } catch (error) {
+            toast.error(errorMessage(error));
+        } finally {
+            setBusy(null);
+            void queryClient.invalidateQueries({ queryKey: queryKeys.all('gameConfigs.available') });
+        }
+    };
+    return { busy, get: (entry: AvailableGameConfig) => void get(entry) };
+}
+
+/** Installed configs with their art, then every other config the index lists, each with a way to get it. */
+function SupportedGames({ catalog }: { catalog: GameDefinition[] }) {
+    const { t } = useI18n();
+    const available = useCommandQuery('gameConfigs.available', {});
+    const premium = useNexusState().data?.account?.isPremium === true;
+    const { busy, get } = useGetConfig();
+    const installed = new Set(catalog.map((g) => g.key));
+    const others = (available.data ?? []).filter((entry) => !installed.has(entry.key)).sort((a, b) => a.name.localeCompare(b.name));
+
+    const tip = (entry: AvailableGameConfig): string => {
+        const vars = { name: configText(entry.name) };
+        if (!entry.nexusUrl) return t('tips.about.getConfigGithub', vars);
+        return premium ? t('tips.about.getConfigPremium', vars) : t('tips.about.getConfigFree', vars);
+    };
+
+    return (
+        <>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,196px),1fr))] gap-[18px]">
+                {catalog.map((g) => (
+                    <li key={g.key} className="umh-card flex min-w-0 flex-col overflow-hidden">
+                        <div className="mx-1.5 mt-1.5 aspect-video overflow-hidden rounded-md border-3 border-edge2">
+                            <GameArt gameKey={g.key} name={g.name} className="size-full" />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pt-2 pb-2.5">
+                            <span className="line-clamp-2 text-sm leading-snug font-bold text-heading" title={g.name}>
+                                {g.name}
+                            </span>
+                            <span className="mt-auto truncate text-xs text-muted" title={supportLine(g, t)}>
+                                {supportLine(g, t)}
+                            </span>
+                        </div>
+                    </li>
+                ))}
+                {others.map((entry) => (
+                    <li key={entry.key} className="umh-card flex min-w-0 flex-col overflow-hidden">
+                        <div className="mx-1.5 mt-1.5 aspect-video overflow-hidden rounded-md border-3 border-edge2">
+                            <GameArt gameKey={entry.key} name={entry.name} src={entry.picture} className="size-full" />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col gap-2 px-3 pt-2 pb-2.5">
+                            <div className="flex min-w-0 flex-col gap-0.5">
+                                <span className="line-clamp-2 text-sm leading-snug font-bold text-heading" title={entry.name}>
+                                    {entry.name}
+                                </span>
+                                <span className="truncate text-xs text-muted">{entry.nexusUrl ? t('about.getConfigNexus') : t('about.getConfigGithub')}</span>
+                            </div>
+                            <BlockButton
+                                size="xs"
+                                className="mt-auto"
+                                variant={entry.nexusUrl ? 'primary' : 'default'}
+                                title={t('about.getConfig')}
+                                tooltip={tip(entry)}
+                                loading={busy === entry.key}
+                                disabled={busy !== null && busy !== entry.key}
+                                onClick={() => get(entry)}
+                            />
+                        </div>
+                    </li>
+                ))}
+            </ul>
+            {available.isError ? <p className="text-sm text-muted">{t('about.configsOffline')}</p> : null}
+        </>
+    );
+}
+
 function AboutTab() {
     const { t, locale } = useI18n();
     const info = useAppInfo().data;
@@ -95,28 +198,12 @@ function AboutTab() {
     const check = useCommandMutation('updater.check');
 
     const phase = updater?.phase;
-    const updateLine = !updater
-        ? null
-        : phase === 'checking'
-          ? t('updater.checking')
-          : phase === 'upToDate'
-            ? t('updater.upToDate')
-            : phase === 'available'
-              ? t('updater.available', { version: updater.availableVersion ?? '' })
-              : phase === 'downloading'
-                ? t('updater.downloading', { percent: formatPercent(updater.progress ?? 0, locale) })
-                : phase === 'ready'
-                  ? t('updater.ready', { version: updater.availableVersion ?? '' })
-                  : phase === 'error'
-                    ? t('updater.error', { error: updater.error ?? t('common.unknown') })
-                    : phase === 'disabled'
-                      ? t('updater.disabled')
-                      : t('updater.idle');
+    const updateLine = updater ? updaterStatusText(updater, t, locale) : null;
 
     return (
         <Panel padding="md" className="flex flex-col gap-6">
             <div className="flex items-start gap-5">
-                <img src="logo.webp" alt="" className="hidden size-[84px] shrink-0 sm:block" draggable={false} />
+                <AppLogo className="hidden size-[84px] shrink-0 sm:block" />
                 <div className="min-w-0 flex-1">
                     <Heading className="umh-brand">{t('app.name')}</Heading>
                     <Facts
@@ -131,7 +218,7 @@ function AboutTab() {
                     <p className="mt-2 max-w-[78ch] leading-relaxed text-text">{t('about.intro')}</p>
                     <p className="mt-2 max-w-[78ch] leading-relaxed text-text">
                         {t('about.feedback')}{' '}
-                        <Button variant="link" onClick={() => void openExternal(LINKS.github)} title={`${t('common.opensInBrowser')}: ${LINKS.github}`}>
+                        <Button variant="link" onClick={() => void openExternal(LINKS.github)} tooltip={`${t('tips.about.github')} ${LINKS.github}`}>
                             {t('about.links.github')}
                         </Button>
                     </p>
@@ -141,13 +228,13 @@ function AboutTab() {
             <div className="grid gap-[22px] sm:grid-cols-2">
                 <BlockButton
                     variant="accent"
-                    title={t('about.discordTitle')}
+                    tooltip={t('tips.about.discord')} title={t('about.discordTitle')}
                     subtitle={t('about.discordSub')}
                     onClick={() => void openExternal(LINKS.discord)}
                     aria-description={`${t('common.opensInBrowser')}: ${LINKS.discord}`}
                 />
                 <BlockButton
-                    title={t('about.patreonTitle')}
+                    tooltip={t('tips.about.patreon')} title={t('about.patreonTitle')}
                     subtitle={t('about.patreonSub')}
                     onClick={() => void openExternal(LINKS.patreon)}
                     aria-description={`${t('common.opensInBrowser')}: ${LINKS.patreon}`}
@@ -160,23 +247,7 @@ function AboutTab() {
                 <Heading level={2} id="about-games">
                     {t('about.supportedGames')}
                 </Heading>
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,196px),1fr))] gap-[18px]">
-                    {catalog.map((g) => (
-                        <li key={g.key} className="umh-card flex min-w-0 flex-col overflow-hidden">
-                            <div className="mx-1.5 mt-1.5 aspect-video overflow-hidden rounded-md border-3 border-edge2">
-                                <GameArt gameKey={g.key} name={g.name} className="size-full" />
-                            </div>
-                            <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-3 pt-2 pb-2.5">
-                                <span className="line-clamp-2 text-sm leading-snug font-bold text-heading" title={g.name}>
-                                    {g.name}
-                                </span>
-                                <span className="mt-auto truncate text-xs text-muted" title={supportLine(g, t)}>
-                                    {supportLine(g, t)}
-                                </span>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
+                <SupportedGames catalog={catalog} />
                 <p className="text-sm text-muted">{t('about.moreSoon')}</p>
             </section>
 
@@ -193,7 +264,7 @@ function AboutTab() {
                 </div>
                 <BlockButton
                     size="md"
-                    title={t('about.checkTitle')}
+                    tooltip={t('tips.about.check')} title={t('about.checkTitle')}
                     subtitle={t('about.checkSub')}
                     loading={check.isPending || phase === 'checking'}
                     disabled={phase === 'disabled' || phase === 'downloading'}
@@ -206,7 +277,7 @@ function AboutTab() {
     );
 }
 
-const FAQ_IDS = ['what', 'setup', 'gamePath', 'apiKey', 'install', 'servers', 'listServer', 'wrongInstall', 'downloads', 'update', 'bug', 'uninstall'] as const;
+const FAQ_IDS = ['what', 'setup', 'gamePath', 'apiKey', 'install', 'wrongInstall', 'downloads', 'update', 'bug', 'uninstall'] as const;
 
 function FaqTab() {
     const { t } = useI18n();

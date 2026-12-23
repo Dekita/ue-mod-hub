@@ -1,0 +1,73 @@
+{
+ "game": "the-killing-antidote",
+ "nexusSlug": "thekillingantidote",
+ "fetchedAt": "2026-11-25",
+ "mods": [
+  {
+   "modId": 79,
+   "fileId": 3334,
+   "name": "Unlock All Clothes Mod",
+   "files": [
+    [
+     "UnlockAllClothes_HMs.pak",
+     1749
+    ]
+   ]
+  },
+  {
+   "modId": 25,
+   "fileId": 3354,
+   "name": "TKA Cheat Engine Table  (Cheats Cosmetics Camera)",
+   "files": [
+    [
+     "TheKillingAntidote-Win64-Shipping.CT",
+     80924
+    ]
+   ]
+  },
+  {
+   "modId": 78,
+   "fileId": 3332,
+   "name": "Unlock All 42 Hairstyles and 5 Hidden Ones",
+   "files": [
+    [
+     "UnlockHairStyles42.pak",
+     3356
+    ]
+   ]
+  },
+  {
+   "modId": 299,
+   "fileId": 3182,
+   "name": "Acrobatic Jodi",
+   "files": [
+    [
+     "Sq_Acrobatic_Jodi.pak",
+     108264
+    ]
+   ]
+  },
+  {
+   "modId": 198,
+   "fileId": 3280,
+   "name": "Armor Shop by BE",
+   "files": [
+    [
+     "BE_Armory.pak",
+     691254370
+    ]
+   ]
+  },
+  {
+   "modId": 5,
+   "fileId": 28,
+   "name": "Enhanced Antidote Visuals",
+   "files": [
+    [
+     "ZFrancisLouis_EAVEpic_P.pak",
+     152393
+    ]
+   ]
+  }
+ ]
+}
