@@ -1,13 +1,15 @@
 #### Privacy Policy
 This policy explains what information UE Mod Hub (“the app”, “we”, “us”) sends anywhere, and what stays on your computer.
 
-**The short version:** the app sends an anonymous random install id and the app version to dekitarpg.com so we can count how many people use it. Nothing else is collected.
+**The short version:** the app sends an anonymous random install id and the app version to dekitarpg.com so we can count how many people use it. Nothing else is collected, and you can turn this off.
 
 #### What is sent to us
 - **An anonymous install id.** A random identifier created the first time the app runs. It is not derived from your name, account, hardware or anything else about you, and it cannot be used to identify you.
 - **The app version.** So we know which versions are still in use.
 
 These are sent to dekitarpg.com only to count users (for example the “people used UE Mod Hub in the last 24 hours” number in the app). We do not collect your name, email address, IP-based location, file paths, installed games or mods, or your Nexus Mods API key.
+
+This is on by default. To stop it, turn off “Count me as an active user” in Settings → App Options.
 
 #### What stays on your computer
 Your settings, your list of games, your installed mods, the download cache and your Nexus Mods API key are stored locally on your computer only.
@@ -32,4 +34,4 @@ We may update this policy. Changes take effect when the updated app is released,
 #### Contact
 Questions about this policy? Ask us in the [support Discord](https://discord.gg/WyTdramBkm).
 
-Last updated: November 2025.
+Last updated: December 2026.

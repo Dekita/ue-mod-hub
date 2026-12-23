@@ -18,7 +18,7 @@ describe('settings definition', () => {
             locale: 'en',
             appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'same', textSize: 'md' },
             startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
-            integrations: { nxmLinks: false, discordRpc: true, userCount: false },
+            integrations: { nxmLinks: false, discordRpc: true, userCount: true },
             updates: { auto: true, checkGames: false },
             network: { proxy: 'system', proxyUrl: '' },
             installs: { skipManaged: true },

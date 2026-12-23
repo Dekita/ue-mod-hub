@@ -46,7 +46,7 @@ describe('SettingsStore', () => {
             locale: 'en',
             appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'same', textSize: 'md' },
             startup: { launchAtLogin: false, startMinimized: false, minimizeToTray: false },
-            integrations: { nxmLinks: false, discordRpc: true, userCount: false },
+            integrations: { nxmLinks: false, discordRpc: true, userCount: true },
             updates: { auto: true, checkGames: false },
             network: { proxy: 'system', proxyUrl: '' },
             installs: { skipManaged: true },
@@ -156,7 +156,7 @@ describe('SettingsStore', () => {
         expect(s.locale).toBe('en');
         expect(s.appearance).toEqual({ theme: 'dark', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'same', textSize: 'md' });
         expect(s.startup).toEqual(defaultSettings(cacheDefault).startup);
-        expect(s.integrations).toEqual({ nxmLinks: true, discordRpc: true, userCount: false });
+        expect(s.integrations).toEqual({ nxmLinks: true, discordRpc: true, userCount: true });
         expect(s.updates).toEqual({ auto: true, checkGames: false });
         expect(s.cacheDir).toBe(cacheDefault);
         expect(s.activeGameId).toBe('palworld.steam.game');
@@ -165,11 +165,11 @@ describe('SettingsStore', () => {
         expect(s).not.toHaveProperty('unknownField');
     });
 
-    it('keeps the user-count ping off for older settings files and remembers turning it on', () => {
+    it('turns the user-count ping on for older settings files and remembers turning it off', () => {
         writeFileSync(join(stateDir, 'settings.json'), JSON.stringify({ version: 1, settings: { integrations: { nxmLinks: false, discordRpc: false } } }));
-        expect(open().get().integrations.userCount).toBe(false);
-        open().update({ integrations: { userCount: true } });
-        expect(open().get().integrations).toEqual({ nxmLinks: false, discordRpc: false, userCount: true });
+        expect(open().get().integrations.userCount).toBe(true);
+        open().update({ integrations: { userCount: false } });
+        expect(open().get().integrations).toEqual({ nxmLinks: false, discordRpc: false, userCount: false });
     });
 
     it('keeps font choices across reloads and drops invalid ones field by field', () => {
@@ -276,7 +276,7 @@ describe('SettingsStore', () => {
             locale: 'de',
             appearance: { theme: 'ocean' },
             startup: { minimizeToTray: true },
-            integrations: { userCount: true },
+            integrations: { userCount: false },
             updates: { auto: false },
             network: { proxy: 'none' },
             installs: { skipManaged: false },
@@ -387,7 +387,7 @@ describe('legacy migration', () => {
             locale: 'ja',
             appearance: { theme: 'auto', background: 'active:1', backgroundOpacity: 0.35, textFont: 'lexend', headingFont: 'same', textSize: 'md' },
             startup: { launchAtLogin: true, startMinimized: true, minimizeToTray: true },
-            integrations: { nxmLinks: true, discordRpc: false, userCount: false },
+            integrations: { nxmLinks: true, discordRpc: false, userCount: true },
             updates: { auto: false, checkGames: false },
             network: { proxy: 'system', proxyUrl: '' },
             installs: { skipManaged: true },

@@ -20,7 +20,8 @@ import { formatNumber } from '@/lib/format';
 /** Avatar + Nexus name + "482 requests left this hour" · Discord · "N Users Today!". */
 export function Footer() {
     const { t } = useI18n();
-    const users = useCommandQuery('app.userCount').data;
+    // No number once the request is over means the counter is off or could not be reached: then nothing is shown.
+    const { data: users, isFetching } = useCommandQuery('app.userCount');
     return (
         <footer className="relative z-20 grid h-[var(--footer-h)] shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-t-3 border-edge bg-[color-mix(in_oklab,var(--c-nav)_90%,transparent)] px-7 text-sm text-muted">
             <NexusIdentity />
@@ -36,7 +37,7 @@ export function Footer() {
                     </button>
                 </Tooltip>
             </div>
-            <div className="truncate text-right">{typeof users === 'number' ? t('footer.usersToday', { count: users }) : t('footer.usersUnknown')}</div>
+            <div className="truncate text-right">{typeof users === 'number' ? t('footer.usersToday', { count: users }) : isFetching ? t('footer.usersUnknown') : null}</div>
         </footer>
     );
 }

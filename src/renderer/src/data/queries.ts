@@ -54,7 +54,7 @@ export function useUpdateSettings() {
             if (queryClient.isMutating({ mutationKey: ['cmd', 'settings.update'] }) <= 1) queryClient.setQueryData(key, settings);
         },
         onError: () => void queryClient.invalidateQueries({ queryKey: key }),
-        // The user count is cached for minutes; show or hide it as soon as the opt-in changes.
+        // The user count is cached for minutes; show or hide it as soon as the setting changes.
         invalidate: ({ patch }) => (patch.integrations?.userCount !== undefined ? [queryKeys.command('app.userCount')] : []),
     });
     const preview = (patch: SettingsPatch) => {

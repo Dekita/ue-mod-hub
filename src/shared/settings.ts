@@ -51,8 +51,8 @@ const DEFINITION = {
     integrations: section({
         nxmLinks: field(z.boolean(), false),
         discordRpc: field(z.boolean(), true),
-        // The user-count ping is opt-in, including for settings files written before the toggle existed.
-        userCount: field(z.boolean(), false),
+        // On unless turned off, including for settings files written before the toggle existed. A saved "off" is kept.
+        userCount: field(z.boolean(), true),
     }),
     updates: section({
         auto: field(z.boolean(), true),

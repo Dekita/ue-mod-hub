@@ -1,3 +1,8 @@
+### Unreleased
+- The active user count is on by default again. It sends an anonymous install id and the app version, and you can turn it off in App Options. If it was already saved as off, it stays off.
+- The footer no longer says "Counting users…" forever when the count is off or can't be reached.
+
+
 ### v0.12.0
 Complete rewrite of the application, with a new interface. Settings, managed games, Nexus key and installed mods carry over automatically.
 
