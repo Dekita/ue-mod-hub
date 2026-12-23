@@ -21,8 +21,8 @@ jobs:
         runs-on: windows-latest
         timeout-minutes: 20
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   # The oldest line package.json allows ("engines": { "node": ">=22.18" }), not whatever is
                   # newest: a new major must not start failing runs on its own.
