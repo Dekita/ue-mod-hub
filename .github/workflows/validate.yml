@@ -3,10 +3,10 @@
 name: Validate
 
 on:
-    # Pushes to the long-lived branches only: a branch with a pull request open is covered by the
+    # Pushes to master only: a branch with a pull request open is covered by the
     # pull_request run, and would otherwise be checked twice.
     push:
-        branches: [master, rewrite]
+        branches: [master]
     pull_request:
 
 permissions:
