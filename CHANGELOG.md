@@ -1,34 +1,41 @@
+### v0.12.0
+Complete rewrite of the application, with a new interface. Settings, managed games, Nexus key and installed mods carry over automatically.
 
-### TODO: 
-- FIX: rename palhub.config files to modhub.config
-- ensure sufficient space on drives for mod files for cache/install.
-- the ability to add more than 1 version of a specific mod <3
-- add optional symlink/direct copy options for deploying mods.
-- variable install location when installing downloaded mod.
-- ensure 'zCustomGameConfigs' is used for relevant games.
-- add support for games listed in zCustomGameConfigs? 
-- cleanup of files because omg they are a mess atm..
-- make free user experience even more streamlined.
-- let users select what files to install from a mod
-- determine if any pak files edit the same asset? 
-- properly setup github actions 
-- sort options for mods
+The Servers page has been removed: the app no longer lists or joins game servers. You can still manage and start your own dedicated server.
 
-
-### v0.11.0
-- Complete rewrite of the application (TypeScript, electron-vite, new interface).
-- Settings, managed games, Nexus key, saved server passwords and installed mods carry over automatically.
-- Mods can be switched off and on without uninstalling them.
-- Verify and repair installed mod files; original game files replaced by a mod are restored on uninstall.
-- Search Nexus Mods from inside the app.
-- Choose where a local mod is installed, with a preview of what will be placed where.
-- Mod lists and server mod lists show a reviewable plan before anything changes.
-- Downloads cache manager.
-- Add any Unreal Engine game as a custom game.
+**Games**
+- Game configs replace the built-in games: get one from About › Supported Games or Nexus Mods, install one someone shared, or make your own for any Unreal Engine game and export it to share. Configs for the games you already manage are installed for you.
 - "Play without mods" restores your mods automatically after the game closes.
-- Links that launch the app (Mod manager download) are no longer dropped.
-- Security: mod descriptions can no longer run code, archives cannot write outside the game folder, the Nexus key is stored encrypted.
+- A game folder path pasted with quotes, or pointing at the game's .exe, is accepted.
+
+**Finding mods**
+- Browse Latest, Trending and Updated, or search Nexus Mods, with sorting and a time range. No API key needed.
+- Grid and List layouts that load as you scroll, and ‹ › or the ← → keys to step between mods in the details window.
+- Picture gallery with a full-screen viewer and before/after comparison sliders.
+- "What’s Inside" shows the folders and files in a download before you install it.
+- Adult mods follow your Nexus account's settings.
+
+**Installing and managing mods**
+- Switch mods off and on instantly without uninstalling them.
+- Collections: save the mods you have switched on and swap between sets, share them as a file or text, browse the ones on Nexus Mods, or publish your own there as a draft.
+- Install several files from one mod page side by side, each with its own updates.
+- Mod requirements are listed and marked installed or not, and you are asked before installing a mod that is missing any.
+- When a mod would replace files another mod or a mod loader installed, you choose: skip them, install over them (they come back when the mod is uninstalled), or cancel.
+- Check for Updates covers mods, UE4SS and DNA:UE, with Update All and an optional check when the app starts.
+- Verify and repair installed mod files. Original game files replaced by a mod are restored on uninstall.
+- Drop a mod, game config or mod loader archive anywhere in the app to install it. Local mods show a preview of what goes where.
+- Collections show a plan to review before anything is installed.
+
+**App**
+- Linux: an AppImage build, with Steam library detection (native, Flatpak and Snap) and "Mod manager download" links.
+- Downloads are kept per game, with a manager to see their size and clear unused ones. Existing downloads are moved over the first time the app starts.
+- Proxy setting: your system's proxy, none, or your own http, https or socks address.
 - Much faster and lighter handling of large .7z and .rar archives.
+
+**Fixes and security**
+- Downloads that Nexus Mods answers with "Not Found" are retried, which fixes most "downloads do nothing" reports.
+- "Mod manager download" links that launch the app are no longer dropped.
+- Mod descriptions can no longer run code or load pictures hosted outside Nexus Mods, archives cannot write outside the game folder, and the Nexus key is stored encrypted.
 
 
 ### v0.10.63

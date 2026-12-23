@@ -2,7 +2,7 @@
     "private": true,
     "name": "dekita-ue-mod-hub",
     "productName": "UE Mod Hub",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "description": "UE Mod Hub written by DekitaRPG",
     "repository": "git@github.com:dekita/ue-mod-hub",
     "author": "DekitaRPG <dekitarpg@gmail.com>",
